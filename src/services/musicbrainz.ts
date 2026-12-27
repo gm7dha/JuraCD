@@ -3,7 +3,9 @@
  * made them and when. It allows one request a second, so requests queue here;
  * ones somebody is waiting for go first.
  */
-import type { FoundAlbum, Kind } from "../model/types";
+import { pickRelease, readDetails, type ArtistAnswer, type Release } from "../model/details";
+import { hasDiscography } from "../model/library";
+import type { Album, AlbumDetails, FoundAlbum, Kind } from "../model/types";
 
 const API = "https://musicbrainz.org/ws/2/";
 const GAP = 1100;
@@ -20,7 +22,10 @@ let running = false;
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** The music service couldn't be reached or is too busy. */
-export class ServiceError extends Error {}
+export class ServiceError extends Error {
+  /** The catalogue answered, and hasn't got it. */
+  gone = false;
+}
 
 async function ask(url: string): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
@@ -40,6 +45,7 @@ async function ask(url: string): Promise<unknown> {
       await pause(GAP * Math.min(2.5, 1 + attempt / 4));
       continue;
     }
+    if (res.status === 404 || res.status === 400) throw Object.assign(new ServiceError("The music catalogue hasn't got that."), { gone: true });
     throw new ServiceError(`The music catalogue is busy or not working just now (${res.status}). Try again in a minute.`);
   }
 }
@@ -148,14 +154,14 @@ export async function searchArtists(words: string[], any = false): Promise<Found
 export async function findByBarcode(code: string): Promise<FoundAlbum[]> {
   const digits = code.replace(/\D/g, "");
   const forms = new Set([digits, digits.replace(/^0+/, ""), digits.padStart(12, "0"), digits.padStart(13, "0")]);
-  const r = await get<{ releases?: { "artist-credit"?: Credit[]; "release-group"?: ReleaseGroup }[] }>("release", {
+  const r = await get<{ releases?: { id: string; "artist-credit"?: Credit[]; "release-group"?: ReleaseGroup }[] }>("release", {
     query: [...forms].map((f) => `barcode:${f}`).join(" OR "),
     limit: "10",
   });
   const found = new Map<string, FoundAlbum>();
   for (const rel of r.releases ?? []) {
     const f = rel["release-group"] && toFound(rel["release-group"], rel["artist-credit"]);
-    if (f) found.set(f.id, f);
+    if (f && !found.has(f.id)) found.set(f.id, { ...f, release: rel.id });
   }
   return [...found.values()];
 }
@@ -163,6 +169,32 @@ export async function findByBarcode(code: string): Promise<FoundAlbum[]> {
 /** The catalogue's details of one album (a barcode search leaves out its date). */
 export async function albumDetails(id: string): Promise<FoundAlbum | null> {
   return toFound(await get<ReleaseGroup>(`release-group/${id}`, { inc: "artist-credits" }));
+}
+
+/** Line-ups asked for since the app was opened: a shelf often has several CDs by one band. */
+const lineUps = new Map<string, Promise<ArtistAnswer>>();
+
+/** Who's on an album, who made it, its label, genre and songs. */
+export async function fetchDetails(album: Pick<Album, "id" | "artist" | "date" | "release">, background = false): Promise<AlbumDetails> {
+  let id = album.release;
+  if (!id) {
+    const r = await get<{ releases?: Release[] }>("release", { "release-group": album.id, status: "official", inc: "labels+media", limit: "100" }, background);
+    id = pickRelease(r.releases ?? [])?.id;
+  }
+  const release = id
+    ? await get<Release>(`release/${id}`, { inc: "recordings+labels+release-groups+genres+artist-rels+recording-level-rels+work-rels+work-level-rels" }, background)
+    : undefined;
+  let artist: ArtistAnswer | undefined;
+  if (hasDiscography(album.artist)) {
+    let asked = lineUps.get(album.artist);
+    if (!asked) {
+      asked = get<ArtistAnswer>(`artist/${album.artist}`, { inc: "artist-rels+genres" }, background);
+      lineUps.set(album.artist, asked);
+      asked.catch(() => lineUps.delete(album.artist));
+    }
+    artist = await asked;
+  }
+  return readDetails(release, artist, album.date);
 }
 
 /** Everything an artist has officially released as an album or EP. */

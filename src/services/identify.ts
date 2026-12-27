@@ -51,11 +51,18 @@ async function look(list: Candidate[], photo: Photo | null, most = MOST_COMPARED
 
 const inWords = (list: FoundAlbum[], read: string[]): Candidate[] => unique(list).map((album) => ({ album, text: textScore(album, read) }));
 
+/** Barcode answers have no release date, so the album's own entry is asked for too. */
+async function byBarcode(code: string): Promise<FoundAlbum[]> {
+  const found = await findByBarcode(code);
+  const full = await Promise.all(found.slice(0, 3).map((f) => albumDetails(f.id).catch(() => null)));
+  return found.map((f, i) => ({ ...f, ...full[i], release: f.release }));
+}
+
 /** Albums for words somebody typed: an album, an artist, or some of each. */
 export async function lookUp(typed: string, photo: Photo | null): Promise<Candidate[]> {
   const wanted = words(typed);
   const digits = typed.replace(/[\s-]/g, "");
-  if (/^\d{11,13}$/.test(digits)) return look(inWords(await findByBarcode(digits), []), photo);
+  if (/^\d{11,13}$/.test(digits)) return look(inWords(await byBarcode(digits), []), photo);
   const [found, artists] = [await searchAlbums(wanted), await searchArtists(wanted)];
   // Just an artist's name: all their albums, so the photo can pick the right one.
   const artist = artists.find((a) => plain(a.name) === plain(typed)) ?? (found.length ? undefined : artists[0]);
@@ -69,10 +76,7 @@ export async function identify(photo: Photo, claudeKey: string | null, say: (wha
   const code = await readBarcode(photo.picture).catch(() => null);
   if (code) {
     say("Looking up the barcode…");
-    const found = await findByBarcode(code);
-    // Barcode answers have no release date, so ask for the full details.
-    const full = await Promise.all(found.slice(0, 3).map((f) => albumDetails(f.id).catch(() => null)));
-    const list = found.map((f, i) => full[i] ?? f);
+    const list = await byBarcode(code);
     if (list.length) return { candidates: rank(list.map((album) => ({ album, text: 1 }))), how: "barcode" };
   }
 

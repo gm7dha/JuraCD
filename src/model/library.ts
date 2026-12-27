@@ -3,8 +3,9 @@
  * new Library, sharing the records that didn't change.
  */
 import { isRecent, isUpcoming } from "./dates";
+import { findInDetails, tidyDetails } from "./details";
 import { plain, words } from "./text";
-import type { Album, Artist, FoundAlbum, Kind, Library } from "./types";
+import type { Album, AlbumDetails, Artist, FoundAlbum, Kind, Library } from "./types";
 
 export const emptyLibrary = (): Library => ({ artists: {}, albums: {} });
 
@@ -42,7 +43,7 @@ export function addOwned(lib: Library, found: FoundAlbum, now: number): Library 
   }
   const old = lib.albums[found.id];
   const album: Album = old
-    ? { ...old, owned: true, ownedAt: old.owned ? old.ownedAt : now, changed: now }
+    ? { ...old, owned: true, ownedAt: old.owned ? old.ownedAt : now, release: found.release ?? old.release, changed: now }
     : {
         id: found.id,
         artist: found.artistId,
@@ -53,6 +54,7 @@ export function addOwned(lib: Library, found: FoundAlbum, now: number): Library 
         changed: now,
         owned: true,
         ownedAt: now,
+        ...(found.release ? { release: found.release } : {}),
       };
   return putAlbum({ ...lib, artists }, album);
 }
@@ -60,8 +62,18 @@ export function addOwned(lib: Library, found: FoundAlbum, now: number): Library 
 export const setOwned = (lib: Library, id: string, owned: boolean, now: number): Library =>
   editAlbum(lib, id, now, { owned, ownedAt: owned ? now : undefined });
 
-export const setNotes = (lib: Library, id: string, notes: string, now: number): Library =>
-  editAlbum(lib, id, now, { notes: notes.trim() || undefined });
+/** What the person writes about their own copy. */
+export const COPY_NOTES = ["bought", "price", "condition", "notes"] as const;
+export type CopyNote = (typeof COPY_NOTES)[number];
+
+export const setNote = (lib: Library, id: string, which: CopyNote, text: string, now: number): Library =>
+  editAlbum(lib, id, now, { [which]: text.trim() || undefined });
+
+/** Keep what the catalogue said about an album (nothing, if it had nothing), and which edition was asked about. */
+export function setDetails(lib: Library, id: string, details: AlbumDetails | undefined, release: string | undefined, now: number): Library {
+  const a = lib.albums[id];
+  return a ? putAlbum(lib, clean({ ...a, details, detailed: now, detailsOf: release })) : lib;
+}
 
 export const setPhoto = (lib: Library, id: string, photo: number | undefined, now: number): Library =>
   editAlbum(lib, id, now, { photo });
@@ -133,12 +145,18 @@ function mergeAlbum(a: Album, b: Album): Album {
     changed: x.changed,
     owned: x.owned,
     ownedAt: x.ownedAt,
+    release: x.release,
     notes: x.notes,
+    bought: x.bought,
+    price: x.price,
+    condition: x.condition,
     seen: x.seen,
     photo: x.photo,
   });
+  const extra = (x: Album) => ({ detailed: x.detailed, detailsOf: x.detailsOf, details: x.details });
   return clean({
     ...later(facts(a), facts(b), a.facts, b.facts),
+    ...later(extra(a), extra(b), a.detailed ?? 0, b.detailed ?? 0),
     foundAt: least(a.foundAt, b.foundAt),
     ...later(mine(a), mine(b), a.changed, b.changed),
   });
@@ -174,7 +192,7 @@ function same(a: object, b: object): boolean {
   const x = clean(a) as Record<string, unknown>;
   const y = clean(b) as Record<string, unknown>;
   const keys = Object.keys(x);
-  return keys.length === Object.keys(y).length && keys.every((k) => x[k] === y[k]);
+  return keys.length === Object.keys(y).length && keys.every((k) => x[k] === y[k] || (typeof x[k] === "object" && JSON.stringify(x[k]) === JSON.stringify(y[k])));
 }
 
 /** Owning a CD brings its artist back; a removed artist's other albums go. */
@@ -191,6 +209,9 @@ export function mergeLibraries(a: Library, b: Library): Library {
   return tidy({ artists: mergeRecords(a.artists, b.artists, mergeArtist), albums: mergeRecords(a.albums, b.albums, mergeAlbum) });
 }
 
+/** 2 added what the person writes about their copy, which a version 1 app would lose when it saves. */
+const VERSION = 2;
+
 /** A library as text: always the same text for the same library, one record a line. */
 export function writeLibrary(lib: Library): string {
   const rows = (r: Record<string, object>) =>
@@ -198,7 +219,7 @@ export function writeLibrary(lib: Library): string {
       .sort()
       .map((k) => JSON.stringify(Object.fromEntries(Object.entries(r[k]!).filter(([, v]) => v !== undefined).sort(([x], [y]) => (x < y ? -1 : 1)))))
       .join(",\n");
-  return `{"format":"juracd","version":1,"artists":[\n${rows(lib.artists)}\n],"albums":[\n${rows(lib.albums)}\n]}\n`;
+  return `{"format":"juracd","version":${VERSION},"artists":[\n${rows(lib.artists)}\n],"albums":[\n${rows(lib.albums)}\n]}\n`;
 }
 
 const KINDS: Kind[] = ["studio", "ep", "live", "compilation", "single", "other"];
@@ -216,7 +237,7 @@ export function readLibrary(source: string): Library {
   if (raw?.format !== "juracd" || !Array.isArray(raw.artists) || !Array.isArray(raw.albums)) {
     throw new Error("That file isn't a JuraCD library.");
   }
-  if (num(raw.version) !== 1) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
+  if (![1, VERSION].includes(num(raw.version) ?? 0)) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
   const lib = emptyLibrary();
   for (const x of raw.artists as Record<string, unknown>[]) {
     if (!text(x?.id) || !text(x.name)) continue;
@@ -244,7 +265,14 @@ export function readLibrary(source: string): Library {
       changed: num(x.changed) ?? 0,
       owned: x.owned === true,
       ownedAt: num(x.ownedAt),
+      release: text(x.release) ? x.release : undefined,
       notes: text(x.notes) ? x.notes : undefined,
+      bought: text(x.bought) ? x.bought : undefined,
+      price: text(x.price) ? x.price : undefined,
+      condition: text(x.condition) ? x.condition : undefined,
+      details: x.details ? tidyDetails(x.details) : undefined,
+      detailed: num(x.detailed),
+      detailsOf: text(x.detailsOf) ? x.detailsOf : undefined,
       seen: x.seen === "soon" || x.seen === "out" ? x.seen : undefined,
       photo: num(x.photo),
     });
@@ -274,13 +302,23 @@ export function sortAlbums(lib: Library, albums: Album[], by: SortBy): Album[] {
   return [...albums].sort(compare[by]);
 }
 
-/** Every word typed must start a word of the title, artist, year or notes. */
-export function matches(lib: Library, album: Album, search: string): boolean {
+/**
+ * Whether an album fits what was typed: every word starts a word of its title,
+ * artist, year or own notes, and any that don't are all in one of its songs,
+ * people, labels or genres. `why` says which, when that's what did it.
+ */
+export function match(lib: Library, album: Album, search: string): { why?: string } | null {
   const wanted = words(search);
-  if (!wanted.length) return true;
-  const have = words(`${album.title} ${lib.artists[album.artist]?.name ?? ""} ${album.date.slice(0, 4)} ${album.notes ?? ""}`);
-  return wanted.every((w) => have.some((h) => h.startsWith(w)));
+  const own = COPY_NOTES.map((n) => album[n] ?? "").join(" ");
+  const have = words(`${album.title} ${lib.artists[album.artist]?.name ?? ""} ${album.date.slice(0, 4)} ${own}`);
+  const left = wanted.filter((w) => !have.some((h) => h.startsWith(w)));
+  if (!left.length) return {};
+  if (!album.details) return null;
+  // All the words in one line explains it best: a song called after the band, say.
+  const why = findInDetails(album.details, wanted) ?? findInDetails(album.details, left);
+  return why ? { why } : null;
 }
+export const matches = (lib: Library, album: Album, search: string): boolean => !!match(lib, album, search);
 
 export interface ArtistRow {
   artist: Artist;
@@ -342,6 +380,14 @@ export function dueChecks(lib: Library, now: number, before = now - CHECK_EVERY)
   }
   full.sort((a, b) => (lib.artists[a]!.full ?? 0) - (lib.artists[b]!.full ?? 0));
   return { full, quick };
+}
+
+/** CDs whose details need fetching: never fetched, fetched for another edition, or long enough ago that gaps may have been filled. */
+export function dueDetails(lib: Library, now: number): string[] {
+  return Object.values(lib.albums)
+    .filter((a) => a.owned && !a.id.startsWith("own-") && (!a.detailed || a.detailsOf !== a.release || now - a.detailed > 180 * DAY))
+    .sort((a, b) => (a.detailed ?? 0) - (b.detailed ?? 0) || (b.ownedAt ?? 0) - (a.ownedAt ?? 0))
+    .map((a) => a.id);
 }
 
 /** An artist already in the library with this name. */

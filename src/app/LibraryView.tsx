@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState } from "react";
 
-import { byDate, matches, sortAlbums, type SortBy } from "../model/library";
+import { byDate, match, sortAlbums, type SortBy } from "../model/library";
 import { setSort, useSettings } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
@@ -18,18 +18,25 @@ const MOST_MISSING = 60;
 
 let lastSearch = "";
 
-export function LibraryView() {
+/** `search` = a name tapped on an album, looked up here. */
+export function LibraryView({ search: asked }: { search: string }) {
   const lib = useStore((s) => s.lib);
   const sort = useSettings((s) => s.sort);
-  const [typed, setTyped] = useState(lastSearch);
+  const [typed, setTyped] = useState(asked || lastSearch);
   const search = useDeferredValue(typed.trim());
 
   const all = useMemo(() => Object.values(lib.albums).filter((a) => a.owned), [lib]);
-  const owned = useMemo(() => sortAlbums(lib, all.filter((a) => matches(lib, a, search)), sort), [lib, all, search, sort]);
-  const missing = useMemo(
-    () => (search ? Object.values(lib.albums).filter((a) => !a.owned && matches(lib, a, search)).sort(byDate) : []),
-    [lib, search],
-  );
+  /** The albums that fit the search, each with the song or person that made it fit. */
+  const found = useMemo(() => {
+    const out = new Map<string, string | undefined>();
+    for (const a of Object.values(lib.albums)) {
+      const m = (a.owned || search) && match(lib, a, search);
+      if (m) out.set(a.id, m.why);
+    }
+    return out;
+  }, [lib, search]);
+  const owned = useMemo(() => sortAlbums(lib, all.filter((a) => found.has(a.id)), sort), [lib, all, found, sort]);
+  const missing = useMemo(() => Object.values(lib.albums).filter((a) => !a.owned && found.has(a.id)).sort(byDate), [lib, found]);
 
   if (!all.length) {
     return (
@@ -51,7 +58,7 @@ export function LibraryView() {
           <Icons.Search size={20} />
           <input
             type="search"
-            placeholder="Search albums and artists"
+            placeholder="Search albums, songs, people…"
             aria-label="Search your library"
             value={typed}
             onChange={(e) => {
@@ -74,7 +81,7 @@ export function LibraryView() {
       <p className="count">{search ? `${owned.length} of your ${all.length} CDs` : `${all.length} ${all.length === 1 ? "CD" : "CDs"}`}</p>
       <div className="grid">
         {owned.map((a) => (
-          <AlbumTile key={a.id} album={a} box={false} />
+          <AlbumTile key={a.id} album={a} box={false} why={found.get(a.id)} />
         ))}
       </div>
       {missing.length > 0 && (
@@ -82,7 +89,7 @@ export function LibraryView() {
           <h2 className="section-title">Not in your collection</h2>
           <div className="grid">
             {missing.slice(0, MOST_MISSING).map((a) => (
-              <AlbumTile key={a.id} album={a} />
+              <AlbumTile key={a.id} album={a} why={found.get(a.id)} />
             ))}
           </div>
         </section>

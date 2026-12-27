@@ -1,21 +1,28 @@
 import { useEffect, useRef, useState } from "react";
 
 import { isUpcoming, longDate } from "../model/dates";
-import { setNotes, setPhoto } from "../model/library";
+import { COPY_NOTES, setNote, setPhoto, type CopyNote } from "../model/library";
 import { refetchCover } from "../services/covers";
 import { openPicture, shrink } from "../services/pictures";
 import { change, tick, toast, usePhoto, useStore } from "../services/store";
+import { AlbumDetails } from "./AlbumDetails";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { go } from "./route";
+
+const CONDITIONS = ["Like new", "Very good", "Good", "Fair", "Poor"];
 
 export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const album = useStore((s) => s.lib.albums[id]);
   const artist = useStore((s) => (album ? s.lib.artists[album.artist] : undefined));
   const ref = useRef<HTMLDivElement>(null);
-  const [notes, setText] = useState(album?.notes ?? "");
-  const text = useRef(notes);
-  text.current = notes;
+  const [notes, setNotes] = useState(() => Object.fromEntries(COPY_NOTES.map((n) => [n, album?.[n] ?? ""])) as Record<CopyNote, string>);
+  /** Only boxes typed in here are saved, so one changed on another device meanwhile isn't put back. */
+  const typed = useRef(new Map<CopyNote, string>());
+  const write = (which: CopyNote, text: string) => {
+    typed.current.set(which, text);
+    setNotes((n) => ({ ...n, [which]: text }));
+  };
 
   useEffect(() => {
     ref.current?.focus();
@@ -24,7 +31,10 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
     return () => window.removeEventListener("keydown", onKey);
   }, []);
   const saveNotes = () => {
-    if (text.current.trim() !== (useStore.getState().lib.albums[id]?.notes ?? "")) change((l) => setNotes(l, id, text.current, Date.now()));
+    for (const [which, text] of typed.current) {
+      if (text.trim() !== (useStore.getState().lib.albums[id]?.[which] ?? "")) change((l) => setNote(l, id, which, text, Date.now()));
+    }
+    typed.current.clear();
   };
   // Swiping back closes the sheet without leaving the box first.
   useEffect(() => saveNotes, [id]);
@@ -57,10 +67,39 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
           <input type="checkbox" checked={album.owned} onChange={(e) => tick(id, e.target.checked)} />
           <span>I have this CD</span>
         </label>
-        <label className="notes">
-          Notes
-          <textarea rows={2} placeholder="Where you bought it, condition, signed…" value={notes} onChange={(e) => setText(e.target.value)} onBlur={saveNotes} />
-        </label>
+        <AlbumDetails album={album}>
+          {(album.owned || COPY_NOTES.some((n) => notes[n])) && (
+            <div className="copy">
+              <label className="wide">
+                Where I bought it
+                <input type="text" value={notes.bought} onChange={(e) => write("bought", e.target.value)} onBlur={saveNotes} />
+              </label>
+              <label>
+                Price
+                <input type="text" placeholder="£" value={notes.price} onChange={(e) => write("price", e.target.value)} onBlur={saveNotes} />
+              </label>
+              <label>
+                Condition
+                <select
+                  value={notes.condition}
+                  onChange={(e) => {
+                    write("condition", e.target.value);
+                    saveNotes();
+                  }}
+                >
+                  <option value="">Not set</option>
+                  {CONDITIONS.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="wide">
+                Notes
+                <textarea rows={2} placeholder="Signed, a gift, lent to…" value={notes.notes} onChange={(e) => write("notes", e.target.value)} onBlur={saveNotes} />
+              </label>
+            </div>
+          )}
+        </AlbumDetails>
         <div className="row">
           <label className="button">
             Use my own photo

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { tidyDetails } from "../src/model/details";
 import * as L from "../src/model/library";
 import type { FoundAlbum, Library } from "../src/model/types";
 
@@ -99,7 +100,7 @@ describe("two devices", () => {
   it("the later tick wins, whatever the catalogue said later still", () => {
     const base = listed(shelf());
     const phone = L.setOwned(base, "maybe", true, now + 10);
-    const mac = L.mergeCatalogue(L.setNotes(base, "maybe", "older", now + 5), [{ ...maybe, title: "Definitely Maybe!" }], ["oasis"], [], now + 20);
+    const mac = L.mergeCatalogue(L.setNote(base, "maybe", "notes", "older", now + 5), [{ ...maybe, title: "Definitely Maybe!" }], ["oasis"], [], now + 20);
     expect(same(phone, mac).albums.maybe).toMatchObject({ owned: true, title: "Definitely Maybe!" });
   });
   it("one device listing albums doesn't undo the other's tick", () => {
@@ -114,26 +115,27 @@ describe("two devices", () => {
   });
   it("same stamps settle the same way round, and merging again changes nothing", () => {
     const base = listed(shelf());
-    const lib = same(L.setNotes(base, "maybe", "a", now + 1), L.setNotes(base, "maybe", "b", now + 1));
+    const lib = same(L.setNote(base, "maybe", "notes", "a", now + 1), L.setNote(base, "maybe", "notes", "b", now + 1));
     expect(L.writeLibrary(same(lib, base))).toBe(L.writeLibrary(lib));
   });
 });
 
 describe("the library file", () => {
   it("reads back what it wrote", () => {
-    const lib = L.setPhoto(L.setNotes(listed(shelf()), "morning", "Signed", now), "maybe", 5, now);
+    const lib = L.setPhoto(L.setNote(listed(shelf()), "morning", "notes", "Signed", now), "maybe", 5, now);
     expect(L.writeLibrary(L.readLibrary(L.writeLibrary(lib)))).toBe(L.writeLibrary(lib));
   });
   it("refuses other files in plain words", () => {
     expect(() => L.readLibrary("hello")).toThrow("isn't a JuraCD library");
-    expect(() => L.readLibrary('{"format":"juracd","version":2,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
+    expect(() => L.readLibrary('{"format":"juracd","version":3,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
   });
 });
 
 describe("finding things", () => {
-  const lib = L.setNotes(
+  const lib = L.setNote(
     L.addOwned(listed(shelf()), album("abbey", "Abbey Road", "1969-09-26", { artistId: "beatles", artistName: "The Beatles", artistSort: "Beatles, The" }), now + 1),
     "abbey",
+    "notes",
     "From Glasgow market",
     now,
   );
@@ -155,5 +157,39 @@ describe("finding things", () => {
   });
   it("counts studio albums per artist", () => {
     expect(L.artistRows(lib, now).find((r) => r.artist.id === "oasis")).toMatchObject({ studio: 2, studioOwned: 1 });
+  });
+});
+
+describe("the details of a CD", () => {
+  const details = tidyDetails({ tracks: [{ title: "Married with Children" }], crew: [{ job: "Producer", names: ["Owen Morris"] }], labels: ["Creation"] });
+  const base = L.addOwned(listed(shelf()), maybe, now);
+  it("finds a CD by a song, a person or a label, and says which", () => {
+    const lib = L.setDetails(base, "maybe", details, undefined, now);
+    const why = (s: string) => L.match(lib, lib.albums.maybe!, s)?.why;
+    expect(why("married child")).toBe("Song: Married with Children");
+    expect(why("oasis morris")).toBe("Producer: Owen Morris");
+    expect(why("creation")).toBe("Label: Creation");
+    // Words scattered over different songs and people don't count.
+    expect(L.match(lib, lib.albums.maybe!, "married morris")).toBeNull();
+    expect(L.match(lib, lib.albums.maybe!, "definitely")).toEqual({});
+  });
+  it("asks for details once, and again for the edition whose barcode was photographed", () => {
+    expect(L.dueDetails(base, now).sort()).toEqual(["maybe", "morning"]);
+    let lib = L.setDetails(L.setDetails(base, "maybe", details, undefined, now), "morning", undefined, undefined, now);
+    expect(L.dueDetails(lib, now)).toEqual([]);
+    lib = L.addOwned(lib, { ...maybe, release: "uk-cd" }, now);
+    expect(L.dueDetails(lib, now)).toEqual(["maybe"]);
+    expect(L.dueDetails(L.setDetails(lib, "maybe", details, "uk-cd", now), now)).toEqual([]);
+  });
+  it("keeps one device's details and another's notes, and survives being saved", () => {
+    const phone = L.setNote(L.setNote(base, "maybe", "price", "£3", now + 5), "maybe", "condition", "Good", now + 6);
+    const mac = L.setDetails(base, "maybe", details, undefined, now + 1);
+    const both = L.mergeLibraries(phone, mac);
+    expect(L.writeLibrary(L.mergeLibraries(mac, phone))).toBe(L.writeLibrary(both));
+    expect(both.albums.maybe).toMatchObject({ price: "£3", condition: "Good", details });
+    expect(L.writeLibrary(L.readLibrary(L.writeLibrary(both)))).toBe(L.writeLibrary(both));
+  });
+  it("still reads a version 1 library", () => {
+    expect(Object.keys(L.readLibrary(L.writeLibrary(base).replace('"version":2', '"version":1')).albums)).toHaveLength(2);
   });
 });

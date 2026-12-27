@@ -39,17 +39,21 @@ function save() {
 }
 
 const listeners = new Set<() => void>();
-/** Told after each change made on this device (not ones that came from syncing). */
+/** Told after each change made on this device (but not quiet ones). */
 export const onChange = (fn: () => void): void => void listeners.add(fn);
 
-/** Change the library. `fromSync` = the change came from the other devices. */
-export function change(edit: (lib: Library) => Library, fromSync = false): void {
+/**
+ * Change the library. `quiet` = it needn't be shared straight away: it came from
+ * the other devices, or it's only facts from the catalogue, which arrive every
+ * few seconds and would hold up (or crowd) the sharing of what the person does.
+ */
+export function change(edit: (lib: Library) => Library, quiet = false): void {
   const before = useStore.getState().lib;
   const lib = edit(before);
   if (lib === before) return;
   useStore.setState({ lib });
   save();
-  if (!fromSync) for (const fn of listeners) fn();
+  if (!quiet) for (const fn of listeners) fn();
 }
 
 export async function start(): Promise<void> {

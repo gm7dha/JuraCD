@@ -6,7 +6,7 @@ import { Icons } from "./icons";
 import { openAlbum } from "./route";
 
 /** One album in a grid: in colour when owned, greyed out when not, with a box to tick. */
-export function AlbumTile({ album, showArtist = true, box = true }: { album: Album; showArtist?: boolean; box?: boolean }) {
+export function AlbumTile({ album, showArtist = true, box = true, why }: { album: Album; showArtist?: boolean; box?: boolean; why?: string }) {
   const artist = useStore((s) => s.lib.artists[album.artist]?.name ?? "");
   const soon = isUpcoming(album.date, Date.now());
   return (
@@ -15,6 +15,7 @@ export function AlbumTile({ album, showArtist = true, box = true }: { album: Alb
         <Cover album={album} />
         <span className="tile-title">{album.title}</span>
         <span className="tile-sub">{soon ? `Out ${longDate(album.date)}` : showArtist ? artist : yearOf(album.date) || "Year unknown"}</span>
+        {why && <span className="tile-why">{why}</span>}
       </button>
       {box && (
         <button
