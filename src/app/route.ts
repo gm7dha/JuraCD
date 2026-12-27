@@ -1,0 +1,46 @@
+/**
+ * Which screen is showing, kept in the address after the #, so the phone's
+ * swipe back works: "#artist/<id>", or "#library!<album id>" for an album
+ * opened on top of the library.
+ */
+import { useSyncExternalStore } from "react";
+
+export type Screen = "library" | "artists" | "artist" | "add" | "new" | "settings";
+const SCREENS: Screen[] = ["library", "artists", "artist", "add", "new", "settings"];
+
+export interface Route {
+  screen: Screen;
+  id: string;
+  album: string | null;
+}
+
+export function parseRoute(hash: string): Route {
+  const [base = "", album] = hash.replace(/^#/, "").split("!");
+  const [name = "", id = ""] = base.split("/");
+  const screen = SCREENS.includes(name as Screen) ? (name as Screen) : "library";
+  return { screen, id: decodeURIComponent(id), album: album ? decodeURIComponent(album) : null };
+}
+
+const listen = (fn: () => void) => {
+  window.addEventListener("hashchange", fn);
+  return () => window.removeEventListener("hashchange", fn);
+};
+
+export const useRoute = (): Route => parseRoute(useSyncExternalStore(listen, () => location.hash));
+
+let opened = 0;
+export function go(screen: Screen, id = ""): void {
+  opened++;
+  location.hash = id ? `${screen}/${encodeURIComponent(id)}` : screen;
+}
+export function openAlbum(id: string): void {
+  opened++;
+  location.hash = `${location.hash.replace(/^#/, "").split("!")[0] || "library"}!${encodeURIComponent(id)}`;
+}
+/** Back to where they came from, or to `otherwise` when the app was opened right here. */
+export function back(otherwise: string): void {
+  if (opened > 0) {
+    opened--;
+    history.back();
+  } else location.replace(`#${otherwise}`);
+}

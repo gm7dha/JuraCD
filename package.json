@@ -1,0 +1,38 @@
+{
+  "name": "juracd",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Keep track of your music CDs: photograph a cover, see what you own and what's missing, and hear about new albums.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "copy-ocr": "node scripts/copy-ocr.mjs",
+    "predev": "npm run copy-ocr",
+    "dev": "vite",
+    "prebuild": "npm run copy-ocr",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tesseract.js": "^7.0.0",
+    "zustand": "^5.1.1",
+    "zxing-wasm": "^3.1.9"
+  },
+  "devDependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@types/node": "^22.20.8",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.7.0",
+    "playwright": "^1.66.1",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^2.1.9"
+  }
+}

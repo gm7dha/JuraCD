@@ -1,0 +1,34 @@
+# How JuraCD works
+
+A web app with no server of its own, published to GitHub Pages like JuraCAD.
+
+- `src/model/`: pure logic, tested in Node: the library and its merging, searching, alerts, picking an album from a photo.
+- `src/services/`: everything that touches the outside: MusicBrainz, covers, photos, this device's database, GitHub.
+- `src/app/`: the screens.
+
+## From a photo to an album (`services/identify.ts`)
+
+1. A barcode, if the photo shows one (zxing).
+2. Claude, only if the person has put their own Anthropic API key in Settings.
+3. The words on the cover, read on the device (tesseract, self-hosted in `ocr/`), searched for in MusicBrainz.
+4. The likeliest albums' covers are compared with the photo by colour fingerprint, and the best match goes first.
+
+Typing an artist's name with a photo showing compares the photo with all their albums. Anything can be added by hand.
+
+## One library on several devices (`services/sync.ts`, `services/github.ts`)
+
+Each device keeps the whole library in its own database, so it works offline. When a key is set, `library.json` in the
+person's private `juracd-library` repository is read, merged and written: soon after a change, on opening or coming back
+to the app, and every two minutes while it's open. Each record has two halves with their own times, the catalogue's facts
+(`facts`) and what the person did (`changed`), and the later of each wins, so listing albums on one device never undoes a
+tick on another. Own cover photos go in `photos/`. A public repository is refused.
+
+## New albums (`services/updates.ts`)
+
+There's no server to look while the app is closed, so it looks when it's opened, about once a day for each artist. An
+artist's first full list raises alerts only for albums still to come; after that, anything dated within the last year does.
+
+## Manners
+
+MusicBrainz allows one request a second (`services/musicbrainz.ts` queues them) and is often busy for a second or two, so
+requests are tried again patiently.

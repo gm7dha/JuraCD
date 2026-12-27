@@ -1,0 +1,278 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+
+import { yearOf } from "../model/dates";
+import { artistNamed } from "../model/library";
+import { isSure, type Candidate } from "../model/match";
+import type { FoundAlbum } from "../model/types";
+import { identify, lookUp, preparePhoto, type Photo } from "../services/identify";
+import { useSettings } from "../services/settings";
+import { addAlbum, toast, useStore } from "../services/store";
+import { checkArtists } from "../services/updates";
+import { Cover } from "./Cover";
+import { Icons } from "./icons";
+import { go } from "./route";
+
+type Stage = { at: "start" } | { at: "busy"; saying: string } | { at: "choose"; candidates: Candidate[]; note?: string };
+
+const said = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
+/** Matches shown before "Show more". */
+const FEW = 6;
+
+export function AddView({ search }: { search: string }) {
+  const claudeKey = useSettings((s) => s.claudeKey);
+  const [stage, setStage] = useState<Stage>({ at: "start" });
+  const [photo, setPhoto] = useState<Photo | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [waiting, setWaiting] = useState<File[]>([]);
+  const [typed, setTyped] = useState(search);
+  const [byHand, setByHand] = useState(false);
+  const [added, setAdded] = useState<FoundAlbum | null>(null);
+  // Each new photo or search makes answers still on their way out of date.
+  const turn = useRef(0);
+
+  useEffect(() => () => void turn.current++, []);
+  useEffect(() => {
+    if (!photo) return setPreview(null);
+    const url = URL.createObjectURL(photo.picture);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [photo]);
+  useEffect(() => {
+    if (search) void find(search, null);
+  }, []);
+
+  async function work(job: (mine: () => boolean) => Promise<Stage>) {
+    const n = ++turn.current;
+    const mine = () => turn.current === n;
+    setByHand(false);
+    setAdded(null);
+    setStage({ at: "busy", saying: "Getting ready…" });
+    let next: Stage;
+    try {
+      next = await job(mine);
+    } catch (e) {
+      next = { at: "choose", candidates: [], note: said(e) };
+    }
+    if (mine()) setStage(next);
+  }
+
+  const takePhotos = (files: File[]) => {
+    const [first, ...rest] = files;
+    setWaiting(rest);
+    setTyped("");
+    setPhoto(null);
+    if (!first) return;
+    void work(async (mine) => {
+      const ready = await preparePhoto(first);
+      if (mine()) setPhoto(ready);
+      const r = await identify(ready, claudeKey, (saying) => mine() && setStage({ at: "busy", saying }));
+      return { at: "choose", candidates: r.candidates, note: r.note };
+    });
+  };
+
+  const find = (text: string, withPhoto: Photo | null) =>
+    work(async (mine) => {
+      if (mine()) setStage({ at: "busy", saying: withPhoto ? "Searching, and comparing covers with your photo…" : "Searching…" });
+      return { at: "choose", candidates: await lookUp(text, withPhoto) };
+    });
+
+  const reset = () => {
+    turn.current++;
+    setPhoto(null);
+    setTyped("");
+    setByHand(false);
+    setStage({ at: "start" });
+  };
+
+  const add = (album: FoundAlbum) => {
+    const had = useStore.getState().lib.albums[album.id]?.owned;
+    addAlbum(album, photo?.square ?? null);
+    toast(had ? `You already had ${album.title}.` : `${album.title} is in your library.`);
+    void checkArtists();
+    if (waiting.length) takePhotos(waiting);
+    else {
+      reset();
+      setAdded(album);
+    }
+  };
+
+  const typeBox = (
+    <form
+      className="type"
+      onSubmit={(e: FormEvent) => {
+        e.preventDefault();
+        if (!typed.trim()) return;
+        (document.activeElement as HTMLElement | null)?.blur();
+        void find(typed.trim(), photo);
+      }}
+    >
+      <label className="search">
+        <Icons.Search size={20} />
+        <input type="search" enterKeyHint="search" placeholder="Artist, album or barcode" aria-label="Artist, album or barcode" value={typed} onChange={(e) => setTyped(e.target.value)} />
+      </label>
+      <button type="submit" disabled={!typed.trim() || stage.at === "busy"}>
+        Find
+      </button>
+    </form>
+  );
+
+  return (
+    <div className="add">
+      {stage.at === "start" && (
+        <>
+          {added && (
+            <div className="added">
+              <Cover album={{ ...added, owned: true }} />
+              <p>
+                <strong>{added.title}</strong> is in your library.
+                <button className="link" onClick={() => go("artist", added.artistId)}>
+                  See {added.artistName}
+                </button>
+              </p>
+            </div>
+          )}
+          <PhotoButtons onPhotos={takePhotos} again={!!added} />
+          <p className="or">or type it</p>
+          {typeBox}
+        </>
+      )}
+
+      {stage.at !== "start" && preview && <img className="photo" src={preview} alt="Your photo" />}
+      {stage.at === "busy" && (
+        <div className="busy" role="status">
+          <span className="spin">
+            <Icons.Disc size={40} />
+          </span>
+          <p>{stage.saying}</p>
+          <button onClick={reset}>Stop</button>
+        </div>
+      )}
+      {stage.at === "choose" && !byHand && (
+        <>
+          <Choices key={turn.current} stage={stage} hasPhoto={!!photo} onAdd={add} />
+          <div className="not-right">
+            <p>{stage.candidates.length ? "Not the right one?" : null} {photo ? "Type the artist's name and JuraCD will compare your photo with all their covers." : "Try different words."}</p>
+            {typeBox}
+            <div className="row">
+              <button onClick={() => setByHand(true)}>Add it by hand</button>
+              <button onClick={() => (waiting.length ? takePhotos(waiting) : reset())}>{waiting.length ? `Skip to the next photo (${waiting.length} left)` : "Start again"}</button>
+            </div>
+          </div>
+        </>
+      )}
+      {stage.at === "choose" && byHand && <ByHand start={typed} onAdd={add} onBack={() => setByHand(false)} />}
+    </div>
+  );
+}
+
+function PhotoButtons({ onPhotos, again }: { onPhotos: (files: File[]) => void; again: boolean }) {
+  const taken = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = "";
+    if (files.length) onPhotos(files);
+  };
+  return (
+    <>
+      <label className="shoot">
+        <Icons.Camera size={44} />
+        <strong>{again ? "Photograph another CD" : "Photograph a CD"}</strong>
+        <span>Fill the picture with the front cover, straight on. The barcode on the back works too.</span>
+        <input type="file" accept="image/*" capture="environment" onChange={taken} />
+      </label>
+      <label className="button wide">
+        Choose photos you've already taken
+        <input type="file" accept="image/*" multiple onChange={taken} />
+      </label>
+    </>
+  );
+}
+
+function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choose" }>; hasPhoto: boolean; onAdd: (a: FoundAlbum) => void }) {
+  const [all, setAll] = useState(false);
+  const albums = useStore((s) => s.lib.albums);
+  const { candidates, note } = stage;
+  const sure = hasPhoto && isSure(candidates);
+  const shown = all ? candidates : candidates.slice(0, sure ? 1 : FEW);
+  return (
+    <>
+      {note && <p className="note">{note}</p>}
+      <h2>{!candidates.length ? (hasPhoto ? "Couldn't tell which CD this is" : "Nothing found") : sure ? "Is this it?" : "Which one is it?"}</h2>
+      <ul className="choices">
+        {shown.map(({ album }) => (
+          <li key={album.id} className={sure ? "sure" : ""}>
+            <Cover album={{ ...album, owned: albums[album.id]?.owned ?? false }} />
+            <span className="choice-text">
+              <strong>{album.title}</strong>
+              <span>{album.artistName}</span>
+              <span>{[yearOf(album.date), album.kind === "studio" ? "" : KIND_NAMES[album.kind]].filter(Boolean).join(", ")}</span>
+              {albums[album.id]?.owned && <span className="have">You already have this one</span>}
+            </span>
+            {!albums[album.id]?.owned && (
+              <button className="primary" onClick={() => onAdd(album)} aria-label={`Add ${album.title} by ${album.artistName}`}>
+                Add
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {shown.length < candidates.length && (
+        <button className="wide" onClick={() => setAll(true)}>
+          Show {candidates.length - shown.length} more
+        </button>
+      )}
+    </>
+  );
+}
+
+const KIND_NAMES = { studio: "Studio album", ep: "EP", live: "Live", compilation: "Compilation", single: "Single", other: "Other" };
+
+function ByHand({ start, onAdd, onBack }: { start: string; onAdd: (a: FoundAlbum) => void; onBack: () => void }) {
+  const [artist, setArtist] = useState("");
+  const [title, setTitle] = useState(start);
+  const [year, setYear] = useState("");
+  const names = useStore((s) => s.lib.artists);
+  return (
+    <form
+      className="by-hand"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const name = artist.trim();
+        const known = artistNamed(useStore.getState().lib, name);
+        onAdd({
+          id: `own-${crypto.randomUUID()}`,
+          title: title.trim(),
+          date: /^\d{4}$/.test(year) ? year : "",
+          kind: "studio",
+          artistId: known?.id ?? `own-${crypto.randomUUID()}`,
+          artistName: known?.name ?? name,
+          artistSort: known?.sort ?? name.replace(/^The (.+)$/i, "$1, The"),
+        });
+      }}
+    >
+      <h2>Add it by hand</h2>
+      <label>
+        Artist
+        <input required list="artist-names" value={artist} onChange={(e) => setArtist(e.target.value)} />
+        <datalist id="artist-names">
+          {Object.values(names).filter((a) => !a.removed).map((a) => <option key={a.id} value={a.name} />)}
+        </datalist>
+      </label>
+      <label>
+        Album
+        <input required value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label>
+        Year (if you know it)
+        <input inputMode="numeric" pattern="\d{4}" maxLength={4} title="Four digits, like 1995" value={year} onChange={(e) => setYear(e.target.value)} />
+      </label>
+      <div className="row">
+        <button type="submit" className="primary" disabled={!artist.trim() || !title.trim()}>
+          Add
+        </button>
+        <button type="button" onClick={onBack}>
+          Back
+        </button>
+      </div>
+    </form>
+  );
+}

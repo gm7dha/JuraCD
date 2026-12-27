@@ -1,1 +1,26 @@
 # JuraCD
+
+Keep track of your music CDs. **Open it at https://gm7dha.github.io/JuraCD/**
+
+- Photograph a CD's cover (or the barcode on the back) and JuraCD finds the album and a clean cover picture.
+- See everything you own as a wall of covers; search by album, artist, year or your own notes.
+- Each artist's other albums are listed greyed out: tick the ones you have.
+- When an artist you own a CD by brings out or announces an album, it shows on the New tab.
+- One library on your iPhone and your Mac, kept in a private repository on your own GitHub account.
+
+## Setting it up
+
+On the iPhone, open the address in Safari, tap Share, then **Add to Home Screen**, and use it from there.
+
+To share one library between devices, open **Settings** in JuraCD (easiest on the Mac) and follow the three steps:
+make a private repository called `juracd-library`, make a key that can only open that repository, and paste it in.
+Then paste the same key into JuraCD on the other device.
+
+This repository holds only the app. It never contains anyone's library.
+
+## Working on it
+
+`npm install`, then `npm run dev`. Checks: `npm run typecheck`, `npm test`, `npm run build`, `npm run smoke`.
+How it's put together: [docs/DESIGN.md](docs/DESIGN.md).
+
+Album details come from [MusicBrainz](https://musicbrainz.org) and covers from the [Cover Art Archive](https://coverartarchive.org).

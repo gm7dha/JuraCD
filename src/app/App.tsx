@@ -1,0 +1,127 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+
+import { alerts } from "../model/library";
+import { dismissInstallHint, useSettings } from "../services/settings";
+import { useStore } from "../services/store";
+import { useSync } from "../services/sync";
+import { AddView } from "./AddView";
+import { AlbumSheet } from "./AlbumSheet";
+import { ArtistPage, ArtistsView } from "./ArtistsView";
+import { Icons } from "./icons";
+import { LibraryView } from "./LibraryView";
+import { NewView } from "./NewView";
+import { back, go, useRoute, type Screen } from "./route";
+import { SettingsView } from "./SettingsView";
+
+const TITLES: Record<Screen, string> = { library: "Library", artists: "Artists", artist: "", add: "Add a CD", new: "New albums", settings: "Settings" };
+
+/** How far down each screen was scrolled, for coming back to it. */
+const scrolled = new Map<string, number>();
+
+export function App() {
+  const route = useRoute();
+  const ready = useStore((s) => s.ready);
+  const lib = useStore((s) => s.lib);
+  const problem = useStore((s) => s.problem);
+  const syncProblem = useSync((s) => (s.state === "error" ? s.message : null));
+  const count = useMemo(() => alerts(lib, Date.now()).length, [lib]);
+  const main = useRef<HTMLElement>(null);
+  const place = `${route.screen}/${route.id}`;
+
+  useLayoutEffect(() => {
+    if (main.current) main.current.scrollTop = scrolled.get(place) ?? 0;
+  }, [place, ready]);
+  useEffect(() => {
+    const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void> };
+    if (ready) void nav.setAppBadge?.(count).catch(() => undefined);
+  }, [count, ready]);
+
+  const title = route.screen === "artist" ? (lib.artists[route.id]?.name ?? "Artist") : TITLES[route.screen];
+  const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (
+    <button className={`tab ${screen}`} aria-current={route.screen === screen || (screen === "artists" && route.screen === "artist") ? "page" : undefined} onClick={() => go(screen)}>
+      {icon}
+      <span>{name}</span>
+      {badge > 0 && <em aria-label={`${badge} new`}>{badge}</em>}
+    </button>
+  );
+
+  return (
+    <div className="app">
+      <nav aria-label="Main">
+        <span className="brand">
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /> JuraCD
+        </span>
+        {tab("library", "Library", <Icons.Library />)}
+        {tab("artists", "Artists", <Icons.Artists />)}
+        {tab("add", "Add", <Icons.Camera />)}
+        {tab("new", "New", <Icons.Bell />, count)}
+        {tab("settings", "Settings", <Icons.Settings />)}
+      </nav>
+      <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
+        <header>
+          {route.screen === "artist" && (
+            <button className="icon-button" aria-label="Back" onClick={() => back("artists")}>
+              <Icons.Back />
+            </button>
+          )}
+          <h1>{title}</h1>
+        </header>
+        {problem && <p className="note">{problem}</p>}
+        {syncProblem && route.screen !== "settings" && (
+          <p className="note">
+            {syncProblem} <button className="link" onClick={() => go("settings")}>Settings</button>
+          </p>
+        )}
+        <InstallHint />
+        {ready && (
+          <>
+            {route.screen === "library" && <LibraryView />}
+            {route.screen === "artists" && <ArtistsView />}
+            {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
+            {route.screen === "add" && <AddView key={route.id} search={route.id} />}
+            {route.screen === "new" && <NewView />}
+            {route.screen === "settings" && <SettingsView />}
+          </>
+        )}
+      </main>
+      {ready && route.album && <AlbumSheet key={route.album} id={route.album} onClose={() => back(place.replace(/\/$/, ""))} />}
+      <Toast />
+    </div>
+  );
+}
+
+/** On an iPhone the Home Screen app keeps its own library, so it's best put there before adding any CDs. */
+function InstallHint() {
+  const hidden = useSettings((s) => s.hideInstallHint);
+  const nav = navigator as Navigator & { standalone?: boolean };
+  if (hidden || nav.standalone !== false || !/iPhone|iPad/.test(navigator.userAgent)) return null;
+  return (
+    <div className="hint">
+      <p>
+        <strong>Put JuraCD on your Home Screen first.</strong> Tap Share, then Add to Home Screen, and open it from there. The Home Screen app keeps its own library, and Safari can clear one that isn't
+        used for a week.
+      </p>
+      <button className="icon-button" aria-label="Dismiss" onClick={dismissInstallHint}>
+        <Icons.Cross size={20} />
+      </button>
+    </div>
+  );
+}
+
+function Toast() {
+  const toast = useStore((s) => s.toast);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => useStore.setState({ toast: null }), 4000);
+    return () => clearTimeout(t);
+  }, [toast]);
+  return (
+    <div className="toast-place" role="status">
+      {toast && (
+        <div className="toast" key={toast.id}>
+          {toast.text}
+        </div>
+      )}
+    </div>
+  );
+}
