@@ -148,7 +148,12 @@ async function shot(page, name) {
   await page.waitForTimeout(400);
   await page.screenshot({ path: `smoke-shots/${String(step).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png` });
 }
-const tab = (page, name) => page.getByRole("navigation").getByRole("button", { name }).click();
+/** Goes to a screen, and waits for it: the address changes a moment after the click. */
+async function tab(page, name) {
+  const button = page.getByRole("navigation").getByRole("button", { name });
+  await button.click();
+  await page.locator('nav [aria-current="page"]', { hasText: name }).waitFor();
+}
 const pick = (page, label, picture) => page.locator("label", { hasText: label }).locator("input").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: picture });
 const see = (page, text) => page.getByText(text).first().waitFor();
 
@@ -246,7 +251,7 @@ try {
   if (![...files.keys()].some((f) => f.startsWith("photos/tides-"))) throw new Error("My own photo wasn't shared");
 
   // A tick on the Mac reaches the phone.
-  await mac.getByRole("button", { name: /Paper Lanterns/ }).click();
+  await mac.locator(".artists").getByRole("button", { name: /Paper Lanterns/ }).click();
   await mac.getByRole("button", { name: "All", exact: true }).click();
   await mac.getByRole("checkbox", { name: "I have Live in Leeds" }).click();
   await mac.waitForTimeout(4500);
@@ -268,7 +273,7 @@ try {
   await tab(phone, "Settings");
   await phone.getByLabel("Colours").selectOption("dark");
   await tab(phone, "Artists");
-  await phone.getByRole("button", { name: /Paper Lanterns/ }).click();
+  await phone.locator(".artists").getByRole("button", { name: /Paper Lanterns/ }).click();
   await shot(phone, "phone dark artist");
 
   if (problems.length) throw new Error(`Problems along the way:\n${problems.join("\n")}`);
