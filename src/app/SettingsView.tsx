@@ -1,0 +1,236 @@
+import { useState } from "react";
+
+import { openCopy, saveCopy } from "../services/files";
+import { REPO } from "../services/github";
+import { setClaudeKey, setTheme, useSettings, type Theme } from "../services/settings";
+import { toast } from "../services/store";
+import { startSyncing, stopSyncing, syncNow, useSync } from "../services/sync";
+import { APP_VERSION } from "../version";
+
+const NEW_REPO = `https://github.com/new?${new URLSearchParams({ name: REPO, description: "My CDs, saved by JuraCD", visibility: "private" })}`;
+const NEW_KEY = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
+  name: "JuraCD library",
+  description: "Lets JuraCD keep my CD library the same on all my devices",
+  expires_in: "none",
+  contents: "write",
+})}`;
+
+const said = (e: unknown) => (e instanceof Error ? e.message : "That didn't work. Please try again.");
+
+export function SettingsView() {
+  return (
+    <div className="settings">
+      <Sharing />
+      <Claude />
+      <AppIcon />
+      <Look />
+      <Copies />
+      <About />
+    </div>
+  );
+}
+
+function Sharing() {
+  const { connection, state, message, lastSync } = useSync();
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  if (connection) {
+    return (
+      <section>
+        <h2>One library on all your devices</h2>
+        {state === "error" ? <p className="note">{message}</p> : <p>{state === "busy" ? "Syncing…" : lastSync ? `In step as of ${new Date(lastSync).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.` : "Connected."}</p>}
+        <p className="muted">
+          To connect another device, open JuraCD on it, go to Settings and paste the same key.
+        </p>
+        <div className="row">
+          <button
+            onClick={() =>
+              void navigator.clipboard.writeText(connection.token).then(
+                () => toast("Key copied. Paste it into JuraCD's Settings on your other device."),
+                () => toast("The key couldn't be copied."),
+              )
+            }
+          >
+            Copy the key
+          </button>
+          <button disabled={state === "busy"} onClick={() => void syncNow()}>
+            Sync now
+          </button>
+          <button onClick={stopSyncing}>Stop on this device</button>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section>
+      <h2>One library on all your devices</h2>
+      <p>
+        Your library is only on this device so far. To see it on your iPhone and your Mac, JuraCD can keep it in a private place on your GitHub account.
+        Set it up once (easiest on the Mac), then paste the same key on the other device.
+      </p>
+      <ol>
+        <li>
+          <a href={NEW_REPO} target="_blank" rel="noreferrer">
+            Make a private repository
+          </a>{" "}
+          called <strong>{REPO}</strong>. Check it says Private, then press Create repository.
+        </li>
+        <li>
+          <a href={NEW_KEY} target="_blank" rel="noreferrer">
+            Make a key
+          </a>
+          . Under Repository access choose “Only select repositories” and pick <strong>{REPO}</strong>, then press Generate token and copy it.
+        </li>
+        <li>Paste the key here:</li>
+      </ol>
+      <form
+        className="type"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setBusy(true);
+          setProblem(null);
+          startSyncing(key)
+            .then(
+              () => {
+                setKey("");
+                toast("Connected. Your library is now shared.");
+              },
+              (err) => setProblem(said(err)),
+            )
+            .finally(() => setBusy(false));
+        }}
+      >
+        <input type="password" autoComplete="off" placeholder="github_pat_…" aria-label="GitHub key" value={key} onChange={(e) => setKey(e.target.value)} />
+        <button type="submit" className="primary" disabled={!key.trim() || busy}>
+          {busy ? "Checking…" : "Connect"}
+        </button>
+      </form>
+      {problem && <p className="note">{problem}</p>}
+    </section>
+  );
+}
+
+function Claude() {
+  const saved = useSettings((s) => s.claudeKey);
+  const [key, setKey] = useState("");
+  return (
+    <section>
+      <h2>Better at recognising covers (optional)</h2>
+      <p>
+        JuraCD reads the words on a cover by itself, for free. Covers with fancy lettering, or no words at all, are easier for Claude. With an Anthropic API key, each photo is sent to Claude first,
+        for roughly a penny or two a photo. This is separate from a Claude subscription.
+      </p>
+      {saved ? (
+        <div className="row">
+          <span>Claude is helping on this device.</span>
+          <button onClick={() => setClaudeKey(null)}>Remove the key</button>
+        </div>
+      ) : (
+        <form
+          className="type"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setClaudeKey(key.trim());
+            setKey("");
+          }}
+        >
+          <input type="password" autoComplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key" value={key} onChange={(e) => setKey(e.target.value)} />
+          <button type="submit" disabled={!key.trim()}>
+            Save
+          </button>
+        </form>
+      )}
+      {!saved && (
+        <p className="muted">
+          Get a key from the{" "}
+          <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">
+            Claude Console
+          </a>
+          . It's kept on this device only.
+        </p>
+      )}
+    </section>
+  );
+}
+
+function AppIcon() {
+  const can = "setAppBadge" in navigator && "Notification" in window;
+  const [allowed, setAllowed] = useState(can && Notification.permission);
+  if (!can) return null;
+  return (
+    <section>
+      <h2>New albums on the app's icon</h2>
+      {allowed === "granted" ? (
+        <p>JuraCD's icon shows how many new albums are waiting. It looks for them once a day, when you open it.</p>
+      ) : allowed === "denied" ? (
+        <p>Notifications are turned off for JuraCD, so its icon can't show a number. You can change that in your device's settings.</p>
+      ) : (
+        <>
+          <p>JuraCD can show the number of new albums on its icon. Your device calls this a notification and will ask you to allow it.</p>
+          <button onClick={() => void Notification.requestPermission().then(setAllowed)}>Show the number</button>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Look() {
+  const theme = useSettings((s) => s.theme);
+  return (
+    <section>
+      <h2>Appearance</h2>
+      <label className="sort">
+        <span>Colours</span>
+        <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+          <option value="system">Same as this device</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </section>
+  );
+}
+
+function Copies() {
+  return (
+    <section>
+      <h2>Save a copy</h2>
+      <p>A file with everything in your library, except cover pictures. Opening one adds to what's here and never deletes anything.</p>
+      <div className="row">
+        <button onClick={() => void saveCopy().catch((e) => toast(said(e)))}>Save a copy</button>
+        <label className="button">
+          Open a copy
+          <input
+            type="file"
+            accept=".json,application/json"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) void openCopy(file).catch((err) => toast(said(err)));
+            }}
+          />
+        </label>
+      </div>
+    </section>
+  );
+}
+
+function About() {
+  return (
+    <section className="muted">
+      <p>
+        JuraCD {APP_VERSION}. Album details come from{" "}
+        <a href="https://musicbrainz.org" target="_blank" rel="noreferrer">
+          MusicBrainz
+        </a>{" "}
+        and covers from the{" "}
+        <a href="https://coverartarchive.org" target="_blank" rel="noreferrer">
+          Cover Art Archive
+        </a>
+        , both free and made by volunteers.
+      </p>
+    </section>
+  );
+}

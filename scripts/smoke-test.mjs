@@ -1,0 +1,290 @@
+/**
+ * Drives the built app in a pretend iPhone and a pretend Mac that share one
+ * library, with stand-ins for MusicBrainz, the cover archive and GitHub, so it
+ * needs no internet and touches nobody's real library. Pictures of each step go
+ * in smoke-shots/ when SMOKE_SHOTS=1.
+ */
+import { createHash } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { chromium, devices } from "playwright";
+import { preview } from "vite";
+
+const SHOTS = process.env.SMOKE_SHOTS === "1";
+if (SHOTS) mkdirSync("smoke-shots", { recursive: true });
+
+// ---------------------------------------------------------------- a small pretend catalogue
+
+const day = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
+const ARTISTS = { lanterns: "The Paper Lanterns", harbour: "Harbour Street" };
+const ALBUMS = [
+  { id: "lamps", artist: "lanterns", title: "Midnight Railway", date: "1995-10-02", colours: ["#16324f", "#e8b04a"] },
+  { id: "first", artist: "lanterns", title: "Slow Morning", date: "1993-03-01", colours: ["#7a2f2f", "#f0e0c0"] },
+  { id: "third", artist: "lanterns", title: "Glass Orchard", date: "1998-06-15", colours: ["#1f5c3a", "#d9f0a0"] },
+  { id: "live", artist: "lanterns", title: "Live in Leeds", date: "1999", secondary: ["Live"], colours: ["#444444", "#ffffff"] },
+  { id: "tides", artist: "harbour", title: "Winter Tides", date: "2004-11-08", barcode: "5012345678900", colours: ["#204060", "#c0e0ff"] },
+];
+const NEW = { id: "fresh", artist: "lanterns", title: "Paper Boats", date: day(-5), colours: ["#5a2d82", "#ffd0ee"] };
+let released = [];
+
+const credit = (a) => [{ name: ARTISTS[a], artist: { id: a, name: ARTISTS[a], "sort-name": ARTISTS[a].replace(/^The (.+)/, "$1, The") } }];
+const group = (a) => ({ id: a.id, title: a.title, "first-release-date": a.date, "primary-type": "Album", "secondary-types": a.secondary ?? [], "artist-credit": credit(a.artist) });
+const wordsIn = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+function catalogue(url) {
+  const all = [...ALBUMS, ...released];
+  const path = url.pathname.replace("/ws/2/", "");
+  const q = url.searchParams.get("query") ?? "";
+  const quoted = [...new Set([...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]))];
+  if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ "artist-credit": credit(a.artist), "release-group": group(a) })) };
+  if (path === "artist") return { artists: Object.entries(ARTISTS).filter(([, n]) => quoted.some((w) => wordsIn(n).includes(w))).map(([id, name]) => ({ id, name })) };
+  if (path.startsWith("release-group/")) return group(all.find((a) => a.id === path.split("/")[1]));
+  const artist = url.searchParams.get("artist");
+  const some = (a, name) => quoted.some((w) => wordsIn(name).includes(w));
+  const found = artist
+    ? all.filter((a) => a.artist === artist)
+    : q.includes("arid:")
+      ? all.filter((a) => q.includes(`arid:${a.artist}`) && a.date >= day(-365))
+      : q.startsWith("artist:(")
+        ? all.filter((a) => some(a, a.title) && some(a, ARTISTS[a.artist]))
+        : all.filter((a) => quoted.every((w) => wordsIn(`${a.title} ${ARTISTS[a.artist]}`).includes(w)));
+  return { "release-groups": found.map(group), "release-group-count": found.length, count: found.length };
+}
+
+// ---------------------------------------------------------------- a pretend private repository
+
+const files = new Map();
+const shaOf = (b) => createHash("sha1").update(`blob ${b.length}\0`).update(b).digest("hex");
+function github(req, url) {
+  if (req.headers()["authorization"] !== "Bearer test-key") return { status: 401, json: {} };
+  if (url.pathname === "/user") return { json: { login: "someone" } };
+  if (url.pathname === "/repos/someone/juracd-library") return { json: { private: true, permissions: { push: true } } };
+  const file = url.pathname.split("/contents/")[1];
+  const old = files.get(file);
+  if (req.method() === "GET") return old ? { body: old } : { status: 404, json: {} };
+  const { content, sha } = req.postDataJSON();
+  if (old && sha !== shaOf(old)) return { status: 409, json: {} };
+  files.set(file, Buffer.from(content, "base64"));
+  return { json: {} };
+}
+
+// ---------------------------------------------------------------- pictures
+
+const coverSvg = (a) => `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500">
+  <rect width="500" height="500" fill="${a.colours[0]}"/>
+  <circle cx="${120 + (a.title.length * 37) % 260}" cy="290" r="110" fill="${a.colours[1]}"/>
+  <rect y="${380 - a.title.length * 3}" width="500" height="24" fill="${a.colours[1]}" opacity=".6"/>
+  <text x="250" y="78" font-family="Liberation Sans, Arial" font-weight="bold" font-size="42" fill="#fff" text-anchor="middle">${ARTISTS[a.artist]}</text>
+  <text x="250" y="465" font-family="Liberation Sans, Arial" font-weight="bold" font-size="44" fill="#fff" text-anchor="middle">${a.title}</text>
+</svg>`;
+
+/** The bars of an EAN-13 barcode. */
+function barcodeSvg(code) {
+  const L = ["0001101", "0011001", "0010011", "0111101", "0100011", "0110001", "0101111", "0111011", "0110111", "0001011"];
+  const R = L.map((s) => s.replace(/./g, (c) => (c === "0" ? "1" : "0")));
+  const G = R.map((s) => [...s].reverse().join(""));
+  const odd = ["LLLLLL", "LLGLGG", "LLGGLG", "LLGGGL", "LGLLGG", "LGGLLG", "LGGGLL", "LGLGLG", "LGLGGL", "LGGLGL"][code[0]];
+  const d = [...code].map(Number);
+  const bars = `101${d.slice(1, 7).map((n, i) => (odd[i] === "L" ? L : G)[n]).join("")}01010${d.slice(7).map((n) => R[n]).join("")}101`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600"><rect width="800" height="600" fill="#fff"/>${[...bars].map((b, i) => (b === "1" ? `<rect x="${200 + i * 4}" y="200" width="4" height="180"/>` : "")).join("")}</svg>`;
+}
+
+const ean = (first12) => first12 + ((10 - ([...first12].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) % 10);
+ALBUMS.find((a) => a.id === "tides").barcode = ean("501234567890");
+
+// ---------------------------------------------------------------- the run
+
+const server = await preview({ preview: { port: 4179, strictPort: true, host: "127.0.0.1" }, logLevel: "error" });
+const address = server.resolvedUrls.local[0];
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || undefined });
+const problems = [];
+const covers = new Map();
+
+const drawing = await browser.newPage();
+async function draw(html, width, height, type = "png") {
+  await drawing.setViewportSize({ width, height });
+  await drawing.setContent(`<body style="margin:0">${html}</body>`);
+  return drawing.screenshot({ type });
+}
+for (const a of [...ALBUMS, NEW]) if (a.id !== "live") covers.set(a.id, await draw(coverSvg(a), 500, 500));
+/** A cover as photographed: on a table, a little crooked, not quite centred. */
+const photoOf = (id) =>
+  draw(`<div style="width:900px;height:1200px;background:#a98b6a;display:grid;place-items:center"><img style="width:720px;transform:translate(8px,-14px) rotate(1.5deg);box-shadow:0 8px 40px #0008" src="data:image/png;base64,${covers.get(id).toString("base64")}"></div>`, 900, 1200, "jpeg");
+const lampsPhoto = await photoOf("lamps");
+const barcodePhoto = await draw(barcodeSvg(ALBUMS.find((a) => a.id === "tides").barcode), 800, 600, "jpeg");
+
+async function device(name, options) {
+  const context = await browser.newContext({ ...options, serviceWorkers: "block", locale: "en-GB" });
+  await context.route((u) => !u.href.startsWith(address) && /^https?:$/.test(u.protocol), (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    if (url.host === "musicbrainz.org") return route.fulfill({ json: catalogue(url), headers: cors });
+    if (url.host === "coverartarchive.org") {
+      const png = covers.get(url.pathname.split("/")[2]);
+      return route.fulfill(png ? { body: png, contentType: "image/png", headers: cors } : { status: 404, headers: cors });
+    }
+    if (url.host === "api.github.com") return route.fulfill({ ...github(req, url), headers: cors });
+    problems.push(`${name} asked for ${url.href}`);
+    return route.abort();
+  });
+  // Only Safari on an iPhone says whether a page was opened from the Home Screen.
+  if (name === "iPhone") await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: false }));
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
+  page.on("console", (m) => m.type() === "error" && !/status of 40[14]|^Estimating resolution/.test(m.text()) && problems.push(`${name}: ${m.text()}`));
+  await page.goto(address);
+  return page;
+}
+
+let step = 0;
+async function shot(page, name) {
+  step++;
+  console.log(`✓ ${name}`);
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth + Math.max(0, document.querySelector("main").scrollWidth - document.querySelector("main").clientWidth));
+  if (wide > 0) throw new Error(`${name}: ${wide} px too wide for the screen`);
+  if (!SHOTS) return;
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `smoke-shots/${String(step).padStart(2, "0")}-${name.replace(/\W+/g, "-")}.png` });
+}
+/** Goes to a screen, and waits for it: the address changes a moment after the click. */
+async function tab(page, name) {
+  const button = page.getByRole("navigation").getByRole("button", { name });
+  await button.click();
+  await page.locator('nav [aria-current="page"]', { hasText: name }).waitFor();
+}
+const pick = (page, label, picture) => page.locator("label", { hasText: label }).locator("input").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: picture });
+const see = (page, text) => page.getByText(text).first().waitFor();
+
+try {
+  const phone = await device("iPhone", devices["iPhone 15"]);
+  await see(phone, "Your shelf is empty");
+  await see(phone, "Put JuraCD on your Home Screen first");
+  await shot(phone, "phone empty library");
+  await phone.getByRole("button", { name: "Dismiss" }).click();
+
+  // A photo of a cover: its words are read on the device and the right album comes first.
+  await phone.getByRole("button", { name: "Add your first CD" }).click();
+  await shot(phone, "phone add");
+  await pick(phone, "Photograph a CD", lampsPhoto);
+  await phone.locator(".choices li").first().waitFor({ timeout: 90_000 });
+  const first = await phone.locator(".choices li strong").first().textContent();
+  if (first !== "Midnight Railway") throw new Error(`The photo was taken for ${first}`);
+  await see(phone, "Is this it?");
+  await shot(phone, "phone photo recognised");
+  await phone.getByRole("button", { name: "Add Midnight Railway" }).click();
+  await see(phone, "is in your library");
+
+  // The artist's other albums are listed, greyed out, and can be ticked.
+  await phone.getByRole("button", { name: "See The Paper Lanterns" }).click();
+  await phone.getByRole("checkbox", { name: "I have Slow Morning" }).waitFor();
+  if ((await phone.locator(".tile.missing").count()) !== 2) throw new Error("Expected two greyed-out studio albums");
+  await shot(phone, "phone artist");
+  await phone.getByRole("checkbox", { name: "I have Slow Morning" }).click();
+  if ((await phone.locator(".tile.missing").count()) !== 1) throw new Error("Ticking didn't take");
+
+  // The barcode on the back.
+  await tab(phone, "Add");
+  await pick(phone, "Photograph a", barcodePhoto);
+  await phone.getByRole("button", { name: "Add Winter Tides" }).click();
+  await see(phone, "is in your library");
+
+  // Typing, and adding by hand something the catalogue hasn't got.
+  await phone.getByRole("searchbox").fill("glass orchard");
+  await phone.getByRole("button", { name: "Find" }).click();
+  await phone.getByRole("button", { name: "Add Glass Orchard" }).waitFor();
+  await shot(phone, "phone typed search");
+  await phone.getByRole("searchbox").fill("cousin's demo");
+  await phone.getByRole("button", { name: "Find" }).click();
+  await see(phone, "Nothing found");
+  await phone.getByRole("button", { name: "Add it by hand" }).click();
+  await phone.getByLabel("Artist").fill("My Cousin's Band");
+  await phone.getByLabel("Year").fill("2011");
+  await phone.getByRole("button", { name: "Add", exact: true }).last().click();
+  await see(phone, "is in your library");
+
+  // An album's own page: notes and my own photo.
+  await tab(phone, "Library");
+  await see(phone, "4 CDs");
+  await shot(phone, "phone library");
+  await phone.getByRole("button", { name: "Winter Tides by" }).click();
+  await phone.getByLabel("Notes").fill("Signed copy");
+  await pick(phone, "Use my own photo", lampsPhoto);
+  await phone.getByRole("button", { name: "Use the internet's cover" }).waitFor();
+  await shot(phone, "phone album");
+  await phone.goBack();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
+  await phone.getByRole("searchbox").fill("signed");
+  await see(phone, "1 of your 4 CDs");
+  await phone.getByRole("searchbox").fill("lanterns");
+  await see(phone, "Not in your collection");
+  await shot(phone, "phone search");
+  await phone.getByRole("searchbox").fill("");
+
+  // Everything's still there after closing the app.
+  await phone.reload();
+  await see(phone, "4 CDs");
+
+  // Share it, then open it on the Mac.
+  await tab(phone, "Settings");
+  await phone.getByLabel("GitHub key").fill("wrong");
+  await phone.getByRole("button", { name: "Connect" }).click();
+  await see(phone, "GitHub didn't accept the key");
+  await phone.getByLabel("GitHub key").fill("test-key");
+  await phone.getByRole("button", { name: "Connect" }).click();
+  await see(phone, "In step as of");
+  await shot(phone, "phone settings shared");
+
+  const mac = await device("Mac", { viewport: { width: 1280, height: 800 } });
+  await tab(mac, "Settings");
+  await shot(mac, "mac settings");
+  await mac.getByLabel("GitHub key").fill("test-key");
+  await mac.getByRole("button", { name: "Connect" }).click();
+  await see(mac, "In step as of");
+  await tab(mac, "Library");
+  await see(mac, "4 CDs");
+  await mac.locator(".cover img").nth(3).waitFor({ timeout: 5000 }).catch(() => undefined);
+  await shot(mac, "mac library");
+  await tab(mac, "Artists");
+  await shot(mac, "mac artists");
+  if (![...files.keys()].some((f) => f.startsWith("photos/tides-"))) throw new Error("My own photo wasn't shared");
+
+  // A tick on the Mac reaches the phone.
+  await mac.locator(".artists").getByRole("button", { name: /Paper Lanterns/ }).click();
+  await mac.getByRole("button", { name: "All", exact: true }).click();
+  await mac.getByRole("checkbox", { name: "I have Live in Leeds" }).click();
+  await mac.waitForTimeout(4500);
+  await phone.getByRole("button", { name: "Sync now" }).click();
+  await tab(phone, "Library");
+  await see(phone, "5 CDs");
+
+  // A new album comes out.
+  released = [NEW];
+  await tab(mac, "New");
+  await mac.getByRole("button", { name: "Check now" }).click();
+  await see(mac, "Paper Boats");
+  await mac.getByLabel("1 new").waitFor();
+  await shot(mac, "mac new album");
+  await mac.getByRole("button", { name: "Dismiss" }).click();
+  await see(mac, "Nothing new just now");
+
+  // Dark colours.
+  await tab(phone, "Settings");
+  await phone.getByLabel("Colours").selectOption("dark");
+  await tab(phone, "Artists");
+  await phone.locator(".artists").getByRole("button", { name: /Paper Lanterns/ }).click();
+  await shot(phone, "phone dark artist");
+
+  if (problems.length) throw new Error(`Problems along the way:\n${problems.join("\n")}`);
+  console.log("Smoke test passed.");
+} catch (e) {
+  const said = `${e.stack ?? e}${problems.length ? `\nAlso: ${problems.join("\n")}` : ""}`;
+  console.error(said);
+  if (process.env.CI) console.log(`::error title=Smoke test failed::${said.replace(/%/g, "%25").replace(/\r?\n/g, "%0A")}`);
+  if (SHOTS) for (const c of browser.contexts()) for (const p of c.pages()) await p.screenshot({ path: `smoke-shots/failed-${step}-${p.viewportSize()?.width}.png` }).catch(() => undefined);
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+  await new Promise((r) => server.httpServer.close(r));
+}
