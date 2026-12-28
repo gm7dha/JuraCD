@@ -4,10 +4,8 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 
-export interface ClaudeAnswer {
-  artist: string;
-  title: string;
-}
+import type { Guess } from "../model/guesses";
+import { base64 } from "./pictures";
 
 const SCHEMA = {
   type: "object",
@@ -20,18 +18,8 @@ const SCHEMA = {
   additionalProperties: false,
 } as const;
 
-async function base64(blob: Blob): Promise<string> {
-  const url = await new Promise<string>((ok, no) => {
-    const r = new FileReader();
-    r.onload = () => ok(r.result as string);
-    r.onerror = () => no(r.error);
-    r.readAsDataURL(blob);
-  });
-  return url.slice(url.indexOf(",") + 1);
-}
-
 /** Null when Claude doesn't recognise it. Throws a plain-English error when it couldn't be asked. */
-export async function askClaude(photo: Blob, apiKey: string): Promise<ClaudeAnswer | null> {
+export async function askClaude(photo: Blob, apiKey: string): Promise<Guess | null> {
   // The key is the person's own, typed on their own device and sent only to Anthropic.
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, timeout: 45_000, maxRetries: 1 });
   try {

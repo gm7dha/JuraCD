@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 import { openCopy, saveCopy } from "../services/files";
+import { checkGoogleKey } from "../services/google";
 import { REPO } from "../services/github";
-import { setClaudeKey, setTheme, useSettings, type Theme } from "../services/settings";
+import { setClaudeKey, setGoogleKey, setTheme, useSettings, type Theme } from "../services/settings";
 import { toast } from "../services/store";
 import { startSyncing, stopSyncing, syncNow, useSync } from "../services/sync";
 import { APP_VERSION } from "../version";
@@ -21,7 +22,7 @@ export function SettingsView() {
   return (
     <div className="settings">
       <Sharing />
-      <Claude />
+      <Recognising />
       <AppIcon />
       <Look />
       <Copies />
@@ -112,46 +113,104 @@ function Sharing() {
   );
 }
 
-function Claude() {
-  const saved = useSettings((s) => s.claudeKey);
+const GOOGLE_KEYS = "https://aistudio.google.com/apikey";
+
+function Recognising() {
+  const { googleKey, claudeKey } = useSettings();
   const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   return (
     <section>
-      <h2>Better at recognising covers (optional)</h2>
-      <p>
-        JuraCD reads the words on a cover by itself, for free. Covers with fancy lettering, or no words at all, are easier for Claude. With an Anthropic API key, each photo is sent to Claude first,
-        for roughly a penny or two a photo. This is separate from a Claude subscription.
-      </p>
-      {saved ? (
+      <h2>Recognising covers from a photo</h2>
+      {googleKey ? (
+        <>
+          <p>Picture recognition is on. Google looks at each cover you photograph, so ones with no words can be recognised too.</p>
+          <div className="row">
+            <button onClick={() => setGoogleKey(null)}>Turn it off</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p>
+            By itself, JuraCD can only read the words on a cover. Google can recognise the picture, even with no words on it, and has a free daily allowance. You need a free key of your own, on the device you take
+            photos with.
+          </p>
+          <ol>
+            <li>
+              <a href={GOOGLE_KEYS} target="_blank" rel="noreferrer">
+                Open Google AI Studio
+              </a>{" "}
+              and sign in with a Google account. It doesn't ask for a card.
+            </li>
+            <li>Copy the key it shows. If there isn't one, press Create API key first.</li>
+            <li>Paste the key here:</li>
+          </ol>
+          <form
+            className="type"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const typed = key.trim();
+              setBusy(true);
+              setProblem(null);
+              checkGoogleKey(typed)
+                .then(
+                  () => {
+                    setGoogleKey(typed);
+                    setKey("");
+                    toast("Picture recognition is on.");
+                  },
+                  (err) => setProblem(said(err)),
+                )
+                .finally(() => setBusy(false));
+            }}
+          >
+            <input type="password" autoComplete="off" placeholder="Google key" aria-label="Google key" value={key} onChange={(e) => setKey(e.target.value)} />
+            <button type="submit" className="primary" disabled={!key.trim() || busy}>
+              {busy ? "Checking…" : "Turn on"}
+            </button>
+          </form>
+          {problem && <p className="note">{problem}</p>}
+          <p className="muted">Don't set up billing in Google AI Studio, and it can't cost you anything. The key stays on this device, and your cover photos are sent to Google.</p>
+        </>
+      )}
+      {claudeKey ? (
         <div className="row">
-          <span>Claude is helping on this device.</span>
-          <button onClick={() => setClaudeKey(null)}>Remove the key</button>
+          <span>{googleKey ? "Claude is asked when Google doesn't know." : "Claude is helping on this device."}</span>
+          <button onClick={() => setClaudeKey(null)}>Remove the Claude key</button>
         </div>
       ) : (
-        <form
-          className="type"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setClaudeKey(key.trim());
-            setKey("");
-          }}
-        >
-          <input type="password" autoComplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key" value={key} onChange={(e) => setKey(e.target.value)} />
-          <button type="submit" disabled={!key.trim()}>
-            Save
-          </button>
-        </form>
-      )}
-      {!saved && (
-        <p className="muted">
-          Get a key from the{" "}
-          <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">
-            Claude Console
-          </a>
-          . It's kept on this device only.
-        </p>
+        <ClaudeKey />
       )}
     </section>
+  );
+}
+
+function ClaudeKey() {
+  const [key, setKey] = useState("");
+  return (
+    <details>
+      <summary>Use Claude instead (paid)</summary>
+      <p>
+        With an API key from the{" "}
+        <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noreferrer">
+          Claude Console
+        </a>
+        , for roughly a penny or two a photo. This is separate from a Claude subscription.
+      </p>
+      <form
+        className="type"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setClaudeKey(key.trim());
+        }}
+      >
+        <input type="password" autoComplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key" value={key} onChange={(e) => setKey(e.target.value)} />
+        <button type="submit" disabled={!key.trim()}>
+          Save
+        </button>
+      </form>
+    </details>
   );
 }
 
