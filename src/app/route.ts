@@ -5,8 +5,8 @@
  */
 import { useSyncExternalStore } from "react";
 
-export type Screen = "artists" | "albums" | "artist" | "add" | "new" | "settings";
-const SCREENS: Screen[] = ["artists", "albums", "artist", "add", "new", "settings"];
+export type Screen = "artists" | "albums" | "wishes" | "summary" | "artist" | "find" | "add" | "new" | "settings";
+const SCREENS: Screen[] = ["artists", "albums", "wishes", "summary", "artist", "find", "add", "new", "settings"];
 
 export interface Route {
   screen: Screen;
@@ -36,6 +36,10 @@ export function go(screen: Screen, id = ""): void {
 export function openAlbum(id: string): void {
   opened++;
   location.hash = `${location.hash.replace(/^#/, "").split("!")[0] || "artists"}!${encodeURIComponent(id)}`;
+}
+/** Another album in place of the one that's open, so Back still closes it. */
+export function swapAlbum(id: string): void {
+  location.replace(`#${location.hash.replace(/^#/, "").split("!")[0]}!${encodeURIComponent(id)}`);
 }
 /** Back to where they came from, or to `otherwise` when the app was opened right here. */
 export function back(otherwise: string): void {

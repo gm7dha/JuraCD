@@ -3,8 +3,8 @@ import { ArtistPhoto } from "./Cover";
 import { go } from "./route";
 
 /** One artist, in a grid or a list. */
-export function ArtistTile({ row: { artist, owned, studio, studioOwned }, list }: { row: ArtistRow; list: boolean }) {
-  const progress = list && hasDiscography(artist.id) && studio > 0;
+export function ArtistTile({ row: { artist, owned, wanted, studio, studioOwned }, list }: { row: ArtistRow; list: boolean }) {
+  const progress = list && owned.length > 0 && hasDiscography(artist.id) && studio > 0;
   return (
     <div className="tile">
       <button className="tile-open" onClick={() => go("artist", artist.id)}>
@@ -12,7 +12,7 @@ export function ArtistTile({ row: { artist, owned, studio, studioOwned }, list }
         <span className="tile-text">
           <span className="tile-title">{artist.name}</span>
           <span className="tile-sub">
-            {owned.length} {owned.length === 1 ? "CD" : "CDs"}
+            {owned.length > 0 || !wanted ? `${owned.length} ${owned.length === 1 ? "CD" : "CDs"}` : `${wanted} on your wish list`}
             {progress && `, ${studioOwned} of ${studio} studio albums`}
           </span>
           {progress && (

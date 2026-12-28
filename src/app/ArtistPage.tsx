@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { byDate, hasDiscography, matches, removeArtist, setArtistPhoto } from "../model/library";
 import type { Album, Kind } from "../model/types";
 import { commonsPage, photosOf } from "../services/commons";
+import { peekAt, usePeeking } from "../services/peek";
 import { change, toast, useArtistPhoto, useStore } from "../services/store";
 import { checkArtists } from "../services/updates";
 import { AlbumTile } from "./AlbumTile";
@@ -26,9 +27,21 @@ export function ArtistPage({ id }: { id: string }) {
   const [kind, setKind] = useState<Kind | "all">("studio");
   const [typed, setTyped] = useState("");
   const [choosing, setChoosing] = useState(false);
-  const artist = lib.artists[id];
-  const albums = useMemo(() => Object.values(lib.albums).filter((a) => a.artist === id).sort(byDate), [lib, id]);
-  if (!artist || artist.removed) return <p className="count">This artist isn't in your library any more.</p>;
+  const peek = useStore((s) => s.peek);
+  const peeking = usePeeking((s) => s[id]);
+  const known = lib.artists[id];
+  /** In the library, rather than only being looked at. */
+  const listed = !!known && !known.removed;
+  const artist = listed ? known : peek.artists[id];
+  const albums = useMemo(() => {
+    const from = listed ? lib : peek;
+    // An album by two artists may be listed under the other one.
+    return Object.values(from.albums).filter((a) => a.artist === id).map((a) => lib.albums[a.id] ?? a).sort(byDate);
+  }, [lib, peek, listed, id]);
+  useEffect(() => {
+    if (!listed) void peekAt(id);
+  }, [id, listed]);
+  if (!artist || (!listed && !artist.full)) return <Peeking failed={peeking ?? null} again={() => void peekAt(id)} />;
 
   const has = (k: Kind) => albums.some((a) => a.kind === k);
   const shownKind = kind !== "all" && !has(kind) ? "all" : kind;
@@ -38,6 +51,7 @@ export function ArtistPage({ id }: { id: string }) {
   const main = wanted.filter(inKind);
   const otherOwned = wanted.filter((a) => a.owned && !inKind(a));
   const owned = albums.filter((a) => a.owned).length;
+  const wished = albums.filter((a) => a.wanted).length;
   const file = artist.photo ? undefined : (artist.picked ?? artist.picture);
 
   return (
@@ -46,9 +60,9 @@ export function ArtistPage({ id }: { id: string }) {
         <ArtistPhoto artist={artist} album={albums.find((a) => a.owned)} />
         <div>
           <p>
-            You have {owned} of {albums.length} listed. Tick the ones you own.
+            {owned ? `You have ${owned} of ${albums.length} listed.` : "You don't have any of their CDs yet."} Tick the ones you own, or tap a heart to put one on your wish list.
           </p>
-          {!choosing && <button onClick={() => setChoosing(true)}>Change photo</button>}
+          {listed && !choosing && <button onClick={() => setChoosing(true)}>Change photo</button>}
           {file && (
             <a className="credit" href={commonsPage(file)} target="_blank" rel="noreferrer">
               Photo credit
@@ -100,7 +114,7 @@ export function ArtistPage({ id }: { id: string }) {
           </div>
         </section>
       )}
-      {hasDiscography(id) && !artist.full && owned > 0 && (
+      {hasDiscography(id) && listed && !artist.full && owned + wished > 0 && (
         <div className="empty small">
           <p>{checking ?? "Their other albums haven't been fetched yet."}</p>
           {!checking && (
@@ -116,9 +130,9 @@ export function ArtistPage({ id }: { id: string }) {
           )}
         </div>
       )}
-      {!owned && (
+      {listed && !owned && !wished && (
         <div className="empty small">
-          <p>You don't have any of their CDs now, so JuraCD won't look for new ones.</p>
+          <p>None of their CDs are yours or on your wish list, so JuraCD won't look for new ones.</p>
           <button
             onClick={() => {
               change((l) => removeArtist(l, id, Date.now()));
@@ -131,5 +145,21 @@ export function ArtistPage({ id }: { id: string }) {
         </div>
       )}
     </>
+  );
+}
+
+function Peeking({ failed, again }: { failed: string | null; again: () => void }) {
+  return failed ? (
+    <div className="empty small">
+      <p>{failed}</p>
+      <button onClick={again}>Try again</button>
+    </div>
+  ) : (
+    <div className="busy" role="status">
+      <span className="spin">
+        <Icons.Disc size={40} />
+      </span>
+      <p>Finding their albums…</p>
+    </div>
   );
 }

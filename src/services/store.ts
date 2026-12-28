@@ -2,13 +2,15 @@
 import { create } from "zustand";
 
 import * as L from "../model/library";
-import type { FoundAlbum, Library } from "../model/types";
+import type { Album, Artist, FoundAlbum, Library } from "../model/types";
 import { fetchCover, photoKey, savePhoto, wantCover } from "./covers";
 import { loadLibrary, saveChanges } from "./db";
 
 interface State {
   ready: boolean;
   lib: Library;
+  /** Artists being looked at who aren't in the library, and their albums. Never kept. */
+  peek: Library;
   /** Something that went wrong and needs saying until it's sorted. */
   problem: string | null;
   toast: { text: string; id: number } | null;
@@ -16,7 +18,7 @@ interface State {
   checking: string | null;
 }
 
-export const useStore = create<State>(() => ({ ready: false, lib: L.emptyLibrary(), problem: null, toast: null, checking: null }));
+export const useStore = create<State>(() => ({ ready: false, lib: L.emptyLibrary(), peek: L.emptyLibrary(), problem: null, toast: null, checking: null }));
 
 let toasts = 0;
 export const toast = (text: string): void => useStore.setState({ toast: { text, id: ++toasts } });
@@ -67,7 +69,27 @@ export async function start(): Promise<void> {
   void navigator.storage?.persist?.().catch(() => undefined);
 }
 
+/** An album in the library, or one only being looked at. */
+export const albumIn = ({ lib, peek }: Pick<State, "lib" | "peek">, id: string): Album | undefined => lib.albums[id] ?? peek.albums[id];
+export function artistIn({ lib, peek }: Pick<State, "lib" | "peek">, id: string): Artist | undefined {
+  const a = lib.artists[id];
+  return a && !a.removed ? a : peek.artists[id];
+}
+
+/** Change an album quietly wherever it is: in the library, or only being looked at. */
+export function changeWhere(id: string, edit: (lib: Library) => Library): void {
+  if (useStore.getState().lib.albums[id]) change(edit, true);
+  else useStore.setState((s) => ({ peek: edit(s.peek) }));
+}
+
 // ---------------------------------------------------------------- what the person does
+
+/** The library with this album in it, along with its artist's others, if it was only being looked at. */
+function withAlbum(lib: Library, id: string, now: number): Library {
+  const { peek } = useStore.getState();
+  const album = lib.albums[id] ? undefined : peek.albums[id];
+  return album ? L.adoptArtist(lib, peek, album.artist, now) : lib;
+}
 
 /** Put a found album on the shelf. With no cover to be had, the person's own photo is used. */
 export function addAlbum(found: FoundAlbum, photo: Blob | null): void {
@@ -80,7 +102,16 @@ export function addAlbum(found: FoundAlbum, photo: Blob | null): void {
 }
 
 export function tick(id: string, owned: boolean): void {
-  change((lib) => L.setOwned(lib, id, owned, Date.now()));
+  const now = Date.now();
+  change((lib) => L.setOwned(withAlbum(lib, id, now), id, owned, now));
+}
+
+/** Put an album on the wish list, or take it off. `found` = one from a search, perhaps not in the library. */
+export function wish(id: string, wanted: boolean, found?: FoundAlbum): void {
+  const now = Date.now();
+  change((lib) => (found && wanted ? L.addWanted(lib, found, now) : L.setWanted(withAlbum(lib, id, now), id, wanted, now)));
+  const title = found?.title ?? albumIn(useStore.getState(), id)?.title;
+  toast(wanted ? `${title} is on your wish list.` : `${title} is off your wish list.`);
 }
 
 /** Make a photo the album's cover. */

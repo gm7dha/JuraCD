@@ -1,7 +1,7 @@
 /** Fetching who played on, made and released each CD, a few seconds apart, in the background. */
 import * as L from "../model/library";
 import { fetchDetails, ServiceError } from "./musicbrainz";
-import { change, useStore } from "./store";
+import { albumIn, changeWhere, useStore } from "./store";
 
 const asking = new Map<string, Promise<void>>();
 
@@ -9,14 +9,14 @@ const asking = new Map<string, Promise<void>>();
 export function getDetails(id: string, background = false): Promise<void> {
   const already = asking.get(id);
   if (already) return already;
-  const album = useStore.getState().lib.albums[id];
+  const album = albumIn(useStore.getState(), id);
   if (!album) return Promise.resolve();
   const job = fetchDetails(album, background)
     .then(
-      (details) => change((l) => L.setDetails(l, id, details, album.release, Date.now()), true),
+      (details) => changeWhere(id, (l) => L.setDetails(l, id, details, album.release, Date.now())),
       (e) => {
         // Gone from the catalogue: note that there's nothing, rather than ask for ever.
-        if (e instanceof ServiceError && e.gone) change((l) => L.setDetails(l, id, undefined, album.release, Date.now()), true);
+        if (e instanceof ServiceError && e.gone) changeWhere(id, (l) => L.setDetails(l, id, undefined, album.release, Date.now()));
         else throw e;
       },
     )

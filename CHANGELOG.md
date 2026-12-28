@@ -1,5 +1,16 @@
 # Changes
 
+## 0.5.0
+
+- A wish list, in Albums: tap the heart on any album you'd like. Each has a link to Amazon UK, for new copies or used ones in
+  very good condition.
+- Find an artist: look up anyone, even if you have none of their CDs, and wish for their albums.
+- "You already have this CD", big and clear, when you photograph one you own.
+- Summary, in Albums: how many CDs you have, what you've spent, and your top artists, genres and decades.
+- Pick one for me: a CD to play, chosen from yours.
+- Settings is a short list, and each part opens on its own page.
+- Update every device: one with an older version open can't read the library until it has the new one.
+
 ## 0.4.0
 
 - Artists is now the first tab, where the app opens, and Albums is second, in place of Library. Each can be shown as

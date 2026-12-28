@@ -127,7 +127,7 @@ describe("the library file", () => {
   });
   it("refuses other files in plain words", () => {
     expect(() => L.readLibrary("hello")).toThrow("isn't a JuraCD library");
-    expect(() => L.readLibrary('{"format":"juracd","version":4,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
+    expect(() => L.readLibrary('{"format":"juracd","version":5,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
   });
 });
 
@@ -190,7 +190,7 @@ describe("the details of a CD", () => {
     expect(L.writeLibrary(L.readLibrary(L.writeLibrary(both)))).toBe(L.writeLibrary(both));
   });
   it("still reads older libraries", () => {
-    for (const v of [1, 2]) expect(Object.keys(L.readLibrary(L.writeLibrary(base).replace('"version":3', `"version":${v}`)).albums)).toHaveLength(2);
+    for (const v of [1, 2, 3]) expect(Object.keys(L.readLibrary(L.writeLibrary(base).replace('"version":4', `"version":${v}`)).albums)).toHaveLength(2);
   });
 });
 
@@ -242,5 +242,57 @@ describe("chosen pictures", () => {
     const lib = shelf();
     expect(L.duePictures(lib, now)).toEqual(["oasis"]);
     expect(L.duePictures(L.setFoundPicture(lib, "oasis", undefined, now), now + DAY)).toEqual([]);
+  });
+});
+
+describe("the wish list", () => {
+  const soon = album("soon", "Not Yet", "2027-03-05");
+  const blur = album("parklife", "Parklife", "1994", { artistId: "blur", artistName: "Blur", artistSort: "Blur" });
+  it("holds albums, even by an artist with no CDs, until they're owned", () => {
+    let lib = L.addWanted(L.setWanted(listed(shelf()), "maybe", true, now), blur, now);
+    expect(L.wishes(lib).map((a) => a.id).sort()).toEqual(["maybe", "parklife"]);
+    expect(L.artistRows(lib, now).find((r) => r.artist.id === "blur")).toMatchObject({ owned: [], wanted: 1 });
+    expect(L.removeArtist(lib, "blur", now)).toBe(lib);
+    lib = L.addOwned(L.setOwned(lib, "maybe", true, now + 1), blur, now + 1);
+    expect(L.wishes(lib)).toEqual([]);
+    expect(L.setWanted(lib, "maybe", true, now + 2)).toBe(lib);
+  });
+  it("settles an alert, and mentions an album on the day it's out, whoever it's by", () => {
+    let lib = L.setWanted(L.mergeCatalogue(shelf(), [soon], ["oasis"], [], now), "soon", true, now);
+    expect(L.alerts(lib, now)).toEqual([]);
+    expect(L.upcoming(lib, now)).toHaveLength(1);
+    lib = L.setOwned(lib, "morning", false, now);
+    expect(L.alerts(lib, new Date(2027, 2, 6).getTime()).map((a) => a.id)).toEqual(["soon"]);
+  });
+  it("lists such an artist's albums but doesn't look for new ones", () => {
+    const lib = L.addWanted(L.emptyLibrary(), blur, now);
+    expect(L.dueChecks(lib, now).full).toEqual(["blur"]);
+    expect(L.dueChecks(L.mergeCatalogue(lib, [], ["blur"], [], now), now + DAY)).toEqual({ full: [], quick: [] });
+    expect(L.dueDetails(lib, now)).toEqual(["parklife"]);
+  });
+  it("is saved and shared, and a wish brings back an artist removed on another device", () => {
+    const base = L.setOwned(listed(shelf()), "morning", false, now);
+    const wished = L.setWanted(base, "maybe", true, now + 1);
+    const both = L.mergeLibraries(L.removeArtist(base, "oasis", now + 5), wished);
+    expect(both.artists.oasis!.removed).toBeFalsy();
+    expect(L.readLibrary(L.writeLibrary(both)).albums.maybe!.wanted).toBe(now + 1);
+  });
+  it("brings in an artist only being looked at, with all their albums, keeping what's here", () => {
+    const peek = L.mergeCatalogue(L.addWanted(L.emptyLibrary(), blur, now), [{ ...morning, artistId: "blur" }], ["blur"], [], now);
+    const lib = L.adoptArtist(shelf(), L.setWanted(peek, "parklife", false, now), "blur", now + 1);
+    expect(lib.albums.parklife).toMatchObject({ artist: "blur", owned: false });
+    expect(lib.albums.morning).toMatchObject({ artist: "oasis", owned: true });
+    expect(lib.artists.blur!.full).toBe(now);
+  });
+});
+
+describe("having a CD already", () => {
+  it("knows it by its catalogue number, or by name when added by hand", () => {
+    const lib = L.addOwned(shelf(), album("own-1", "Demo Tape", "", { artistId: "own-a", artistName: "The Cousins" }), now);
+    expect(L.ownedAlready(lib, morning)?.id).toBe("morning");
+    expect(L.ownedAlready(lib, album("x", "Demo tape", "2011", { artistName: "The Cousins" }))?.id).toBe("own-1");
+    // Another album in the catalogue with the same name isn't the same album.
+    expect(L.ownedAlready(lib, { ...morning, id: "other" })).toBeUndefined();
+    expect(L.ownedAlready(L.setOwned(lib, "morning", false, now), morning)).toBeUndefined();
   });
 });

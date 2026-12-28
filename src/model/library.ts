@@ -31,36 +31,58 @@ const editAlbum = (lib: Library, id: string, now: number, edit: Partial<Album>):
   return a ? putAlbum(lib, { ...a, ...edit, changed: now }) : lib;
 };
 
-/** Put an album on the shelf (or just tick it, when it's already listed). */
-export function addOwned(lib: Library, found: FoundAlbum, now: number): Library {
+/** List an album, and its artist, that may not be in the library yet. */
+function bringIn(lib: Library, found: FoundAlbum, now: number): Library {
   const known = lib.artists[found.artistId];
-  let artists = lib.artists;
+  let { artists } = lib;
   if (!known || known.removed) {
     const artist: Artist = known
       ? { ...known, removed: false, changed: now }
       : { id: found.artistId, name: found.artistName, sort: found.artistSort, facts: now, changed: now };
     artists = { ...artists, [artist.id]: artist };
   }
-  const old = lib.albums[found.id];
-  const album: Album = old
-    ? { ...old, owned: true, ownedAt: old.owned ? old.ownedAt : now, release: found.release ?? old.release, changed: now }
-    : {
-        id: found.id,
-        artist: found.artistId,
-        title: found.title,
-        date: found.date,
-        kind: found.kind,
-        facts: now,
-        changed: now,
-        owned: true,
-        ownedAt: now,
-        ...(found.release ? { release: found.release } : {}),
-      };
-  return putAlbum({ ...lib, artists }, album);
+  if (lib.albums[found.id]) return { ...lib, artists };
+  const { id, title, date, kind } = found;
+  return putAlbum({ ...lib, artists }, { id, artist: found.artistId, title, date, kind, facts: now, changed: 0, owned: false });
 }
 
+/** Put an album on the shelf (or just tick it, when it's already listed). */
+export function addOwned(lib: Library, found: FoundAlbum, now: number): Library {
+  const listed = bringIn(lib, found, now);
+  const old = listed.albums[found.id]!;
+  return editAlbum(listed, found.id, now, {
+    owned: true,
+    ownedAt: old.owned ? old.ownedAt : now,
+    wanted: undefined,
+    ...(found.release ? { release: found.release } : {}),
+  });
+}
+
+/** Put an album on the wish list. */
+export const addWanted = (lib: Library, found: FoundAlbum, now: number): Library => setWanted(bringIn(lib, found, now), found.id, true, now);
+
+/** Tick or untick an album. One that's owned comes off the wish list. */
 export const setOwned = (lib: Library, id: string, owned: boolean, now: number): Library =>
-  editAlbum(lib, id, now, { owned, ownedAt: owned ? now : undefined });
+  editAlbum(lib, id, now, owned ? { owned, ownedAt: now, wanted: undefined } : { owned, ownedAt: undefined });
+
+/** Put an album on the wish list or take it off. Wishing settles its alert too, until the day it's out if it's still to come. */
+export function setWanted(lib: Library, id: string, wanted: boolean, now: number): Library {
+  const a = lib.albums[id];
+  if (!a || a.owned || !!a.wanted === wanted) return lib;
+  return editAlbum(lib, id, now, wanted ? { wanted: now, seen: isUpcoming(a.date, now) ? "soon" : "out" } : { wanted: undefined });
+}
+
+/** Copy an artist and all their albums from `other` (artists only being looked at) into the library. What's already there stays. */
+export function adoptArtist(lib: Library, other: Library, id: string, now: number): Library {
+  const artist = other.artists[id];
+  if (!artist) return lib;
+  const known = lib.artists[id];
+  const theirs = Object.entries(other.albums).filter(([, a]) => a.artist === id);
+  return {
+    artists: { ...lib.artists, [id]: { ...artist, ...known, removed: false, full: artist.full, checked: artist.checked, changed: now } },
+    albums: { ...Object.fromEntries(theirs), ...lib.albums },
+  };
+}
 
 /** What the person writes about their own copy. */
 export const COPY_NOTES = ["bought", "price", "condition", "notes"] as const;
@@ -97,10 +119,14 @@ export function dismissAlert(lib: Library, id: string, now: number): Library {
   return a ? editAlbum(lib, id, now, { seen: isUpcoming(a.date, now) ? "soon" : "out" }) : lib;
 }
 
-/** Take an artist, and the albums listed for them, out of the library. Only when none are owned. */
+/** Artists with a CD that's owned; `orWanted` = or one on the wish list. */
+const artistsOf = (lib: Library, orWanted = false): Set<string> =>
+  new Set(Object.values(lib.albums).filter((a) => a.owned || (orWanted && a.wanted)).map((a) => a.artist));
+
+/** Take an artist, and the albums listed for them, out of the library. Only when none are owned or wished for. */
 export function removeArtist(lib: Library, id: string, now: number): Library {
   const artist = lib.artists[id];
-  if (!artist || Object.values(lib.albums).some((a) => a.artist === id && a.owned)) return lib;
+  if (!artist || artistsOf(lib, true).has(id)) return lib;
   return tidy({ ...lib, artists: { ...lib.artists, [id]: { ...artist, removed: true, changed: now } } });
 }
 
@@ -158,6 +184,7 @@ function mergeAlbum(a: Album, b: Album): Album {
     changed: x.changed,
     owned: x.owned,
     ownedAt: x.ownedAt,
+    wanted: x.wanted,
     release: x.release,
     notes: x.notes,
     bought: x.bought,
@@ -211,11 +238,11 @@ function same(a: object, b: object): boolean {
   return keys.length === Object.keys(y).length && keys.every((k) => x[k] === y[k] || (typeof x[k] === "object" && JSON.stringify(x[k]) === JSON.stringify(y[k])));
 }
 
-/** Owning a CD brings its artist back; a removed artist's other albums go. */
+/** Owning a CD, or wishing for one, brings its artist back; a removed artist's other albums go. */
 function tidy(lib: Library): Library {
-  const owned = new Set(Object.values(lib.albums).filter((a) => a.owned).map((a) => a.artist));
+  const kept = artistsOf(lib, true);
   const artists = { ...lib.artists };
-  for (const a of Object.values(artists)) if (a.removed && owned.has(a.id)) artists[a.id] = { ...a, removed: undefined };
+  for (const a of Object.values(artists)) if (a.removed && kept.has(a.id)) artists[a.id] = { ...a, removed: undefined };
   const albums = Object.fromEntries(Object.entries(lib.albums).filter(([, a]) => !artists[a.artist]?.removed));
   return { artists, albums };
 }
@@ -225,8 +252,8 @@ export function mergeLibraries(a: Library, b: Library): Library {
   return tidy({ artists: mergeRecords(a.artists, b.artists, mergeArtist), albums: mergeRecords(a.albums, b.albums, mergeAlbum) });
 }
 
-/** 2 added what the person writes about their copy, and 3 the pictures they choose: an older app would lose them when it saves. */
-const VERSION = 3;
+/** 2 added what the person writes about their copy, 3 the pictures they choose and 4 the wish list: an older app would lose them when it saves. */
+const VERSION = 4;
 
 /** A library as text: always the same text for the same library, one record a line. */
 export function writeLibrary(lib: Library): string {
@@ -253,7 +280,7 @@ export function readLibrary(source: string): Library {
   if (raw?.format !== "juracd" || !Array.isArray(raw.artists) || !Array.isArray(raw.albums)) {
     throw new Error("That file isn't a JuraCD library.");
   }
-  if (![1, 2, VERSION].includes(num(raw.version) ?? 0)) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
+  if (![1, 2, 3, VERSION].includes(num(raw.version) ?? 0)) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
   const lib = emptyLibrary();
   for (const x of raw.artists as Record<string, unknown>[]) {
     if (!text(x?.id) || !text(x.name)) continue;
@@ -285,6 +312,7 @@ export function readLibrary(source: string): Library {
       changed: num(x.changed) ?? 0,
       owned: x.owned === true,
       ownedAt: num(x.ownedAt),
+      wanted: num(x.wanted),
       release: text(x.release) ? x.release : undefined,
       notes: text(x.notes) ? x.notes : undefined,
       bought: text(x.bought) ? x.bought : undefined,
@@ -353,6 +381,8 @@ export const matches = (lib: Library, album: Album, search: string): boolean => 
 export interface ArtistRow {
   artist: Artist;
   owned: Album[];
+  /** How many are on the wish list. */
+  wanted: number;
   /** Studio albums listed, owned or not, that are out. */
   studio: number;
   studioOwned: number;
@@ -360,11 +390,12 @@ export interface ArtistRow {
 
 export function artistRows(lib: Library, now: number): ArtistRow[] {
   const rows = new Map<string, ArtistRow>();
-  for (const artist of Object.values(lib.artists)) if (!artist.removed) rows.set(artist.id, { artist, owned: [], studio: 0, studioOwned: 0 });
+  for (const artist of Object.values(lib.artists)) if (!artist.removed) rows.set(artist.id, { artist, owned: [], wanted: 0, studio: 0, studioOwned: 0 });
   for (const a of Object.values(lib.albums)) {
     const row = rows.get(a.artist);
     if (!row) continue;
     if (a.owned) row.owned.push(a);
+    if (a.wanted) row.wanted++;
     if (a.kind === "studio" && (a.owned || !isUpcoming(a.date, now))) {
       row.studio++;
       if (a.owned) row.studioOwned++;
@@ -386,19 +417,36 @@ export function sortArtists(rows: ArtistRow[], by: ArtistSort): ArtistRow[] {
   return [...rows].sort(compare[by]);
 }
 
-/** Albums with an alert showing, newest release first. */
+/** The wish list. */
+export const wishes = (lib: Library): Album[] => Object.values(lib.albums).filter((a) => a.wanted);
+
+/**
+ * The person's CD that this album would be a second copy of. One added by hand
+ * has no catalogue id, so it's known by its name; two in the catalogue with the
+ * same name (some artists have several called after themselves) are different.
+ */
+export function ownedAlready(lib: Library, found: Pick<FoundAlbum, "id" | "title" | "artistName">): Album | undefined {
+  const same = lib.albums[found.id];
+  if (same?.owned) return same;
+  const byHand = (id: string) => id.startsWith("own-");
+  return Object.values(lib.albums).find(
+    (a) => a.owned && (byHand(a.id) || byHand(found.id)) && plain(a.title) === plain(found.title) && plain(lib.artists[a.artist]?.name ?? "") === plain(found.artistName),
+  );
+}
+
+/** Albums with an alert showing, newest release first. One wished for before it's out is mentioned on the day. */
 export function alerts(lib: Library, now: number): Album[] {
-  const followed = new Set(Object.values(lib.albums).filter((a) => a.owned).map((a) => a.artist));
+  const followed = artistsOf(lib);
   return Object.values(lib.albums)
-    .filter((a) => a.foundAt && !a.owned && followed.has(a.artist) && (isUpcoming(a.date, now) ? !a.seen : a.seen !== "out"))
+    .filter((a) => !a.owned && (a.wanted || (a.foundAt && followed.has(a.artist))) && (isUpcoming(a.date, now) ? !a.seen : a.seen !== "out"))
     .sort((a, b) => byDate(b, a));
 }
 
-/** Albums still to come by artists the person has a CD of, soonest first. */
+/** Albums still to come by artists the person has a CD of, or wished for, soonest first. */
 export function upcoming(lib: Library, now: number): Album[] {
-  const followed = new Set(Object.values(lib.albums).filter((a) => a.owned).map((a) => a.artist));
+  const followed = artistsOf(lib);
   return Object.values(lib.albums)
-    .filter((a) => !a.owned && followed.has(a.artist) && isUpcoming(a.date, now))
+    .filter((a) => !a.owned && (a.wanted || followed.has(a.artist)) && isUpcoming(a.date, now))
     .sort(byDate);
 }
 
@@ -410,15 +458,17 @@ const FULL_EVERY = 60 * DAY;
 /**
  * Which artists need looking up: `full` = their whole list (never fetched ones
  * first), `quick` = just anything new, for those last checked before `before`.
+ * Artists only on the wish list get the first but not the second.
  */
 export function dueChecks(lib: Library, now: number, before = now - CHECK_EVERY): { full: string[]; quick: string[] } {
-  const followed = new Set(Object.values(lib.albums).filter((a) => a.owned).map((a) => a.artist));
+  const followed = artistsOf(lib);
+  const listed = artistsOf(lib, true);
   const full: string[] = [];
   const quick: string[] = [];
   for (const a of Object.values(lib.artists)) {
-    if (a.removed || !followed.has(a.id) || !hasDiscography(a.id)) continue;
+    if (a.removed || !listed.has(a.id) || !hasDiscography(a.id)) continue;
     if (!a.full || now - a.full > FULL_EVERY) full.push(a.id);
-    else if ((a.checked ?? 0) < before) quick.push(a.id);
+    else if (followed.has(a.id) && (a.checked ?? 0) < before) quick.push(a.id);
   }
   full.sort((a, b) => (lib.artists[a]!.full ?? 0) - (lib.artists[b]!.full ?? 0));
   return { full, quick };
@@ -426,17 +476,17 @@ export function dueChecks(lib: Library, now: number, before = now - CHECK_EVERY)
 
 /** Artists whose photo needs looking for: never looked for, or long enough ago that there may be one now. */
 export function duePictures(lib: Library, now: number): string[] {
-  const followed = new Set(Object.values(lib.albums).filter((a) => a.owned).map((a) => a.artist));
+  const listed = artistsOf(lib, true);
   return Object.values(lib.artists)
-    .filter((a) => !a.removed && followed.has(a.id) && hasDiscography(a.id) && (!a.pictured || now - a.pictured > 180 * DAY))
+    .filter((a) => !a.removed && listed.has(a.id) && hasDiscography(a.id) && (!a.pictured || now - a.pictured > 180 * DAY))
     .sort((a, b) => (a.pictured ?? 0) - (b.pictured ?? 0))
     .map((a) => a.id);
 }
 
-/** CDs whose details need fetching: never fetched, fetched for another edition, or long enough ago that gaps may have been filled. */
+/** CDs, and ones wished for (for their Amazon links), whose details need fetching: never fetched, fetched for another edition, or long enough ago that gaps may have been filled. */
 export function dueDetails(lib: Library, now: number): string[] {
   return Object.values(lib.albums)
-    .filter((a) => a.owned && !a.id.startsWith("own-") && (!a.detailed || a.detailsOf !== a.release || now - a.detailed > 180 * DAY))
+    .filter((a) => (a.owned || a.wanted) && !a.id.startsWith("own-") && (!a.detailed || a.detailsOf !== a.release || now - a.detailed > 180 * DAY))
     .sort((a, b) => (a.detailed ?? 0) - (b.detailed ?? 0) || (b.ownedAt ?? 0) - (a.ownedAt ?? 0))
     .map((a) => a.id);
 }

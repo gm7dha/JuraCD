@@ -22,6 +22,8 @@ export interface AlbumDetails {
   labels: string[];
   /** The label's own number for it, printed on the spine. */
   number?: string;
+  /** Amazon's number for the CD, when the catalogue has one that's sold in Britain. */
+  asin?: string;
   genres: string[];
   members: Person[];
   guests: Person[];
@@ -76,6 +78,8 @@ export interface Album {
   changed: number;
   owned: boolean;
   ownedAt?: number;
+  /** On the wish list, since this time. Never set on an album that's owned. */
+  wanted?: number;
   /** MusicBrainz's id of the exact edition, known when its barcode was photographed. */
   release?: string;
   notes?: string;
