@@ -24,7 +24,7 @@ function Names({ people }: { people: Person[] }) {
 
 const just = (names: string[]): Person[] => names.map((name) => ({ name, plays: [] }));
 
-/** Who's on a CD, who made it, and its songs; fetched the first time it's opened. `children` go between the people and the songs. */
+/** A CD's songs, then who's on it and who made it; fetched the first time it's opened. `children` go last. */
 export function AlbumDetails({ album, children }: { album: Album; children: ReactNode }) {
   const [failed, setFailed] = useState<string | null>(null);
   const wanted = !album.detailed && !album.id.startsWith("own-");
@@ -58,6 +58,12 @@ export function AlbumDetails({ album, children }: { album: Album; children: Reac
   const discs = [...new Set(d.tracks.map((t) => t.disc))];
   return (
     <div className="details">
+      {discs.map((disc) => (
+        <div key={disc ?? 0}>
+          <h3>{disc ? `Disc ${disc}` : "Songs"}</h3>
+          <Songs tracks={d.tracks.filter((t) => t.disc === disc)} />
+        </div>
+      ))}
       <dl>
         {d.members.length > 0 && (
           <>
@@ -102,12 +108,6 @@ export function AlbumDetails({ album, children }: { album: Album; children: Reac
         )}
       </dl>
       {children}
-      {discs.map((disc) => (
-        <div key={disc ?? 0}>
-          <h3>{disc ? `Disc ${disc}` : "Songs"}</h3>
-          <Songs tracks={d.tracks.filter((t) => t.disc === disc)} />
-        </div>
-      ))}
     </div>
   );
 }

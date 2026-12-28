@@ -728,7 +728,7 @@ nav {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 10px 14px;
-  margin: 0;
+  margin: 20px 0 0;
 }
 .details .pair {
   display: contents;

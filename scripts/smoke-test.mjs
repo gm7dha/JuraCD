@@ -288,6 +288,8 @@ try {
   await tab(mac, "Library");
   await mac.getByRole("button", { name: "Midnight Railway by" }).click();
   for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
+  const page = await mac.getByRole("dialog").innerText();
+  if (page.indexOf("First Light") > page.indexOf("Ann Archer")) throw new Error("The songs should come before the details");
   await mac.getByRole("button", { name: "Ann Archer" }).scrollIntoViewIfNeeded();
   await shot(mac, "mac album details");
   await mac.getByRole("button", { name: "Pru Dawson" }).click();
