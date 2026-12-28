@@ -304,7 +304,8 @@ nav {
   text-align: left;
 }
 .tile-title,
-.tile-sub {
+.tile-sub,
+.tile-why {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -319,6 +320,10 @@ nav {
 }
 .tile-sub {
   color: var(--ink-3);
+}
+.tile-why {
+  margin-top: 2px;
+  color: var(--ink-2);
 }
 .cover {
   aspect-ratio: 1;
@@ -698,9 +703,69 @@ nav {
   height: 24px;
   accent-color: #2f9e44;
 }
-.notes {
-  margin: 8px 0 16px;
+.copy {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0;
   color: var(--ink-2);
+}
+.copy label {
+  display: grid;
+  gap: 4px;
+}
+.copy .wide {
+  grid-column: 1 / -1;
+}
+.details {
+  margin-bottom: 20px;
+}
+.details-wait {
+  margin: 0 0 16px;
+  color: var(--ink-3);
+}
+.details dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  margin: 0;
+}
+.details .pair {
+  display: contents;
+}
+.details dt {
+  color: var(--ink-3);
+}
+.details dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.details .link {
+  display: inline;
+}
+.details h3 {
+  margin: 18px 0 4px;
+  font-size: 15px;
+}
+.songs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: song;
+}
+.songs li {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-2);
+  counter-increment: song;
+}
+.songs li::before {
+  content: counter(song);
+  color: var(--ink-3);
 }
 
 /* ------------------------------------------------------------------ settings and messages */

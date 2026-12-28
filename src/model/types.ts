@@ -1,6 +1,34 @@
 /** What sort of record an album is, worked out from MusicBrainz's types. */
 export type Kind = "studio" | "ep" | "live" | "compilation" | "single" | "other";
 
+export interface Person {
+  name: string;
+  /** "guitar", "vocals"…; empty when the catalogue doesn't say. */
+  plays: string[];
+}
+export interface Crew {
+  /** "Producer", "Mixer"… */
+  job: string;
+  names: string[];
+}
+export interface Track {
+  title: string;
+  seconds?: number;
+  /** Which disc, when there's more than one. */
+  disc?: number;
+}
+/** Who's on a CD, who made it, and its songs. */
+export interface AlbumDetails {
+  labels: string[];
+  /** The label's own number for it, printed on the spine. */
+  number?: string;
+  genres: string[];
+  members: Person[];
+  guests: Person[];
+  crew: Crew[];
+  tracks: Track[];
+}
+
 /**
  * Every record has two halves that sync separately: the catalogue's facts
  * (stamped `facts`) and what the person did (stamped `changed`; 0 = nothing yet).
@@ -32,10 +60,22 @@ export interface Album {
   /** Set when it turned up as a new release: this is what makes an alert. */
   foundAt?: number;
 
+  /** Missing until fetched, or when the catalogue has none. */
+  details?: AlbumDetails;
+  /** When the details were fetched, and for which edition: a third part that syncs on its own. */
+  detailed?: number;
+  detailsOf?: string;
+
   changed: number;
   owned: boolean;
   ownedAt?: number;
+  /** MusicBrainz's id of the exact edition, known when its barcode was photographed. */
+  release?: string;
   notes?: string;
+  /** Where it was bought, what it cost and the state it's in, in the person's own words. */
+  bought?: string;
+  price?: string;
+  condition?: string;
   /** The alert was dismissed while the album was still to come, or once it was out. */
   seen?: "soon" | "out";
   /** Uses the person's own photo as the cover; the number says which photo. */
@@ -56,4 +96,6 @@ export interface FoundAlbum {
   artistId: string;
   artistName: string;
   artistSort: string;
+  /** The exact edition, when it was found by its barcode. */
+  release?: string;
 }

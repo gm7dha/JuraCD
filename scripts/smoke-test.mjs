@@ -30,12 +30,36 @@ const credit = (a) => [{ name: ARTISTS[a], artist: { id: a, name: ARTISTS[a], "s
 const group = (a) => ({ id: a.id, title: a.title, "first-release-date": a.date, "primary-type": "Album", "secondary-types": a.secondary ?? [], "artist-credit": credit(a.artist) });
 const wordsIn = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
+const BAND = [["ann", "Ann Archer", "lead vocals"], ["bill", "Bill Bright", "guitar"]].map(([id, name, plays]) => ({ type: "member of band", direction: "backward", attributes: [plays], artist: { id, name } }));
+const edition = (a) => ({
+  id: `cd-${a.id}`,
+  "label-info": [{ "catalog-number": "JCD 10", label: { name: "Lochside Records" } }],
+  "release-group": { genres: [{ name: "indie rock", count: 3 }] },
+  relations: [
+    { type: "producer", artist: { id: "pru", name: "Pru Dawson" } },
+    { type: "mix", artist: { id: "max", name: "Max Fader" } },
+  ],
+  media: [
+    {
+      tracks: ["First Light", `${a.title} (theme)`, "The Long Way Home"].map((title, i) => ({
+        title,
+        length: 200_000 + i * 31_000,
+        recording: { relations: i ? [] : [{ type: "instrument", attributes: ["guest", "cello"], artist: { id: "gus", name: "Gus Guest" } }] },
+      })),
+    },
+  ],
+});
+
 function catalogue(url) {
   const all = [...ALBUMS, ...released];
   const path = url.pathname.replace("/ws/2/", "");
   const q = url.searchParams.get("query") ?? "";
   const quoted = [...new Set([...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]))];
-  if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ "artist-credit": credit(a.artist), "release-group": group(a) })) };
+  // Who's on each album, who made it, and its songs.
+  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", media: [{ format: "CD" }] }] };
+  if (path.startsWith("release/")) return edition(all.find((a) => path === `release/cd-${a.id}`));
+  if (path.startsWith("artist/")) return { id: path.split("/")[1], name: "", relations: path === "artist/lanterns" ? BAND : [] };
+  if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ id: `cd-${a.id}`, "artist-credit": credit(a.artist), "release-group": group(a) })) };
   if (path === "artist") return { artists: Object.entries(ARTISTS).filter(([, n]) => quoted.some((w) => wordsIn(n).includes(w))).map(([id, name]) => ({ id, name })) };
   if (path.startsWith("release-group/")) return group(all.find((a) => a.id === path.split("/")[1]));
   const artist = url.searchParams.get("artist");
@@ -209,7 +233,11 @@ try {
   await see(phone, "4 CDs");
   await shot(phone, "phone library");
   await phone.getByRole("button", { name: "Winter Tides by" }).click();
+  await phone.getByLabel("Where I bought it").fill("Glasgow market");
+  await phone.getByLabel("Price").fill("£3");
+  await phone.getByLabel("Condition").selectOption("Very good");
   await phone.getByLabel("Notes").fill("Signed copy");
+  await see(phone, "Pru Dawson");
   await pick(phone, "Use my own photo", lampsPhoto);
   await phone.getByRole("button", { name: "Use the internet's cover" }).waitFor();
   await shot(phone, "phone album");
@@ -217,6 +245,12 @@ try {
   await phone.getByRole("dialog").waitFor({ state: "detached" });
   await phone.getByRole("searchbox").fill("signed");
   await see(phone, "1 of your 4 CDs");
+  await phone.getByRole("searchbox").fill("glasgow");
+  await see(phone, "1 of your 4 CDs");
+  await phone.getByRole("searchbox").fill("long way home");
+  await see(phone, "Song: The Long Way Home");
+  await see(phone, "3 of your 4 CDs");
+  await shot(phone, "phone song search");
   await phone.getByRole("searchbox").fill("lanterns");
   await see(phone, "Not in your collection");
   await shot(phone, "phone search");
@@ -249,6 +283,18 @@ try {
   await tab(mac, "Artists");
   await shot(mac, "mac artists");
   if (![...files.keys()].some((f) => f.startsWith("photos/tides-"))) throw new Error("My own photo wasn't shared");
+
+  // Everything about a CD, and what else its producer made.
+  await tab(mac, "Library");
+  await mac.getByRole("button", { name: "Midnight Railway by" }).click();
+  for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
+  await mac.getByRole("button", { name: "Ann Archer" }).scrollIntoViewIfNeeded();
+  await shot(mac, "mac album details");
+  await mac.getByRole("button", { name: "Pru Dawson" }).click();
+  await see(mac, "Producer: Pru Dawson");
+  await see(mac, "3 of your 4 CDs");
+  await shot(mac, "mac producer search");
+  await tab(mac, "Artists");
 
   // A tick on the Mac reaches the phone.
   await mac.locator(".artists").getByRole("button", { name: /Paper Lanterns/ }).click();

@@ -75,7 +75,7 @@ export function App() {
         <InstallHint />
         {ready && (
           <>
-            {route.screen === "library" && <LibraryView />}
+            {route.screen === "library" && <LibraryView key={route.id} search={route.id} />}
             {route.screen === "artists" && <ArtistsView />}
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}

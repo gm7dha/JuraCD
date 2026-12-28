@@ -3,8 +3,10 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app/App";
 import "./app/styles.css";
+import { dueDetails } from "./model/library";
+import { fillDetails } from "./services/details";
 import { applyTheme } from "./services/settings";
-import { start } from "./services/store";
+import { start, useStore } from "./services/store";
 import { initSync } from "./services/sync";
 import { checkArtists } from "./services/updates";
 
@@ -19,9 +21,17 @@ applyTheme();
 void start().then(() => {
   initSync();
   // Once a day for each artist: opening the app, or coming back to it, is when it looks.
-  void checkArtists();
+  const look = () => void checkArtists().then(fillDetails);
+  look();
+  // Another CD, whether added here or on another device.
+  let count = 0;
+  useStore.subscribe(({ lib }) => {
+    const due = dueDetails(lib, Date.now()).length;
+    if (due > count) void fillDetails();
+    count = due;
+  });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "visible") void checkArtists();
+    if (document.visibilityState === "visible") look();
   });
 });
 

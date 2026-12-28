@@ -19,7 +19,7 @@ Typing an artist's name with a photo showing compares the photo with all their a
 
 Each device keeps the whole library in its own database, so it works offline. When a key is set, `library.json` in the
 person's private `juracd-library` repository is read, merged and written: soon after a change, on opening or coming back
-to the app, and every two minutes while it's open. Each record has two halves with their own times, the catalogue's facts
+to the app, and every two minutes while it's open. Facts from the catalogue wait for the next of these. Each record has two halves with their own times, the catalogue's facts
 (`facts`) and what the person did (`changed`), and the later of each wins, so listing albums on one device never undoes a
 tick on another. Own cover photos go in `photos/`. A public repository is refused.
 
@@ -27,6 +27,14 @@ tick on another. Own cover photos go in `photos/`. A public repository is refuse
 
 There's no server to look while the app is closed, so it looks when it's opened, about once a day for each artist. An
 artist's first full list raises alerts only for albums still to come; after that, anything dated within the last year does.
+
+## Who's on a CD (`services/details.ts`, `model/details.ts`)
+
+Owned CDs get their details in the background, others when they're opened. The edition described is the one whose barcode
+was photographed, else the earliest official British CD. Band members are those whose dates in the band cover the album's
+year; anyone else playing is a guest. Details are a third part of an album's record, with their own time (`detailed`), and
+are asked for again after six months in case gaps have been filled. Searching needs all the words to be in the title, artist,
+year, own notes and any one song, person, label or genre.
 
 ## Manners
 

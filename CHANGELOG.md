@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0
+
+- Each CD now shows its band members, guest musicians, producer, mixer, songwriters, engineers, label, genre and songs.
+- Search finds all of these too, and says why each CD matched. Tap a name to see what else of yours it's on.
+- Your own notes on each CD: where you bought it, the price and its condition.
+
 ## 0.1.0
 
 The first version: add CDs by photo, barcode, typing or by hand; library with search and sorting; each artist's other
