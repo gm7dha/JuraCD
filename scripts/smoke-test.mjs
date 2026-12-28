@@ -450,6 +450,18 @@ try {
     await phone.getByRole("button", { name: "Back" }).click();
     await phone.getByRole("heading", { name: "Settings" }).waitFor();
   }
+  // The surprise: About JuraCD, pressed five times in the same place.
+  const row = await phone.getByRole("button", { name: "About JuraCD" }).boundingBox();
+  for (let i = 0; i < 5; i++) {
+    await phone.touchscreen.tap(row.x + row.width / 2, row.y + row.height / 2);
+    await phone.waitForTimeout(150);
+  }
+  await phone.locator(".easter-egg img").evaluate((img) => img.decode());
+  await phone.waitForTimeout(800);
+  await shot(phone, "phone surprise");
+  await phone.locator(".easter-egg").click();
+  await phone.locator(".easter-egg").waitFor({ state: "detached" });
+  await phone.getByRole("button", { name: "Back" }).click();
   await phone.getByRole("button", { name: "Your devices" }).click();
   await phone.getByLabel("GitHub key").fill("wrong");
   await phone.getByRole("button", { name: "Connect" }).click();

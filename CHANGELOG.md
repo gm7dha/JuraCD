@@ -1,5 +1,9 @@
 # Changes
 
+## 0.5.1
+
+- A little surprise, the same one as in JuraCAD.
+
 ## 0.5.0
 
 - A wish list, in Albums: tap the heart on any album you'd like. Each has a link to Amazon UK, for new copies or used ones in

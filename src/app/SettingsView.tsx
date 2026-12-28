@@ -61,7 +61,7 @@ function SettingsList() {
         .filter((id) => id !== "icon" || canBadge)
         .map((id) => (
           <li key={id}>
-            <button onClick={() => go("settings", id)}>
+            <button data-about={id === "about" || undefined} onClick={() => go("settings", id)}>
               {PAGES[id].icon}
               <span>
                 <strong>{PAGES[id].title}</strong>
