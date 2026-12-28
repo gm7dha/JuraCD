@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-import { facts, forToday } from "../model/facts";
+import { deal, facts } from "../model/facts";
 import { inMoney, summarise, type Summary, type Tally } from "../model/summary";
 import type { Library } from "../model/types";
+import { factsTold, setFactsTold } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumsSwitch } from "./AlbumsSwitch";
 import { ArtistPhoto, Cover } from "./Cover";
@@ -87,16 +88,23 @@ const Covers = ({ className, lib, ids }: { className: string; lib: Library; ids:
 
 const AT_ONCE = 2;
 
-/** Two at a time, going round, in a new order each day. */
+/** Two at a time, shuffled, with none told twice until they all have been, even from one visit to the next. */
 function Facts({ lib }: { lib: Library }) {
-  const all = useMemo(() => forToday(facts(lib, Date.now()), Date.now()), [lib]);
-  const [from, setFrom] = useState(0);
-  const showing = all.length <= AT_ONCE ? all : Array.from({ length: AT_ONCE }, (_, i) => all[(from + i) % all.length]!);
+  const all = useMemo(() => facts(lib, Date.now()), [lib]);
+  const next = (told: string[]) => deal(all.map((f) => f.id), told, AT_ONCE);
+  const [dealt, setDealt] = useState(() => next(factsTold()));
+  const showing = dealt.show.flatMap((id) => all.find((f) => f.id === id) ?? []);
+  // A CD was added or taken away, and what was being said is no longer so.
+  const short = showing.length < Math.min(AT_ONCE, all.length);
+  useEffect(() => {
+    if (short) setDealt(next(dealt.told));
+  });
+  useEffect(() => setFactsTold(dealt.told), [dealt]);
   return (
     <section className="card facts">
       <div className="facts-top">
         <h2>Did you know?</h2>
-        {all.length > AT_ONCE && <button onClick={() => setFrom((from + AT_ONCE) % all.length)}>Tell me more</button>}
+        {all.length > AT_ONCE && <button onClick={() => setDealt(next(dealt.told))}>Tell me more</button>}
       </div>
       <div className="facts-now" aria-live="polite">
         {showing.map((f) => (

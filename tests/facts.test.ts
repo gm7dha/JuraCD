@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { tidyDetails } from "../src/model/details";
-import { facts, forToday, howLong } from "../src/model/facts";
+import { deal, facts, howLong } from "../src/model/facts";
 import * as L from "../src/model/library";
 import type { Library } from "../src/model/types";
 
@@ -85,15 +85,32 @@ describe("fun facts", () => {
       for (const f of all) expect(`${f.big} ${f.text}`).not.toMatch(/undefined|NaN|Infinity|null|[^.?”]$/);
     }
   });
-  it("comes in a different order each day, with today's own fact first", () => {
-    let lib = add(L.emptyLibrary(), "Old", "Blur", "1994-12-28");
-    for (const id of ["a", "b", "c", "d", "e"]) lib = add(lib, id, "Pulp", "1995");
-    const all = facts(lib, now);
-    const order = (day: number) => forToday(all, now + day * 86_400_000).map((f) => f.id);
-    expect(order(0)[0]).toBe("today");
-    expect(order(0)).toEqual(order(0));
-    expect(order(1)).not.toEqual(order(2));
-    expect([...order(1)].sort()).toEqual([...order(2)].sort());
+  it("are told in a random order, none twice until all have been", () => {
+    for (const n of [2, 3, 4, 5, 9, 100]) {
+      const ids = Array.from({ length: n }, (_, i) => `f${i}`);
+      let told: string[] = [];
+      const heard: string[] = [];
+      while (heard.length < n) {
+        const next = deal(ids, told, 2);
+        expect(new Set(next.show).size).toBe(2);
+        heard.push(...next.show);
+        told = next.told;
+      }
+      expect(new Set(heard).size).toBe(n);
+      expect(new Set(heard.slice(0, n)).size).toBe(n);
+      // Starting again doesn't begin with what was just read.
+      if (n >= 4 && n % 2 === 0) expect(deal(ids, told, 2).show.some((id) => heard.slice(-2).includes(id))).toBe(false);
+    }
+    const many = Array.from({ length: 100 }, (_, i) => `f${i}`);
+    expect(new Set(Array.from({ length: 20 }, () => deal(many, [], 2).show.join())).size).toBeGreaterThan(5);
+  });
+  it("tells today's own fact first, copes with one or none, and forgets facts that are gone", () => {
+    const ids = ["a", "b", "c", "today", "d"];
+    expect(deal(ids, [], 2).show[0]).toBe("today");
+    expect(deal(ids, ["today"], 2).show).not.toContain("today");
+    expect(deal(["a"], ["a"], 2).show).toEqual(["a"]);
+    expect(deal([], ["a"], 2)).toEqual({ show: [], told: [] });
+    expect(deal(["a", "b", "c"], ["gone", "a"], 2).told).not.toContain("gone");
   });
   it("says how long", () => {
     expect([2880, 11_400, 7200, 86_400, 190_800].map(howLong)).toEqual(["48 min", "3 hr 10 min", "2 hr", "1 day", "2 days 5 hr"]);

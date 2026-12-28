@@ -604,11 +604,28 @@ export function facts(lib: Library, now: number): Fact[] {
   return RULES.flatMap((rule) => rule(c) || []);
 }
 
-/** A different order each day, so there's something fresh to read. What's special about today itself comes first. */
-export function forToday(found: Fact[], now: number): Fact[] {
-  const day = isoDay(now);
-  const place = (f: Fact) => (f.id === "today" ? -1 : [...`${day}/${f.id}`].reduce((h, ch) => Math.imul(h ^ ch.charCodeAt(0), 16_777_619) >>> 0, 2_166_136_261));
-  return [...found].sort((a, b) => place(a) - place(b));
+const shuffled = <T>(list: readonly T[], random: () => number): T[] => {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+};
+
+/**
+ * The next few facts, picked at random from those not told yet; `told` is what to pass next time. Only when every fact has
+ * been told does it start again, leaving the ones just read till last. What's special about today comes first.
+ */
+export function deal(ids: string[], told: string[], count: number, random: () => number = Math.random): { show: string[]; told: string[] } {
+  const before = told.filter((id) => ids.includes(id));
+  const fresh = shuffled(ids.filter((id) => !before.includes(id)), random);
+  if (fresh.includes("today")) fresh.unshift(...fresh.splice(fresh.indexOf("today"), 1));
+  if (fresh.length >= count) return { show: fresh.slice(0, count), told: [...before, ...fresh.slice(0, count)] };
+  const lately = before.slice(-count);
+  const again = [...shuffled(before.filter((id) => !lately.includes(id)), random), ...shuffled(lately, random)];
+  const show = [...fresh, ...again].slice(0, count);
+  return { show, told: show };
 }
 
 /** "a, b and c". */
