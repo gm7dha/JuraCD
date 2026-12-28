@@ -158,7 +158,7 @@ export function AddView({ search }: { search: string }) {
             {photo && !googleKey && !claudeKey && (
               <p>
                 JuraCD can only read the words on a cover by itself.{" "}
-                <button className="link" onClick={() => go("settings")}>
+                <button className="link" onClick={() => go("settings", "covers")}>
                   Turn on free picture recognition
                 </button>{" "}
                 for covers with few words or none.

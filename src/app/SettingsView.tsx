@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { openCopy, saveCopy } from "../services/files";
 import { checkGoogleKey } from "../services/google";
@@ -7,6 +7,8 @@ import { setClaudeKey, setGoogleKey, setTheme, useSettings, type Theme } from ".
 import { toast } from "../services/store";
 import { startSyncing, stopSyncing, syncNow, useSync } from "../services/sync";
 import { APP_VERSION } from "../version";
+import { Icons } from "./icons";
+import { go } from "./route";
 
 const NEW_REPO = `https://github.com/new?${new URLSearchParams({ name: REPO, description: "My CDs, saved by JuraCD", visibility: "private" })}`;
 const NEW_KEY = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
@@ -18,16 +20,58 @@ const NEW_KEY = `https://github.com/settings/personal-access-tokens/new?${new UR
 
 const said = (e: unknown) => (e instanceof Error ? e.message : "That didn't work. Please try again.");
 
-export function SettingsView() {
+const LOOKS: Record<Theme, string> = { system: "Same as this device", light: "Light", dark: "Dark" };
+
+/** Whether this device can show a number on the app's icon. */
+const canBadge = "setAppBadge" in navigator && "Notification" in window;
+
+export type SettingsPage = "devices" | "covers" | "icon" | "colours" | "copy" | "about";
+/** Each part of Settings, in the order they're listed. */
+const PAGES: Record<SettingsPage, { title: string; icon: ReactNode; show: () => ReactNode }> = {
+  devices: { title: "Your devices", icon: <Icons.Devices />, show: () => <Sharing /> },
+  covers: { title: "Recognising covers", icon: <Icons.Camera />, show: () => <Recognising /> },
+  icon: { title: "Number on the icon", icon: <Icons.Bell />, show: () => <AppIcon /> },
+  colours: { title: "Appearance", icon: <Icons.Look />, show: () => <Look /> },
+  copy: { title: "Save a copy", icon: <Icons.Save />, show: () => <Copies /> },
+  about: { title: "About JuraCD", icon: <Icons.Disc />, show: () => <About /> },
+};
+const isPage = (id: string): id is SettingsPage => Object.hasOwn(PAGES, id);
+
+export const settingsTitle = (id: string): string => (isPage(id) ? PAGES[id].title : "Settings");
+
+/** The list of settings, or the one that's been opened. */
+export function SettingsView({ page }: { page: string }) {
+  return isPage(page) ? <div className="settings">{PAGES[page].show()}</div> : <SettingsList />;
+}
+
+function SettingsList() {
+  const { connection, state } = useSync();
+  const { googleKey, claudeKey, theme } = useSettings();
+  const now: Record<SettingsPage, string> = {
+    devices: !connection ? "Only on this device" : state === "error" ? "Needs a look" : "Sharing one library",
+    covers: googleKey ? "Google is on" : claudeKey ? "Claude is on" : "Words only",
+    icon: canBadge && Notification.permission === "granted" ? "On" : "Off",
+    colours: LOOKS[theme],
+    copy: "A file to keep safe",
+    about: `Version ${APP_VERSION}`,
+  };
   return (
-    <div className="settings">
-      <Sharing />
-      <Recognising />
-      <AppIcon />
-      <Look />
-      <Copies />
-      <About />
-    </div>
+    <ul className="settings-list">
+      {(Object.keys(PAGES) as SettingsPage[])
+        .filter((id) => id !== "icon" || canBadge)
+        .map((id) => (
+          <li key={id}>
+            <button onClick={() => go("settings", id)}>
+              {PAGES[id].icon}
+              <span>
+                <strong>{PAGES[id].title}</strong>
+                <small className={id === "devices" && state === "error" ? "wrong" : undefined}>{now[id]}</small>
+              </span>
+              <Icons.Next size={20} />
+            </button>
+          </li>
+        ))}
+    </ul>
   );
 }
 
@@ -40,10 +84,9 @@ function Sharing() {
   if (connection) {
     return (
       <section>
-        <h2>One library on all your devices</h2>
         {state === "error" ? <p className="note">{message}</p> : <p>{state === "busy" ? "Syncing…" : lastSync ? `In step as of ${new Date(lastSync).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}.` : "Connected."}</p>}
         <p className="muted">
-          To connect another device, open JuraCD on it, go to Settings and paste the same key.
+          To connect another device, open JuraCD on it, go to Settings, then Your devices, and paste the same key.
         </p>
         <div className="row">
           <button
@@ -66,7 +109,6 @@ function Sharing() {
   }
   return (
     <section>
-      <h2>One library on all your devices</h2>
       <p>
         Your library is only on this device so far. To see it on your iPhone and your Mac, JuraCD can keep it in a private place on your GitHub account.
         Set it up once (easiest on the Mac), then paste the same key on the other device.
@@ -122,7 +164,6 @@ function Recognising() {
   const [problem, setProblem] = useState<string | null>(null);
   return (
     <section>
-      <h2>Recognising covers from a photo</h2>
       {googleKey ? (
         <>
           <p>Picture recognition is on. Google looks at each cover you photograph, so ones with no words can be recognised too.</p>
@@ -215,12 +256,10 @@ function ClaudeKey() {
 }
 
 function AppIcon() {
-  const can = "setAppBadge" in navigator && "Notification" in window;
-  const [allowed, setAllowed] = useState(can && Notification.permission);
-  if (!can) return null;
+  const [allowed, setAllowed] = useState(canBadge && Notification.permission);
+  if (!canBadge) return <p>This device can't show a number on JuraCD's icon.</p>;
   return (
     <section>
-      <h2>New albums on the app's icon</h2>
       {allowed === "granted" ? (
         <p>JuraCD's icon shows how many new albums are waiting. It looks for them once a day, when you open it.</p>
       ) : allowed === "denied" ? (
@@ -239,13 +278,14 @@ function Look() {
   const theme = useSettings((s) => s.theme);
   return (
     <section>
-      <h2>Appearance</h2>
       <label className="sort">
         <span>Colours</span>
         <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-          <option value="system">Same as this device</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
+          {(Object.keys(LOOKS) as Theme[]).map((t) => (
+            <option key={t} value={t}>
+              {LOOKS[t]}
+            </option>
+          ))}
         </select>
       </label>
     </section>
@@ -255,7 +295,6 @@ function Look() {
 function Copies() {
   return (
     <section>
-      <h2>Save a copy</h2>
       <p>A file with everything in your library, except cover pictures. Opening one adds to what's here and never deletes anything.</p>
       <div className="row">
         <button onClick={() => void saveCopy().catch((e) => toast(said(e)))}>Save a copy</button>
@@ -278,9 +317,10 @@ function Copies() {
 
 function About() {
   return (
-    <section className="muted">
+    <section>
+      <p>Version {APP_VERSION}</p>
       <p>
-        JuraCD {APP_VERSION}. Album details come from{" "}
+        Album details come from{" "}
         <a href="https://musicbrainz.org" target="_blank" rel="noreferrer">
           MusicBrainz
         </a>{" "}

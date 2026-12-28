@@ -12,7 +12,7 @@ import { Icons } from "./icons";
 import { LibraryView } from "./LibraryView";
 import { NewView } from "./NewView";
 import { back, go, useRoute, type Screen } from "./route";
-import { SettingsView } from "./SettingsView";
+import { SettingsView, settingsTitle } from "./SettingsView";
 import { SummaryView } from "./SummaryView";
 import { WishList } from "./WishList";
 
@@ -43,7 +43,7 @@ export function App() {
     if (ready) void nav.setAppBadge?.(count).catch(() => undefined);
   }, [count, ready]);
 
-  const title = route.screen === "artist" ? (name ?? "Artist") : TITLES[route.screen];
+  const title = route.screen === "artist" ? (name ?? "Artist") : route.screen === "settings" ? settingsTitle(route.id) : TITLES[route.screen];
   const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (
     <button className={`tab ${screen}`} aria-current={(UNDER[route.screen] ?? route.screen) === screen ? "page" : undefined} onClick={() => go(screen)}>
       {icon}
@@ -66,8 +66,8 @@ export function App() {
       </nav>
       <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
         <header>
-          {(route.screen === "artist" || route.screen === "find") && (
-            <button className="icon-button" aria-label="Back" onClick={() => back("artists")}>
+          {(route.screen === "artist" || route.screen === "find" || (route.screen === "settings" && route.id)) && (
+            <button className="icon-button" aria-label="Back" onClick={() => back(UNDER[route.screen] ?? route.screen)}>
               <Icons.Back />
             </button>
           )}
@@ -76,7 +76,7 @@ export function App() {
         {problem && <p className="note">{problem}</p>}
         {syncProblem && route.screen !== "settings" && (
           <p className="note">
-            {syncProblem} <button className="link" onClick={() => go("settings")}>Settings</button>
+            {syncProblem} <button className="link" onClick={() => go("settings", "devices")}>Settings</button>
           </p>
         )}
         <InstallHint />
@@ -90,7 +90,7 @@ export function App() {
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
             {route.screen === "new" && <NewView />}
-            {route.screen === "settings" && <SettingsView />}
+            {route.screen === "settings" && <SettingsView key={route.id} page={route.id} />}
           </>
         )}
       </main>

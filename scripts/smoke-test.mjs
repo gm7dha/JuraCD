@@ -440,6 +440,17 @@ try {
 
   // Share it, then open it on the Mac.
   await tab(phone, "Settings");
+  await see(phone, "Only on this device");
+  await see(phone, "Google is on");
+  await shot(phone, "phone settings");
+  for (const [name, inside] of [["Save a copy", "Open a copy"], ["About JuraCD", "made by volunteers"]]) {
+    await phone.getByRole("button", { name }).click();
+    await phone.getByRole("heading", { name }).waitFor();
+    await see(phone, inside);
+    await phone.getByRole("button", { name: "Back" }).click();
+    await phone.getByRole("heading", { name: "Settings" }).waitFor();
+  }
+  await phone.getByRole("button", { name: "Your devices" }).click();
   await phone.getByLabel("GitHub key").fill("wrong");
   await phone.getByRole("button", { name: "Connect" }).click();
   await see(phone, "GitHub didn't accept the key");
@@ -447,10 +458,13 @@ try {
   await phone.getByRole("button", { name: "Connect" }).click();
   await see(phone, "In step as of");
   await shot(phone, "phone settings shared");
+  await phone.getByRole("button", { name: "Back" }).click();
+  await see(phone, "Sharing one library");
 
   const mac = await device("Mac", { viewport: { width: 1280, height: 800 } });
   await tab(mac, "Settings");
   await shot(mac, "mac settings");
+  await mac.getByRole("button", { name: "Your devices" }).click();
   await mac.getByLabel("GitHub key").fill("test-key");
   await mac.getByRole("button", { name: "Connect" }).click();
   await see(mac, "In step as of");
@@ -490,6 +504,7 @@ try {
   await mac.getByRole("button", { name: "All", exact: true }).click();
   await mac.getByRole("checkbox", { name: "I have Live in Leeds" }).click();
   await mac.waitForTimeout(4500);
+  await phone.getByRole("button", { name: "Your devices" }).click();
   await phone.getByRole("button", { name: "Sync now" }).click();
   await tab(phone, "Albums");
   await see(phone, "5 CDs");
@@ -506,7 +521,11 @@ try {
 
   // Dark colours.
   await tab(phone, "Settings");
+  await phone.getByRole("button", { name: "Appearance" }).click();
   await phone.getByLabel("Colours").selectOption("dark");
+  await phone.getByRole("button", { name: "Back" }).click();
+  await see(phone, "Dark");
+  await shot(phone, "phone dark settings");
   await tab(phone, "Artists");
   await phone.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await shot(phone, "phone dark artist");

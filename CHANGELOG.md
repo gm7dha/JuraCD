@@ -8,6 +8,7 @@
 - "You already have this CD", big and clear, when you photograph one you own.
 - Summary, in Albums: how many CDs you have, what you've spent, and your top artists, genres and decades.
 - Pick one for me: a CD to play, chosen from yours.
+- Settings is a short list, and each part opens on its own page.
 - Update every device: one with an older version open can't read the library until it has the new one.
 
 ## 0.4.0

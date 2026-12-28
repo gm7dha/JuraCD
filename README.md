@@ -14,7 +14,7 @@ Keep track of your music CDs. **Open it at https://gm7dha.github.io/JuraCD/**
 
 On the iPhone, open the address in Safari, tap Share, then **Add to Home Screen**, and use it from there.
 
-To share one library between devices, open **Settings** in JuraCD (easiest on the Mac) and follow the three steps:
+To share one library between devices, open **Settings**, then **Your devices**, in JuraCD (easiest on the Mac) and follow the three steps:
 make a private repository called `juracd-library`, make a key that can only open that repository, and paste it in.
 Then paste the same key into JuraCD on the other device.
 

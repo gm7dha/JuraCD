@@ -1103,13 +1103,60 @@ nav {
 
 /* ------------------------------------------------------------------ settings and messages */
 
+.settings-list {
+  max-width: 620px;
+  margin: 4px 0 0;
+  padding: 0 0 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  list-style: none;
+}
+.settings-list li + li {
+  border-top: 1px solid var(--line);
+}
+.settings-list button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 12px 10px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.settings-list svg {
+  flex: none;
+  color: var(--accent);
+}
+.settings-list svg:last-child {
+  color: var(--ink-3);
+}
+.settings-list span {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.settings-list strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+.settings-list small {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+.settings-list .wrong {
+  color: var(--warn-ink);
+}
 .settings {
   max-width: 620px;
   line-height: 1.5;
 }
 .settings section {
-  padding: 16px 0 20px;
-  border-bottom: 1px solid var(--line);
+  padding: 4px 0 20px;
 }
 .settings p {
   margin: 0 0 12px;
