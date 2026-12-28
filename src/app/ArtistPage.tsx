@@ -1,66 +1,15 @@
 import { useMemo, useState } from "react";
 
-import { artistRows, byDate, hasDiscography, matches, removeArtist } from "../model/library";
-import { plain } from "../model/text";
+import { byDate, hasDiscography, matches, removeArtist, setArtistPhoto } from "../model/library";
 import type { Album, Kind } from "../model/types";
-import { change, toast, useStore } from "../services/store";
+import { commonsPage, photosOf } from "../services/commons";
+import { change, toast, useArtistPhoto, useStore } from "../services/store";
 import { checkArtists } from "../services/updates";
 import { AlbumTile } from "./AlbumTile";
-import { Cover } from "./Cover";
+import { ChoosePicture } from "./ChoosePicture";
+import { ArtistPhoto } from "./Cover";
 import { Icons } from "./icons";
-import { back, go } from "./route";
-
-export function ArtistsView() {
-  const lib = useStore((s) => s.lib);
-  const [typed, setTyped] = useState("");
-  const rows = useMemo(() => artistRows(lib, Date.now()), [lib]);
-  const shown = rows.filter((r) => plain(r.artist.name).includes(plain(typed)));
-  if (!rows.length) {
-    return (
-      <div className="empty">
-        <Icons.Artists size={72} />
-        <h2>No artists yet</h2>
-        <p>Each CD you add brings its artist here, with their other albums ready to tick off.</p>
-        <button className="primary" onClick={() => go("add")}>
-          Add a CD
-        </button>
-      </div>
-    );
-  }
-  return (
-    <>
-      <div className="searchbar">
-        <label className="search">
-          <Icons.Search size={20} />
-          <input type="search" placeholder="Search artists" aria-label="Search artists" value={typed} onChange={(e) => setTyped(e.target.value)} />
-        </label>
-      </div>
-      <ul className="artists">
-        {shown.map(({ artist, owned, studio, studioOwned }) => (
-          <li key={artist.id}>
-            <button onClick={() => go("artist", artist.id)}>
-              <span className="artist-cover">{owned[0] ? <Cover album={owned[0]} /> : <Icons.Artists />}</span>
-              <span className="artist-name">
-                <strong>{artist.name}</strong>
-                <span>
-                  {owned.length} {owned.length === 1 ? "CD" : "CDs"}
-                  {hasDiscography(artist.id) && studio > 0 && `, ${studioOwned} of ${studio} studio albums`}
-                </span>
-                {hasDiscography(artist.id) && studio > 0 && (
-                  <span className="bar" aria-hidden="true">
-                    <span style={{ width: `${(100 * studioOwned) / studio}%` }} />
-                  </span>
-                )}
-              </span>
-              <Icons.Next size={18} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      {!shown.length && <p className="count">No artist matches “{typed}”.</p>}
-    </>
-  );
-}
+import { back } from "./route";
 
 const KINDS: [Kind, string][] = [
   ["studio", "Studio albums"],
@@ -76,6 +25,7 @@ export function ArtistPage({ id }: { id: string }) {
   const checking = useStore((s) => s.checking);
   const [kind, setKind] = useState<Kind | "all">("studio");
   const [typed, setTyped] = useState("");
+  const [choosing, setChoosing] = useState(false);
   const artist = lib.artists[id];
   const albums = useMemo(() => Object.values(lib.albums).filter((a) => a.artist === id).sort(byDate), [lib, id]);
   if (!artist || artist.removed) return <p className="count">This artist isn't in your library any more.</p>;
@@ -88,12 +38,35 @@ export function ArtistPage({ id }: { id: string }) {
   const main = wanted.filter(inKind);
   const otherOwned = wanted.filter((a) => a.owned && !inKind(a));
   const owned = albums.filter((a) => a.owned).length;
+  const file = artist.photo ? undefined : (artist.picked ?? artist.picture);
 
   return (
     <>
-      <p className="count">
-        You have {owned} of {albums.length} listed. Tick the ones you own.
-      </p>
+      <div className="artist-top">
+        <ArtistPhoto artist={artist} album={albums.find((a) => a.owned)} />
+        <div>
+          <p>
+            You have {owned} of {albums.length} listed. Tick the ones you own.
+          </p>
+          {!choosing && <button onClick={() => setChoosing(true)}>Change photo</button>}
+          {file && (
+            <a className="credit" href={commonsPage(file)} target="_blank" rel="noreferrer">
+              Photo credit
+            </a>
+          )}
+        </div>
+      </div>
+      {choosing && (
+        <ChoosePicture
+          what="photos"
+          find={() => photosOf(id, artist.name).then((all) => all.map((p) => ({ id: p.file, url: p.url, name: p.file.replace(/\.\w+$/, "") })))}
+          chosen={file}
+          onChoose={(picked) => change((l) => setArtistPhoto(l, id, { picked }, Date.now()))}
+          onOwn={(photo) => useArtistPhoto(id, photo)}
+          usual={artist.photo || artist.picked ? { name: "Use the usual photo", go: () => change((l) => setArtistPhoto(l, id, {}, Date.now())) } : undefined}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       {albums.length > 12 && (
         <div className="searchbar">
           <label className="search">
@@ -150,7 +123,7 @@ export function ArtistPage({ id }: { id: string }) {
             onClick={() => {
               change((l) => removeArtist(l, id, Date.now()));
               toast(`${artist.name} has been taken out.`);
-              back("artists");
+              back("library");
             }}
           >
             Remove {artist.name}

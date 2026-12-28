@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { Album } from "../model/types";
-import { coverKey, useCovers, wantCover } from "../services/covers";
+import type { Album, Artist } from "../model/types";
+import { albumPicture, artistPicture, useCovers, wantPicture, type Source } from "../services/covers";
 import { Icons } from "./icons";
 
-/** An album's cover, fetched once it's near the screen. Stands in with the title until there is one. */
-export function Cover({ album }: { album: Pick<Album, "id" | "photo" | "owned" | "title"> }) {
+/** A picture, fetched once it's near the screen. Something stands in for it until there is one. */
+function Picture({ source, large, className = "", children }: { source: Source; large: boolean; className?: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
-  const url = useCovers((s) => s.urls[coverKey(album)]);
+  const url = useCovers((s) => s.urls[source.key]);
   const [broken, setBroken] = useState<string | null>(null);
 
   useEffect(() => {
@@ -17,19 +17,42 @@ export function Cover({ album }: { album: Pick<Album, "id" | "photo" | "owned" |
     return () => watch.disconnect();
   }, []);
   useEffect(() => {
-    if (near) wantCover(album);
-  }, [near, album.id, album.photo, album.owned]);
+    if (near) wantPicture(source, large ? 500 : 250);
+  }, [near, source.key, large]);
 
   return (
-    <div className="cover" ref={ref}>
-      {url && url !== broken ? (
-        <img src={url} alt="" onError={() => setBroken(url)} draggable={false} />
-      ) : (
-        <span className="cover-blank">
-          <Icons.Disc size={28} />
-          <span>{album.title}</span>
-        </span>
-      )}
+    <div className={`cover ${className}`} ref={ref}>
+      {url && url !== broken ? <img src={url} alt="" onError={() => setBroken(url)} draggable={false} /> : children}
     </div>
+  );
+}
+
+export function Cover({ album }: { album: Pick<Album, "id" | "photo" | "cover" | "owned" | "title"> }) {
+  return (
+    <Picture source={albumPicture(album)} large={album.owned}>
+      <span className="cover-blank">
+        <Icons.Disc size={28} />
+        <span>{album.title}</span>
+      </span>
+    </Picture>
+  );
+}
+
+/** An artist's photo, or one of their covers when there isn't one. */
+export function ArtistPhoto({ artist, album }: { artist: Artist; album?: Album }) {
+  const source = artistPicture(artist);
+  const instead = album ? (
+    <Cover album={album} />
+  ) : (
+    <span className="cover-blank">
+      <Icons.Artists size={32} />
+    </span>
+  );
+  return source ? (
+    <Picture source={source} large className="face">
+      {instead}
+    </Picture>
+  ) : (
+    <div className="cover">{instead}</div>
   );
 }

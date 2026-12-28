@@ -2,7 +2,7 @@
 import { create } from "zustand";
 
 import { mergeLibraries, readLibrary, writeLibrary } from "../model/library";
-import { coverKey, readPhoto, savePhoto } from "./covers";
+import { photoKey, readPhoto, savePhoto } from "./covers";
 import { dbGet, dbPut } from "./db";
 import { connect, readShared, readSharedPhoto, SyncError, writeShared, writeSharedPhoto, type Connection } from "./github";
 import { change, onChange, useStore } from "./store";
@@ -88,9 +88,10 @@ async function syncLibrary(c: Connection) {
 
 async function syncPhotos(c: Connection) {
   const sent = new Set(await dbGet<string[]>("kv", "sentPhotos"));
-  for (const album of Object.values(useStore.getState().lib.albums)) {
-    if (!album.photo) continue;
-    const key = coverKey(album);
+  const { albums, artists } = useStore.getState().lib;
+  for (const { id, photo } of [...Object.values(albums), ...Object.values(artists)]) {
+    if (!photo) continue;
+    const key = photoKey(id, photo);
     if (sent.has(key)) continue;
     const mine = await readPhoto(key);
     if (mine) await writeSharedPhoto(c, key, mine);

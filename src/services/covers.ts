@@ -1,10 +1,12 @@
 /**
- * Album covers from the Cover Art Archive (MusicBrainz's sister project, kept
- * by the Internet Archive). Each is saved on this device once fetched.
+ * The pictures of albums and artists. Covers come from the Cover Art Archive
+ * (MusicBrainz's sister project, kept by the Internet Archive), artists' photos
+ * from Wikimedia Commons. Each is saved on this device once fetched.
  */
 import { create } from "zustand";
 
-import type { Album } from "../model/types";
+import type { Album, Artist } from "../model/types";
+import { commonsPicture } from "./commons";
 import { dbDelete, dbGet, dbPut } from "./db";
 
 type Size = 250 | 500;
@@ -17,7 +19,34 @@ interface Saved {
   missingAt?: number;
 }
 
-export const coverUrl = (id: string, size: Size): string => `https://coverartarchive.org/release-group/${id}/front-${size}`;
+const coverUrl = (id: string, size: Size): string => `https://coverartarchive.org/release-group/${id}/front-${size}`;
+export const editionCover = (release: string, size: Size): string => `https://coverartarchive.org/release/${release}/front-${size}`;
+
+/** Where a picture is kept and comes from. */
+export interface Source {
+  /** Its name on this device. */
+  key: string;
+  /** The person's own photo, which only their devices have. */
+  own?: boolean;
+  /** Its address, or null when there turns out to be none. Missing = nowhere to fetch it from. */
+  find?: (size: Size) => Promise<string | null>;
+}
+
+export const photoKey = (id: string, photo: number): string => `${id}-${photo}`;
+
+export function albumPicture(a: Pick<Album, "id" | "photo" | "cover">): Source {
+  if (a.photo) return { key: photoKey(a.id, a.photo), own: true };
+  const { cover } = a;
+  if (cover) return { key: `edition-${cover}`, find: async (size) => editionCover(cover, size) };
+  return { key: a.id, find: a.id.startsWith("own-") ? undefined : async (size) => coverUrl(a.id, size) };
+}
+
+/** Null when no photo of them has been found or chosen. */
+export function artistPicture(a: Artist): Source | null {
+  if (a.photo) return { key: photoKey(a.id, a.photo), own: true };
+  const file = a.picked ?? a.picture;
+  return file ? { key: `commons-${file}`, find: () => commonsPicture(file) } : null;
+}
 
 const ASK_AGAIN = 14 * 86_400_000;
 
@@ -32,10 +61,12 @@ const show = (key: string, url: string) => {
 
 const asUrl = (s: Saved) => URL.createObjectURL(new Blob([s.bytes!], { type: s.type }));
 
-/** Fetch a cover: the picture, "none" when there isn't one, or "blocked" when it couldn't be read. */
-export async function fetchCover(id: string, size: Size): Promise<Blob | "none" | "blocked"> {
+/** Fetch an album's usual cover: the picture, "none" when there isn't one, or "blocked" when it couldn't be read. */
+export const fetchCover = (id: string, size: Size): Promise<Blob | "none" | "blocked"> => fetchPicture(coverUrl(id, size));
+
+async function fetchPicture(url: string): Promise<Blob | "none" | "blocked"> {
   try {
-    const res = await fetch(coverUrl(id, size), { signal: AbortSignal.timeout(30_000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
     if (res.status === 404 || res.status === 400) return "none";
     if (!res.ok) return "blocked";
     const blob = await res.blob();
@@ -66,37 +97,37 @@ function next() {
   }
 }
 
-const asked = new Map<string, string>();
-/** The picture used for an album: its own photo, or the catalogue's cover. */
-export const coverKey = (a: Pick<Album, "id" | "photo">): string => (a.photo ? `${a.id}-${a.photo}` : a.id);
-
-/** Make sure an album's cover is showing, and saved. Ones owned are kept larger. */
-export function wantCover(a: Pick<Album, "id" | "photo" | "owned">): void {
-  const key = coverKey(a);
-  const how = a.owned ? "500" : "250";
-  if (asked.get(key) === how || asked.get(key) === "500") return;
-  asked.set(key, how);
-  void load(a, key, a.owned ? 500 : 250);
+/** The largest size asked for so far. */
+const asked = new Map<string, Size>();
+/** Make sure a picture is showing, and saved. */
+export function wantPicture(source: Source, size: Size): void {
+  const { key } = source;
+  if ((asked.get(key) ?? 0) >= size) return;
+  asked.set(key, size);
+  void load(source, size);
 }
 
-async function load(a: Pick<Album, "id" | "photo" | "owned">, key: string, size: Size) {
-  if (a.photo) {
+/** An album's cover; ones owned are kept larger. */
+export const wantCover = (a: Pick<Album, "id" | "photo" | "cover" | "owned">): void => wantPicture(albumPicture(a), a.owned ? 500 : 250);
+
+async function load({ key, own, find }: Source, size: Size) {
+  if (own) {
     const photo = await dbGet<Saved>("photos", key).catch(() => undefined);
-    if (photo?.bytes) show(key, asUrl(photo));
-    // Not here yet: syncing brings it (and calls photoArrived).
-    else show(key, "");
+    // Not here yet: syncing brings it.
+    show(key, photo?.bytes ? asUrl(photo) : "");
     return;
   }
   const saved = await dbGet<Saved>("covers", key).catch(() => undefined);
   if (saved?.bytes) {
     show(key, asUrl(saved));
     if (saved.size === 500 || size === 250) return;
-  } else if (a.id.startsWith("own-") || (saved?.missingAt && Date.now() - saved.missingAt < ASK_AGAIN)) {
+  } else if (!find || (saved?.missingAt && Date.now() - saved.missingAt < ASK_AGAIN)) {
     show(key, "");
     return;
   }
   enqueue(async () => {
-    const got = await fetchCover(a.id, size);
+    const url = await find!(size).catch(() => undefined);
+    const got = url ? await fetchPicture(url) : url === null ? "none" : "blocked";
     if (got instanceof Blob) {
       const rec: Saved = { type: got.type, bytes: await got.arrayBuffer(), size };
       show(key, asUrl(rec));
@@ -108,23 +139,23 @@ async function load(a: Pick<Album, "id" | "photo" | "owned">, key: string, size:
       }
     } else {
       asked.delete(key);
-      // Couldn't be saved; the page can often still show it straight from the archive.
-      if (!saved?.bytes) show(key, navigator.onLine ? coverUrl(a.id, size) : "");
+      // Couldn't be saved; the page can often still show it straight from where it's kept.
+      if (!saved?.bytes) show(key, url && navigator.onLine ? url : "");
     }
-  }, a.owned);
+  }, size === 500);
 }
 
-/** Look for an album's cover again, even if there wasn't one before. */
-export async function refetchCover(a: Pick<Album, "id" | "photo" | "owned">): Promise<void> {
+/** Look for an album's usual cover again, even if there wasn't one before. */
+export async function refetchCover(a: Pick<Album, "id" | "owned">): Promise<void> {
   await dbDelete("covers", a.id);
   asked.delete(a.id);
-  wantCover({ ...a, photo: undefined });
+  wantCover({ id: a.id, owned: a.owned });
 }
 
 export async function savePhoto(key: string, blob: Blob): Promise<void> {
   const rec: Saved = { type: blob.type, bytes: await blob.arrayBuffer() };
   await dbPut("photos", key, rec);
-  asked.set(key, "500");
+  asked.set(key, 500);
   show(key, asUrl(rec));
 }
 

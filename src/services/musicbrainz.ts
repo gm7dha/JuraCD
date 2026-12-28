@@ -197,6 +197,17 @@ export async function fetchDetails(album: Pick<Album, "id" | "artist" | "date" |
   return readDetails(release, artist, album.date);
 }
 
+export interface Edition {
+  id: string;
+  country?: string;
+  date?: string;
+}
+/** An album's editions that have a cover of their own. */
+export async function editionsWithCovers(albumId: string): Promise<Edition[]> {
+  const r = await get<{ releases?: (Edition & { "cover-art-archive"?: { front?: boolean } })[] }>("release", { "release-group": albumId, limit: "100" });
+  return (r.releases ?? []).filter((x) => x["cover-art-archive"]?.front);
+}
+
 /** Everything an artist has officially released as an album or EP. */
 export async function discography(artist: FoundArtist, background = false): Promise<FoundAlbum[]> {
   const out: FoundAlbum[] = [];

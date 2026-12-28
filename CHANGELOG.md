@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.0
+
+- The library can be shown as albums or artists, as thumbnails or a list, each in its own order: A to Z, Z to A and more. The
+  Artists tab is now part of the Library.
+- Artists have photos, found by themselves on Wikimedia Commons.
+- Choose the picture for any artist or album: your own photo, or another from the internet.
+
 ## 0.3.0
 
 - Covers can now be recognised by their picture, even with no words on them. It's free: turn it on in Settings with a key from

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
 import { isUpcoming, longDate } from "../model/dates";
-import { COPY_NOTES, setNote, setPhoto, type CopyNote } from "../model/library";
+import { COPY_NOTES, setCover, setNote, type CopyNote } from "../model/library";
 import { amountOf, inPounds, priceFrom } from "../model/price";
-import { refetchCover } from "../services/covers";
-import { openPicture, shrink } from "../services/pictures";
-import { change, tick, toast, usePhoto, useStore } from "../services/store";
+import { editionCover, refetchCover } from "../services/covers";
+import { editionsWithCovers } from "../services/musicbrainz";
+import { change, tick, usePhoto, useStore } from "../services/store";
 import { AlbumDetails } from "./AlbumDetails";
+import { ChoosePicture } from "./ChoosePicture";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { go } from "./route";
@@ -17,6 +18,7 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
   const album = useStore((s) => s.lib.albums[id]);
   const artist = useStore((s) => (album ? s.lib.artists[album.artist] : undefined));
   const ref = useRef<HTMLDivElement>(null);
+  const [choosing, setChoosing] = useState(false);
   const [notes, setNotes] = useState(() => Object.fromEntries(COPY_NOTES.map((n) => [n, album?.[n] ?? ""])) as Record<CopyNote, string>);
   /** Only boxes typed in here are saved, so one changed on another device meanwhile isn't put back. */
   const typed = useRef(new Map<CopyNote, string>());
@@ -41,15 +43,12 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
   useEffect(() => saveNotes, [id]);
 
   if (!album) return null;
-  const own = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      await usePhoto(id, await shrink(await openPicture(file), 700, true));
-    } catch (e) {
-      toast(e instanceof Error ? e.message : "That picture couldn't be used.");
-    }
+  const online = !id.startsWith("own-");
+  const changed = album.photo || album.cover;
+  const usual = () => {
+    if (changed) change((l) => setCover(l, id, {}, Date.now()));
+    void refetchCover(album);
   };
-
   return (
     <div className="sheet-back" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="sheet" role="dialog" aria-modal="true" aria-label={album.title} tabIndex={-1} ref={ref}>
@@ -59,6 +58,21 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
         <div className={`sheet-cover ${album.owned ? "" : "missing"}`}>
           <Cover album={{ ...album, owned: true }} />
         </div>
+        {choosing ? (
+          <ChoosePicture
+            what="covers"
+            find={online ? () => editionsWithCovers(id).then((all) => all.map((e) => ({ id: e.id, url: editionCover(e.id, 250), name: `Cover from ${[e.country, e.date].filter(Boolean).join(", ") || "another edition"}` }))) : null}
+            chosen={album.photo ? undefined : album.cover}
+            onChoose={(cover) => change((l) => setCover(l, id, { cover }, Date.now()))}
+            onOwn={(photo) => usePhoto(id, photo)}
+            usual={online ? { name: changed ? "Use the usual cover" : "Look for the cover again", go: usual } : undefined}
+            onClose={() => setChoosing(false)}
+          />
+        ) : (
+          <button className="change-cover" onClick={() => setChoosing(true)}>
+            Change cover
+          </button>
+        )}
         <h2>{album.title}</h2>
         <button className="link" onClick={() => go("artist", album.artist)}>
           {artist?.name}
@@ -103,29 +117,6 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
             </div>
           )}
         </AlbumDetails>
-        <div className="row">
-          <label className="button">
-            Use my own photo
-            <input
-              type="file"
-              accept="image/*"
-              onChange={(e) => {
-                void own(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          {!id.startsWith("own-") && (
-            <button
-              onClick={() => {
-                if (album.photo) change((l) => setPhoto(l, id, undefined, Date.now()));
-                void refetchCover(album);
-              }}
-            >
-              {album.photo ? "Use the internet's cover" : "Look for the cover again"}
-            </button>
-          )}
-        </div>
       </div>
     </div>
   );

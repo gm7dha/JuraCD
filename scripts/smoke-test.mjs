@@ -1,6 +1,6 @@
 /**
  * Drives the built app in a pretend iPhone and a pretend Mac that share one
- * library, with stand-ins for MusicBrainz, the cover archive, GitHub and Google, so it
+ * library, with stand-ins for MusicBrainz, the cover archive, Wikimedia, GitHub and Google, so it
  * needs no internet and touches nobody's real library. Pictures of each step go
  * in smoke-shots/ when SMOKE_SHOTS=1.
  */
@@ -58,7 +58,7 @@ function catalogue(url) {
   const q = url.searchParams.get("query") ?? "";
   const quoted = [...new Set([...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]))];
   // Who's on each album, who made it, and its songs.
-  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", media: [{ format: "CD" }] }] };
+  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", date: "1995", media: [{ format: "CD" }], "cover-art-archive": { front: true } }, { id: "japan", country: "JP", media: [{ format: "CD" }], "cover-art-archive": { front: true } }] };
   if (path.startsWith("release/")) return edition(all.find((a) => path === `release/cd-${a.id}`));
   if (path.startsWith("artist/")) return { id: path.split("/")[1], name: "", relations: path === "artist/lanterns" ? BAND : [] };
   if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ id: `cd-${a.id}`, "artist-credit": credit(a.artist), "release-group": group(a) })) };
@@ -106,6 +106,22 @@ function google(req, url) {
   return { json: { candidates: [{ content: { parts: [{ text: JSON.stringify({ albums: [{ artist: "Quill", title: "Untold" }] }) }] } }] } };
 }
 
+// ---------------------------------------------------------------- a pretend Wikimedia: one band's photos
+
+const FACES = { "Lanterns on stage.jpg": "#b3541e", "Lanterns 1994.jpg": "#3d5a80", "Harbour.jpg": "#5b8e7d" };
+function wikimedia(url) {
+  const p = url.searchParams;
+  if (p.get("list") === "search") return { query: { search: p.get("srsearch").endsWith("=lanterns") ? [{ title: "Q1" }] : [] } };
+  if (p.get("action") === "wbgetclaims") {
+    const value = { P18: "Lanterns on stage.jpg", P373: "The Paper Lanterns" }[p.get("property")];
+    return { claims: { [p.get("property")]: [{ rank: "normal", mainsnak: { datavalue: { value } } }] } };
+  }
+  const titles = p.get("titles")?.split("|").map((t) => t.replace("File:", "")) ?? Object.keys(FACES).filter((f) => p.get("generator") === "search" ? /Lantern/.test(p.get("gsrsearch")) || f === "Harbour.jpg" : f.startsWith("Lanterns"));
+  const pages = titles.map((t, i) => [i + 1, { title: `File:${t}`, index: i + 1, imageinfo: [{ mime: "image/jpeg", thumburl: `https://thumb.wikimedia.org/${encodeURIComponent(t)}` }] }]);
+  return { query: { pages: Object.fromEntries(pages) } };
+}
+const faceSvg = (colour) => `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="380"><rect width="500" height="380" fill="${colour}"/><g fill="#f2d5bd"><circle cx="190" cy="130" r="48"/><circle cx="310" cy="120" r="48"/></g><g fill="#222"><path d="M110 380V270q80-90 160 0V380zM230 380V260q80-90 160 0V380z"/></g></svg>`;
+
 // ---------------------------------------------------------------- pictures
 
 const coverSvg = (a) => `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500">
@@ -146,6 +162,9 @@ async function draw(html, width, height, type = "png") {
   return drawing.screenshot({ type });
 }
 for (const a of [...ALBUMS, NEW]) if (a.id !== "live") covers.set(a.id, await draw(coverSvg(a), 500, 500));
+covers.set("japan", await draw(coverSvg({ artist: "lanterns", title: "Japanese", colours: ["#8b0000", "#ffd700"] }), 500, 500));
+const faces = new Map();
+for (const [f, colour] of Object.entries(FACES)) faces.set(f, await draw(faceSvg(colour), 500, 380, "jpeg"));
 /** A cover as photographed: on a table, a little crooked, not quite centred. */
 const photoOf = (id) =>
   draw(`<div style="width:900px;height:1200px;background:#a98b6a;display:grid;place-items:center"><img style="width:720px;transform:translate(8px,-14px) rotate(1.5deg);box-shadow:0 8px 40px #0008" src="data:image/png;base64,${covers.get(id).toString("base64")}"></div>`, 900, 1200, "jpeg");
@@ -162,9 +181,11 @@ async function device(name, options) {
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     if (url.host === "musicbrainz.org") return route.fulfill({ json: catalogue(url), headers: cors });
     if (url.host === "coverartarchive.org") {
-      const png = covers.get(url.pathname.split("/")[2]);
+      const png = covers.get(url.pathname.split("/")[2].replace(/^cd-/, ""));
       return route.fulfill(png ? { body: png, contentType: "image/png", headers: cors } : { status: 404, headers: cors });
     }
+    if (["www.wikidata.org", "commons.wikimedia.org"].includes(url.host)) return route.fulfill({ json: wikimedia(url), headers: cors });
+    if (url.host === "thumb.wikimedia.org") return route.fulfill({ body: faces.get(decodeURIComponent(url.pathname.slice(1))), contentType: "image/jpeg", headers: cors });
     if (url.host === "generativelanguage.googleapis.com") return route.fulfill({ ...google(req, url), headers: cors });
     if (url.host === "api.github.com") return route.fulfill({ ...github(req, url), headers: cors });
     problems.push(`${name} asked for ${url.href}`);
@@ -221,6 +242,7 @@ try {
   // The artist's other albums are listed, greyed out, and can be ticked.
   await phone.getByRole("button", { name: "See The Paper Lanterns" }).click();
   await phone.getByRole("checkbox", { name: "I have Slow Morning" }).waitFor();
+  await phone.locator(".artist-top .face img").waitFor();
   if ((await phone.locator(".tile.missing").count()) !== 2) throw new Error("Expected two greyed-out studio albums");
   await shot(phone, "phone artist");
   await phone.getByRole("checkbox", { name: "I have Slow Morning" }).click();
@@ -257,8 +279,13 @@ try {
   await phone.getByLabel("Condition").selectOption("Very good");
   await phone.getByLabel("Notes").fill("Signed copy");
   await see(phone, "Pru Dawson");
+  await phone.getByRole("button", { name: "Change cover" }).click();
+  await phone.getByRole("button", { name: "Cover from JP" }).locator("img").waitFor();
+  await shot(phone, "phone choose cover");
   await pick(phone, "Use my own photo", lampsPhoto);
-  await phone.getByRole("button", { name: "Use the internet's cover" }).waitFor();
+  await phone.getByRole("button", { name: "Change cover" }).click();
+  await phone.getByRole("button", { name: "Use the usual cover" }).waitFor();
+  await phone.getByRole("button", { name: "Cancel" }).click();
   await shot(phone, "phone album");
   await phone.getByLabel("Notes").scrollIntoViewIfNeeded();
   await shot(phone, "phone own notes");
@@ -278,6 +305,47 @@ try {
   await see(phone, "Not in your collection");
   await shot(phone, "phone search");
   await phone.getByRole("searchbox").fill("");
+
+  // Albums or artists, in thumbnails or a list, each in its own order.
+  const names = () => phone.locator("main .tile-title").allTextContents();
+  const expectNames = async (...wanted) => {
+    const got = await names();
+    if (got.join() !== wanted.join()) throw new Error(`Expected ${wanted}, but saw ${got}`);
+  };
+  await phone.getByText("4 CDs", { exact: true }).waitFor();
+  await phone.getByLabel("Sort by").selectOption({ label: "Album Z–A" });
+  await expectNames("Winter Tides", "Slow Morning", "Midnight Railway", "cousin's demo");
+  await phone.getByRole("button", { name: "List" }).click();
+  await phone.locator(".list .tile").first().waitFor();
+  await shot(phone, "phone album list");
+  await phone.getByRole("button", { name: "Artists", exact: true }).click();
+  await see(phone, "3 artists");
+  await phone.locator(".face img").waitFor();
+  await phone.getByLabel("Sort by").selectOption({ label: "Name Z–A" });
+  await expectNames("The Paper Lanterns", "My Cousin's Band", "Harbour Street");
+  await shot(phone, "phone artist thumbnails");
+  await phone.getByRole("button", { name: "List" }).click();
+  await shot(phone, "phone artist list");
+
+  // Another photo for an artist.
+  await phone.locator(".tile", { hasText: "The Paper Lanterns" }).getByRole("button").click();
+  await phone.getByRole("button", { name: "Change photo" }).click();
+  await phone.getByRole("button", { name: "Lanterns 1994" }).locator("img").waitFor();
+  await shot(phone, "phone choose artist photo");
+  await phone.getByRole("button", { name: "Lanterns 1994" }).click();
+  await phone.getByRole("link", { name: "Photo credit" }).waitFor();
+  if (!(await phone.getByRole("link", { name: "Photo credit" }).getAttribute("href")).endsWith("Lanterns_1994.jpg")) throw new Error("The chosen photo wasn't used");
+  await phone.locator(".artist-top .face img").waitFor();
+  await tab(phone, "Library");
+  await phone.locator(".tile", { hasText: "Harbour Street" }).getByRole("button").click();
+  await phone.getByRole("button", { name: "Change photo" }).click();
+  await pick(phone, "Use my own photo", lampsPhoto);
+  await phone.locator(".artist-top .face img").waitFor();
+  await tab(phone, "Library");
+  // The choice of view is remembered.
+  await phone.reload();
+  await see(phone, "3 artists");
+  await phone.getByRole("button", { name: "Albums", exact: true }).click();
 
   // Everything's still there after closing the app.
   await phone.reload();
@@ -326,12 +394,14 @@ try {
   await see(mac, "4 CDs");
   await mac.locator(".cover img").nth(3).waitFor({ timeout: 5000 }).catch(() => undefined);
   await shot(mac, "mac library");
-  await tab(mac, "Artists");
+  await mac.getByRole("button", { name: "Artists", exact: true }).click();
+  await mac.locator(".face img").nth(1).waitFor();
   await shot(mac, "mac artists");
+  if (![...files.keys()].some((f) => f.startsWith("photos/harbour-"))) throw new Error("The artist's photo wasn't shared");
   if (![...files.keys()].some((f) => f.startsWith("photos/tides-"))) throw new Error("My own photo wasn't shared");
 
   // Everything about a CD, and what else its producer made.
-  await tab(mac, "Library");
+  await mac.getByRole("button", { name: "Albums", exact: true }).click();
   await mac.getByRole("button", { name: "Midnight Railway by" }).click();
   for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
   const page = await mac.getByRole("dialog").innerText();
@@ -342,10 +412,11 @@ try {
   await see(mac, "Producer: Pru Dawson");
   await see(mac, "3 of your 4 CDs");
   await shot(mac, "mac producer search");
-  await tab(mac, "Artists");
+  await tab(mac, "Library");
+  await mac.getByRole("button", { name: "Artists", exact: true }).click();
 
   // A tick on the Mac reaches the phone.
-  await mac.locator(".artists").getByRole("button", { name: /Paper Lanterns/ }).click();
+  await mac.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await mac.getByRole("button", { name: "All", exact: true }).click();
   await mac.getByRole("checkbox", { name: "I have Live in Leeds" }).click();
   await mac.waitForTimeout(4500);
@@ -366,8 +437,9 @@ try {
   // Dark colours.
   await tab(phone, "Settings");
   await phone.getByLabel("Colours").selectOption("dark");
-  await tab(phone, "Artists");
-  await phone.locator(".artists").getByRole("button", { name: /Paper Lanterns/ }).click();
+  await tab(phone, "Library");
+  await phone.getByRole("button", { name: "Artists", exact: true }).click();
+  await phone.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await shot(phone, "phone dark artist");
 
   if (problems.length) throw new Error(`Problems along the way:\n${problems.join("\n")}`);

@@ -3,7 +3,7 @@ import { create } from "zustand";
 
 import * as L from "../model/library";
 import type { FoundAlbum, Library } from "../model/types";
-import { coverKey, fetchCover, savePhoto, wantCover } from "./covers";
+import { fetchCover, photoKey, savePhoto, wantCover } from "./covers";
 import { loadLibrary, saveChanges } from "./db";
 
 interface State {
@@ -86,6 +86,13 @@ export function tick(id: string, owned: boolean): void {
 /** Make a photo the album's cover. */
 export async function usePhoto(id: string, photo: Blob): Promise<void> {
   const stamp = Date.now();
-  await savePhoto(coverKey({ id, photo: stamp }), photo);
-  change((lib) => L.setPhoto(lib, id, stamp, stamp));
+  await savePhoto(photoKey(id, stamp), photo);
+  change((lib) => L.setCover(lib, id, { photo: stamp }, stamp));
+}
+
+/** Make a photo the artist's picture. */
+export async function useArtistPhoto(id: string, photo: Blob): Promise<void> {
+  const stamp = Date.now();
+  await savePhoto(photoKey(id, stamp), photo);
+  change((lib) => L.setArtistPhoto(lib, id, { photo: stamp }, stamp));
 }

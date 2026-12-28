@@ -288,7 +288,11 @@ function About() {
         <a href="https://coverartarchive.org" target="_blank" rel="noreferrer">
           Cover Art Archive
         </a>
-        , both free and made by volunteers.
+        . Artists' photos come from{" "}
+        <a href="https://commons.wikimedia.org" target="_blank" rel="noreferrer">
+          Wikimedia Commons
+        </a>
+        . All three are free and made by volunteers.
       </p>
     </section>
   );
