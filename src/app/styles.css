@@ -232,6 +232,9 @@ nav {
   background: none;
   color: var(--ink-2);
   font-size: 11.5px;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
 }
 .tab[aria-current] {
   color: var(--accent);
@@ -1095,11 +1098,6 @@ nav {
 /* ------------------------------------------------------------------ settings and messages */
 
 /* Quick taps on About JuraCD count as taps, without zooming or selecting the words. */
-.about {
-  touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-}
 .easter-egg {
   position: fixed;
   z-index: 30;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { eggTap } from "../model/easterEgg";
 import { alerts } from "../model/library";
@@ -45,22 +45,24 @@ export function App() {
     if (ready) void nav.setAppBadge?.(count).catch(() => undefined);
   }, [count, ready]);
 
-  // The first tap on About JuraCD opens its page; the rest land on the page.
   const taps = useRef<number[]>([]);
   const [egg, setEgg] = useState(false);
   const closeEgg = useCallback(() => setEgg(false), []);
-  const onAbout = route.screen === "settings" && route.id === "about";
-  const tapped = (e: MouseEvent) => {
-    const pressed = (e.target as Element).closest("a, button");
-    if (pressed ? !pressed.hasAttribute("data-about") : !onAbout) return;
+  const settingsPressed = () => {
     const r = eggTap(taps.current, performance.now());
     taps.current = r.recent;
     if (r.found) setEgg(true);
   };
 
+  const press = (screen: Screen) => {
+    go(screen);
+    if (screen === "settings") settingsPressed();
+    else taps.current = [];
+  };
+
   const title = route.screen === "artist" ? (name ?? "Artist") : route.screen === "settings" ? settingsTitle(route.id) : TITLES[route.screen];
   const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (
-    <button className={`tab ${screen}`} aria-current={(UNDER[route.screen] ?? route.screen) === screen ? "page" : undefined} onClick={() => go(screen)}>
+    <button className={`tab ${screen}`} aria-current={(UNDER[route.screen] ?? route.screen) === screen ? "page" : undefined} onClick={() => press(screen)}>
       {icon}
       <span>{name}</span>
       {badge > 0 && <em aria-label={`${badge} new`}>{badge}</em>}
@@ -79,7 +81,7 @@ export function App() {
         {tab("new", "New", <Icons.Bell />, count)}
         {tab("settings", "Settings", <Icons.Settings />)}
       </nav>
-      <main ref={main} className={onAbout ? "about" : undefined} onClick={tapped} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
+      <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
         <header>
           {(route.screen === "artist" || route.screen === "find" || (route.screen === "settings" && route.id)) && (
             <button className="icon-button" aria-label="Back" onClick={() => back(UNDER[route.screen] ?? route.screen)}>
