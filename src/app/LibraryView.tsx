@@ -1,13 +1,13 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 
-import { artistRows, byDate, match, sortAlbums, sortArtists, type ArtistSort, type SortBy } from "../model/library";
-import { words } from "../model/text";
+import { artistRows, byDate, named, search as searchLibrary, sortAlbums, sortArtists, type ArtistSort, type SortBy } from "../model/library";
 import { setShown, useSettings, type Layout } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
 import { AlbumsSwitch } from "./AlbumsSwitch";
 import { ArtistTile } from "./ArtistTile";
 import { Icons } from "./icons";
+import { NearestNote } from "./NearestNote";
 import { pickFrom } from "./pick";
 import { go } from "./route";
 
@@ -43,22 +43,14 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
 
   const all = useMemo(() => Object.values(lib.albums).filter((a) => a.owned), [lib]);
   /** The albums that fit the search, each with the song or person that made it fit. */
-  const found = useMemo(() => {
-    const out = new Map<string, string | undefined>();
-    for (const a of Object.values(lib.albums)) {
-      const m = (a.owned || search) && match(lib, a, search);
-      if (m) out.set(a.id, m.why);
-    }
-    return out;
-  }, [lib, search]);
+  const { albums: found, near } = useMemo(() => searchLibrary(lib, Object.values(lib.albums).filter((a) => a.owned || search), search), [lib, search]);
   const owned = useMemo(() => sortAlbums(lib, all.filter((a) => found.has(a.id)), sort), [lib, all, found, sort]);
   const missing = useMemo(() => Object.values(lib.albums).filter((a) => !a.owned && found.has(a.id)).sort(byDate), [lib, found]);
   /** Artists named in the search, or with a CD of the person's that fits it. */
-  const people = useMemo(() => {
-    const wanted = words(search);
-    const named = (name: string) => wanted.every((w) => words(name).some((h) => h.startsWith(w)));
-    return artistRows(lib, Date.now()).filter((r) => named(r.artist.name) || r.owned.some((a) => found.has(a.id)));
-  }, [lib, search, found]);
+  const people = useMemo(
+    () => artistRows(lib, Date.now()).filter((r) => named(r.artist.name, search, near) || r.owned.some((a) => found.has(a.id))),
+    [lib, search, found, near],
+  );
   const sortedPeople = useMemo(() => sortArtists(people.filter((r) => r.owned.length), artistSort), [people, artistSort]);
   /** Artists with nothing owned: on the wish list, or once ticked. */
   const others = useMemo(() => people.filter((r) => !r.owned.length), [people]);
@@ -139,6 +131,7 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
           )
         )}
       </div>
+      {near && !nothing && <NearestNote />}
       <div className={layout}>
         {artists
           ? sortedPeople.map((r) => <ArtistTile key={r.artist.id} row={r} list={layout === "list"} />)

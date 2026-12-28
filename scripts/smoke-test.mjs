@@ -52,6 +52,16 @@ const edition = (a) => ({
   ],
 });
 
+/** How many letters differ, near enough for a pretend catalogue. */
+const slips = (a, b) => (!a || !b ? a.length + b.length : a[0] === b[0] ? slips(a.slice(1), b.slice(1)) : 1 + Math.min(slips(a.slice(1), b), slips(a, b.slice(1)), slips(a.slice(1), b.slice(1))));
+/** Whether a name has something like one of the unquoted words of a search: "slo OR slo* OR slo~". */
+const like = (name, asked) =>
+  asked.split(" OR ").some((w) => {
+    const word = w.replace(/[*~]/, "");
+    return wordsIn(name).some((h) => h === word || (w.endsWith("*") && h.startsWith(word)) || (w.endsWith("~") && Math.abs(h.length - word.length) < 3 && slips(h, word) < 3));
+  });
+
+let typing = 0;
 function catalogue(url) {
   const all = [...ALBUMS, ...released];
   const path = url.pathname.replace("/ws/2/", "");
@@ -62,6 +72,13 @@ function catalogue(url) {
   if (path.startsWith("release/")) return edition(all.find((a) => path === `release/cd-${a.id}`));
   if (path.startsWith("artist/")) return { id: path.split("/")[1], name: ARTISTS[path.split("/")[1]], relations: path === "artist/lanterns" ? BAND : [] };
   if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ id: `cd-${a.id}`, "artist-credit": credit(a.artist), "release-group": group(a) })) };
+  if (/[*~]/.test(q)) {
+    typing++;
+    if (path === "artist") return { artists: Object.entries(ARTISTS).filter(([, n]) => like(n, q.match(/^artist:\((.+)\)$/)[1])).map(([id, name]) => ({ id, name, type: "Group" })) };
+    const each = [...q.matchAll(/\+\(releasegroup:\(([^)]+)\)/g)].map((m) => m[1]);
+    const near = all.filter((a) => each.every((w) => like(`${a.title} ${ARTISTS[a.artist]}`, w)));
+    return { "release-groups": near.map(group), count: near.length };
+  }
   if (path === "artist") return { artists: Object.entries(ARTISTS).filter(([, n]) => quoted.some((w) => wordsIn(n).includes(w))).map(([id, name]) => ({ id, name })) };
   if (path.startsWith("release-group/")) return group(all.find((a) => a.id === path.split("/")[1]));
   const artist = url.searchParams.get("artist");
@@ -259,6 +276,26 @@ try {
   await phone.getByRole("button", { name: "Find" }).click();
   await phone.getByRole("button", { name: "Add Glass Orchard" }).waitFor();
   await shot(phone, "phone typed search");
+
+  // Suggestions while typing, slips and all.
+  await phone.getByRole("button", { name: "Start again" }).click();
+  await phone.getByRole("searchbox").pressSequentially("papr lant", { delay: 40 });
+  await phone.locator(".found button", { hasText: "All their albums" }).waitFor();
+  await phone.locator(".found button", { hasText: "Glass Orchard" }).waitFor();
+  await phone.getByText("Searching…").waitFor({ state: "detached" });
+  if (typing > 6) throw new Error(`Typing one name asked the catalogue ${typing} times`);
+  await shot(phone, "phone suggestions");
+  await phone.locator(".found button", { hasText: "All their albums" }).click();
+  await phone.getByRole("button", { name: "Add Glass Orchard" }).waitFor();
+  await phone.getByRole("searchbox").fill("untoled");
+  await phone.locator(".found button", { hasText: "1987" }).click();
+  await see(phone, "Is this it?");
+  await phone.getByRole("button", { name: "Add Untold by Quill" }).waitFor();
+  await phone.getByRole("searchbox").fill("glas orchrd");
+  await phone.getByRole("button", { name: "Find" }).click();
+  await see(phone, "here's the nearest");
+  await phone.getByRole("button", { name: "Add Glass Orchard" }).waitFor();
+  await shot(phone, "phone misspelt search");
   await phone.getByRole("searchbox").fill("cousin's demo");
   await phone.getByRole("button", { name: "Find" }).click();
   await see(phone, "Nothing found");
@@ -301,6 +338,10 @@ try {
   await see(phone, "Song: The Long Way Home");
   await see(phone, "3 of your 4 CDs");
   await shot(phone, "phone song search");
+  await phone.getByRole("searchbox").fill("winter tydes");
+  await see(phone, "here's the nearest");
+  await see(phone, "1 of your 4 CDs");
+  await shot(phone, "phone misspelt library search");
   await phone.getByRole("searchbox").fill("lanterns");
   await see(phone, "Not in your collection");
   await shot(phone, "phone search");
@@ -385,8 +426,7 @@ try {
   // An artist with nothing on the shelf, looked at without being added.
   await tab(phone, "Artists");
   await phone.getByRole("button", { name: "Find a new artist" }).click();
-  await phone.getByPlaceholder("Any artist or band").fill("quill");
-  await phone.getByRole("button", { name: "Find", exact: true }).click();
+  await phone.getByPlaceholder("Any artist or band").pressSequentially("quil", { delay: 40 });
   await phone.locator(".found button", { hasText: "Quill" }).waitFor();
   await shot(phone, "phone find artist");
   await phone.locator(".found button", { hasText: "Quill" }).click();
@@ -486,6 +526,12 @@ try {
   await shot(mac, "mac artists");
   if (![...files.keys()].some((f) => f.startsWith("photos/harbour-"))) throw new Error("The artist's photo wasn't shared");
   if (![...files.keys()].some((f) => f.startsWith("photos/tides-"))) throw new Error("My own photo wasn't shared");
+
+  await tab(mac, "Add");
+  await mac.getByRole("searchbox").pressSequentially("lanturns", { delay: 40 });
+  await mac.locator(".found button", { hasText: "Glass Orchard" }).waitFor();
+  await mac.getByText("Searching…").waitFor({ state: "detached" });
+  await shot(mac, "mac suggestions");
 
   await tab(mac, "Albums");
   await mac.getByRole("button", { name: "Wish list (1)" }).click();

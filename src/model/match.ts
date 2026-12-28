@@ -2,7 +2,7 @@
 import { alike, plain, words } from "./text";
 import type { FoundAlbum } from "./types";
 
-const SMALL_WORDS = new Set(["the", "a", "an", "of", "and", "in", "on", "to", "for", "is", "it", "at", "by", "with", "from"]);
+export const SMALL_WORDS = new Set(["the", "a", "an", "of", "and", "in", "on", "to", "for", "is", "it", "at", "by", "with", "from"]);
 /** Printed on sleeves everywhere, and no help in telling them apart. */
 const SLEEVE_WORDS = new Set(["compact", "disc", "disk", "digital", "audio", "stereo", "records", "cd", "parental", "advisory", "explicit", "content", "edition", "deluxe", "remastered"]);
 

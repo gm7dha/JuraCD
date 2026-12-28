@@ -103,7 +103,7 @@ export function App() {
             {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
             {route.screen === "wishes" && <WishList />}
             {route.screen === "summary" && <SummaryView />}
-            {route.screen === "find" && <FindArtist key={`find/${route.id}`} search={route.id} />}
+            {route.screen === "find" && <FindArtist search={route.id} />}
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
             {route.screen === "new" && <NewView />}

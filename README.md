@@ -5,7 +5,7 @@ Keep track of your music CDs. **Open it at https://gm7dha.github.io/JuraCD/**
 - Photograph a CD's cover (or the barcode on the back) and JuraCD finds the album and a clean cover picture.
 - See everything you own as a wall of covers; search by album, artist, year or your own notes.
 - Each artist's other albums are listed greyed out: tick the ones you have, or put them on your wish list with links to look for them on Amazon UK and eBay.
-- Look up artists you have nothing by yet, too.
+- Look up artists you have nothing by yet, too. Likely names are listed as you type, so a rough spelling will do.
 - A clear warning when you photograph a CD you already have, a summary of your collection, and a CD picked for you to play.
 - When an artist you own a CD by brings out or announces an album, it shows on the New tab.
 - One library on your iPhone and your Mac, kept in a private repository on your own GitHub account.

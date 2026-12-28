@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { longDate, isoDay, yearOf } from "../model/dates";
 import { artistNamed, ownedAlready } from "../model/library";
 import { isSure, type Candidate } from "../model/match";
-import type { Album, FoundAlbum } from "../model/types";
-import { identify, lookUp, preparePhoto, type Photo } from "../services/identify";
+import type { Album, FoundAlbum, FoundArtist } from "../model/types";
+import { albumsBy, identify, lookUp, preparePhoto, type Photo } from "../services/identify";
 import { useSettings } from "../services/settings";
+import { useSuggestions, type Suggesting } from "../services/suggest";
 import { addAlbum, toast, useStore, wish } from "../services/store";
 import { checkArtists } from "../services/updates";
 import { Cover } from "./Cover";
@@ -26,8 +27,12 @@ export function AddView({ search }: { search: string }) {
   const [preview, setPreview] = useState<{ of: Photo; url: string } | null>(null);
   const [waiting, setWaiting] = useState<File[]>([]);
   const [typed, setTyped] = useState(search);
+  /** What was typed when Find was last pressed, or a suggestion taken. */
+  const [looked, setLooked] = useState(search);
   const [byHand, setByHand] = useState(false);
   const [added, setAdded] = useState<FoundAlbum | null>(null);
+  const suggesting = typed !== looked && stage.at !== "busy" && typed.trim().length > 1;
+  const suggestions = useSuggestions(suggesting ? typed : "", { albums: true });
   // Each new photo or search makes answers still on their way out of date.
   const turn = useRef(0);
 
@@ -61,6 +66,7 @@ export function AddView({ search }: { search: string }) {
     const [first, ...rest] = files;
     setWaiting(rest);
     setTyped("");
+    setLooked("");
     setPhoto(null);
     if (!first) return;
     void work(async (mine) => {
@@ -71,16 +77,38 @@ export function AddView({ search }: { search: string }) {
     });
   };
 
-  const find = (text: string, withPhoto: Photo | null) =>
-    work(async (mine) => {
-      if (mine()) setStage({ at: "busy", saying: withPhoto ? "Searching, and comparing covers with your photo…" : "Searching…" });
-      return { at: "choose", candidates: await lookUp(text, withPhoto) };
+  const searching = (withPhoto: Photo | null): Stage => ({ at: "busy", saying: withPhoto ? "Searching, and comparing covers with your photo…" : "Searching…" });
+  const find = (text: string, withPhoto: Photo | null) => {
+    setLooked(text);
+    return work(async (mine) => {
+      if (mine()) setStage(searching(withPhoto));
+      const { candidates, near } = await lookUp(text, withPhoto);
+      return { at: "choose", candidates, note: near ? `Nothing's spelt quite like “${text}”, so here's the nearest.` : undefined };
     });
+  };
+
+  const take = (name: string) => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    setTyped(name);
+    setLooked(name);
+  };
+  const takeAlbum = (album: FoundAlbum) => {
+    take(album.title);
+    void work(async () => ({ at: "choose", candidates: [{ album, text: 1 }] }));
+  };
+  const takeArtist = (artist: FoundArtist) => {
+    take(artist.name);
+    void work(async (mine) => {
+      if (mine()) setStage(searching(photo));
+      return { at: "choose", candidates: await albumsBy(artist, photo) };
+    });
+  };
 
   const reset = () => {
     turn.current++;
     setPhoto(null);
     setTyped("");
+    setLooked("");
     setByHand(false);
     setStage({ at: "start" });
   };
@@ -104,12 +132,14 @@ export function AddView({ search }: { search: string }) {
         e.preventDefault();
         if (!typed.trim()) return;
         (document.activeElement as HTMLElement | null)?.blur();
-        void find(typed.trim(), photo);
+        const text = typed.trim();
+        setTyped(text);
+        void find(text, photo);
       }}
     >
       <label className="search">
         <Icons.Search size={20} />
-        <input type="search" enterKeyHint="search" placeholder="Artist, album or barcode" aria-label="Artist, album or barcode" value={typed} onChange={(e) => setTyped(e.target.value)} />
+        <input type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" placeholder="Artist, album or barcode" aria-label="Artist, album or barcode" value={typed} onChange={(e) => setTyped(e.target.value)} />
       </label>
       <button type="submit" disabled={!typed.trim() || stage.at === "busy"}>
         Find
@@ -117,11 +147,19 @@ export function AddView({ search }: { search: string }) {
     </form>
   );
 
+  const typing = (
+    <>
+      {typeBox}
+      {suggesting && <Suggested {...suggestions} onAlbum={takeAlbum} onArtist={takeArtist} />}
+    </>
+  );
+
   return (
     <div className="add">
       {stage.at === "start" && (
         <>
-          {added && (
+          {/* Out of the way while typing, so the suggestions aren't under the keyboard. */}
+          {added && !suggesting && (
             <div className="added">
               <Cover album={{ ...added, owned: true }} />
               <p>
@@ -132,9 +170,9 @@ export function AddView({ search }: { search: string }) {
               </p>
             </div>
           )}
-          <PhotoButtons onPhotos={takePhotos} again={!!added} />
-          <p className="or">or type it</p>
-          {typeBox}
+          {!suggesting && <PhotoButtons onPhotos={takePhotos} again={!!added} />}
+          {!suggesting && <p className="or">or type it</p>}
+          {typing}
         </>
       )}
 
@@ -151,10 +189,10 @@ export function AddView({ search }: { search: string }) {
       )}
       {stage.at === "choose" && !byHand && (
         <>
-          <Choices key={turn.current} stage={stage} hasPhoto={!!photo} onAdd={add} />
+          {!suggesting && <Choices key={turn.current} stage={stage} hasPhoto={!!photo} onAdd={add} />}
           <div className="not-right">
             <p>{stage.candidates.length ? "Not the right one?" : null} {photo ? "Type the artist's name and JuraCD will compare your photo with all their covers." : "Try different words."}</p>
-            {typeBox}
+            {typing}
             {photo && !googleKey && !claudeKey && (
               <p>
                 JuraCD can only read the words on a cover by itself.{" "}
@@ -173,6 +211,46 @@ export function AddView({ search }: { search: string }) {
       )}
       {stage.at === "choose" && byHand && <ByHand start={typed} onAdd={add} onBack={() => setByHand(false)} />}
     </div>
+  );
+}
+
+/** What's likely meant by what's been typed so far. */
+function Suggested({ artists, albums, busy, failed, onAlbum, onArtist }: Suggesting & { onAlbum: (a: FoundAlbum) => void; onArtist: (a: FoundArtist) => void }) {
+  const lib = useStore((s) => s.lib);
+  return (
+    <>
+      <ul className="found" aria-label="Suggestions">
+        {artists.map((a) => (
+          <li key={a.id}>
+            <button onClick={() => onArtist(a)}>
+              <span>
+                <strong>{a.name}</strong>
+                <span>All their albums</span>
+              </span>
+              <Icons.Next size={20} />
+            </button>
+          </li>
+        ))}
+        {albums.map((a) => (
+          <li key={a.id}>
+            <button onClick={() => onAlbum(a)}>
+              <Cover album={{ ...a, ...lib.albums[a.id], owned: false }} />
+              <span>
+                <strong>{a.title}</strong>
+                <span>{[a.artistName, yearOf(a.date)].filter(Boolean).join(", ")}</span>
+                {ownedAlready(lib, a) && <span className="have">You already have this one</span>}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {busy && (
+        <p className="count find-hint" role="status">
+          Searching…
+        </p>
+      )}
+      {!busy && !artists.length && !albums.length && <p className="count find-hint">{failed ?? "No suggestions. Press Find to search for it just as it's typed."}</p>}
+    </>
   );
 }
 
@@ -211,7 +289,7 @@ function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choo
   return (
     <>
       {note && <p className="note">{note}</p>}
-      <h2>{!candidates.length ? (hasPhoto ? "Couldn't tell which CD this is" : "Nothing found") : sure ? "Is this it?" : "Which one is it?"}</h2>
+      <h2>{!candidates.length ? (hasPhoto ? "Couldn't tell which CD this is" : "Nothing found") : sure || candidates.length === 1 ? "Is this it?" : "Which one is it?"}</h2>
       <ul className="choices">
         {shown.map(({ album }) => (
           <li key={album.id} className={sure ? "sure" : ""}>

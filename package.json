@@ -1,7 +1,7 @@
 {
   "name": "juracd",
   "private": true,
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Keep track of your music CDs: photograph a cover, see what you own and what's missing, and hear about new albums.",
   "license": "MIT",
   "type": "module",

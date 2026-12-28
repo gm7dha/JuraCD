@@ -139,7 +139,18 @@ describe("finding things", () => {
     "From Glasgow market",
     now,
   );
-  const find = (s: string) => Object.values(lib.albums).filter((a) => L.matches(lib, a, s)).map((a) => a.id).sort();
+  const find = (s: string) => Object.values(lib.albums).filter((a) => L.search(lib, [a], s).albums.size).map((a) => a.id).sort();
+  it("finds the nearest when nothing's spelt like that", () => {
+    const all = Object.values(lib.albums);
+    expect(L.search(lib, all, "abbey")).toMatchObject({ near: false });
+    for (const slip of ["abby raod", "beetles", "abbeyroad"]) {
+      const { albums, near } = L.search(lib, all, slip);
+      expect([slip, [...albums.keys()], near]).toEqual([slip, ["abbey"], true]);
+    }
+    expect(L.search(lib, all, "zzzzzz")).toEqual({ albums: new Map(), near: false });
+    expect(L.named("The Beatles", "beetles", false)).toBe(false);
+    expect(L.named("The Beatles", "beetles", true)).toBe(true);
+  });
   it("searches titles, artists, years and notes by the start of words", () => {
     expect(find("oas morn")).toEqual(["morning"]);
     expect(find("whats")).toEqual(["morning"]);

@@ -4,7 +4,7 @@
  */
 import { isRecent, isUpcoming } from "./dates";
 import { findInDetails, tidyDetails } from "./details";
-import { plain, words } from "./text";
+import { nearlyStarts, plain, starts, words, type Fits } from "./text";
 import type { Album, AlbumDetails, Artist, FoundAlbum, Kind, Library } from "./types";
 
 export const emptyLibrary = (): Library => ({ artists: {}, albums: {} });
@@ -365,18 +365,45 @@ export function sortAlbums(lib: Library, albums: Album[], by: SortBy): Album[] {
  * artist, year or own notes, and any that don't are all in one of its songs,
  * people, labels or genres. `why` says which, when that's what did it.
  */
-export function match(lib: Library, album: Album, search: string): { why?: string } | null {
+export function match(lib: Library, album: Album, search: string, fits: Fits = starts): { why?: string } | null {
   const wanted = words(search);
   const own = COPY_NOTES.map((n) => album[n] ?? "").join(" ");
   const have = words(`${album.title} ${lib.artists[album.artist]?.name ?? ""} ${album.date.slice(0, 4)} ${own}`);
-  const left = wanted.filter((w) => !have.some((h) => h.startsWith(w)));
+  const left = wanted.filter((w) => !have.some((h) => fits(h, w)));
   if (!left.length) return {};
   if (!album.details) return null;
   // All the words in one line explains it best: a song called after the band, say.
-  const why = findInDetails(album.details, wanted) ?? findInDetails(album.details, left);
+  const why = findInDetails(album.details, wanted, fits) ?? findInDetails(album.details, left, fits);
   return why ? { why } : null;
 }
-export const matches = (lib: Library, album: Album, search: string): boolean => !!match(lib, album, search);
+
+export interface Found {
+  /** The albums' ids, each with what explains it, if anything. */
+  albums: Map<string, string | undefined>;
+  /** Nothing fits as it's spelt, so these are the nearest. */
+  near: boolean;
+}
+/** The albums that fit what was typed, or failing that, the ones that would but for a slip or two in the spelling. */
+export function search(lib: Library, albums: Album[], typed: string): Found {
+  const all = (fits: Fits) => new Map(albums.flatMap((a) => {
+    const m = match(lib, a, typed, fits);
+    return m ? [[a.id, m.why] as const] : [];
+  }));
+  const exact = all(starts);
+  if (exact.size || !words(typed).length) return { albums: exact, near: false };
+  const nearest = all(nearlyStarts);
+  // "cold play" has the right letters with a space in the way.
+  if (!nearest.size) for (const a of albums) if (sameLetters(a.title, typed) || sameLetters(lib.artists[a.artist]?.name ?? "", typed)) nearest.set(a.id, undefined);
+  return { albums: nearest, near: nearest.size > 0 };
+}
+
+const sameLetters = (name: string, typed: string) => {
+  const run = words(typed).join("");
+  return run.length > 3 && nearlyStarts(words(name).join(""), run);
+};
+/** Whether a name has the words typed, or (`near`) something like them. */
+export const named = (name: string, typed: string, near: boolean): boolean =>
+  words(typed).every((w) => words(name).some((h) => (near ? nearlyStarts : starts)(h, w))) || (near && sameLetters(name, typed));
 
 export interface ArtistRow {
   artist: Artist;
