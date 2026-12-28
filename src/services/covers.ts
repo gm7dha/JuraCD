@@ -54,11 +54,19 @@ export function artistPicture(a: Artist, album?: Album): Source | null {
 const ASK_AGAIN = 14 * 86_400_000;
 
 /** What to show for each cover asked for so far: a picture's address, or "" when there's none. */
-export const useCovers = create<{ urls: Record<string, string> }>(() => ({ urls: {} }));
+export const useCovers = create<{
+  urls: Record<string, string>;
+  /** The ones known to have no picture, rather than one that couldn't be reached. */
+  none: Record<string, boolean>;
+}>(() => ({ urls: {}, none: {} }));
 
-const show = (key: string, url: string) => {
+const setNone = (key: string, none: boolean) => {
+  if (!!useCovers.getState().none[key] !== none) useCovers.setState((s) => ({ none: { ...s.none, [key]: none } }));
+};
+const show = (key: string, url: string, none = false) => {
   const old = useCovers.getState().urls[key];
   useCovers.setState((s) => ({ urls: { ...s.urls, [key]: url } }));
+  setNone(key, none);
   if (old?.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 5000);
 };
 
@@ -125,7 +133,7 @@ async function load({ key, own, find }: Source, size: Size) {
     show(key, asUrl(saved));
     if (saved.size === 500 || size === 250) return;
   } else if (!find || (saved?.missingAt && Date.now() - saved.missingAt < ASK_AGAIN)) {
-    show(key, "");
+    show(key, "", true);
     return;
   }
   enqueue(async () => {
@@ -137,7 +145,7 @@ async function load({ key, own, find }: Source, size: Size) {
       await dbPut("covers", key, rec);
     } else if (got === "none") {
       if (!saved?.bytes) {
-        show(key, "");
+        show(key, "", true);
         await dbPut("covers", key, { type: "", missingAt: Date.now() } satisfies Saved);
       }
     } else {
@@ -168,6 +176,16 @@ export async function readPicture(a: Pick<Album, "id" | "photo" | "cover">): Pro
       }
     }, true),
   );
+}
+
+/** Find out which of these have no cover (`none`), without showing the ones that do. */
+export async function checkCovers(albums: Album[]): Promise<void> {
+  for (const a of albums) {
+    const { key, own } = albumPicture(a);
+    // A photo of their own that isn't here yet is on its way from another device.
+    if (own || asked.has(key)) continue;
+    if (!(await dbGet<Saved>("covers", key).catch(() => undefined))?.bytes) wantCover(a);
+  }
 }
 
 /** Look for an album's usual cover again, even if there wasn't one before. */

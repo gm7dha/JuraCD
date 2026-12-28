@@ -1,5 +1,10 @@
 # Changes
 
+## 0.12.0
+
+- Tidy up, on the Summary page: a list of the CDs with no cover, price or condition. Press "Fill them in" and they come up one
+  after another, with Skip for any you're not sure of. One with no cover can have a photo of your own or another edition's.
+
 ## 0.11.1
 
 - The Wish list button no longer has a number in brackets. The count is still shown on the wish list itself.

@@ -934,6 +934,13 @@ nav {
   margin: 0;
   overflow-wrap: anywhere;
 }
+.ask .sheet-close + .find-cover,
+.ask .choose {
+  margin: 16px 0 0;
+}
+.ask .sheet-close ~ form .copy {
+  margin-top: 14px;
+}
 .ask .row button {
   flex: 1;
 }
@@ -1072,6 +1079,19 @@ nav {
 .count-row button {
   flex: none;
   padding: 8px 14px;
+}
+.hero .count-row {
+  margin: 0;
+}
+.tidy .news-open {
+  flex-wrap: nowrap;
+}
+.tidy .news-open > span {
+  flex: 1;
+}
+.tidy .news-open svg {
+  flex: none;
+  color: var(--ink-3);
 }
 .listen {
   margin: 4px 0 8px;

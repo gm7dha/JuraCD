@@ -28,6 +28,11 @@ Barcodes join a list kept in this device's storage and are looked up one at a ti
 A single match goes on the shelf without asking about it; several, none, or a lost connection stay on the list to sort out.
 With no camera allowed, photos of the barcodes do the same.
 
+## Tidying up (`model/tidy.ts`, `app/TidyView.tsx`)
+
+Lists the CDs with no cover, price or condition. Anything written as the price counts, so "gift" does. Whether there's a cover is
+known only on each device: `useCovers.none` has the pictures the archive said it doesn't have, not ones that couldn't be reached.
+
 ## One library on several devices (`services/sync.ts`, `services/github.ts`)
 
 Each device keeps the whole library in its own database, so it works offline. When a key is set, `library.json` in the
