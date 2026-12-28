@@ -58,7 +58,7 @@ function catalogue(url) {
   const q = url.searchParams.get("query") ?? "";
   const quoted = [...new Set([...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]))];
   // Who's on each album, who made it, and its songs.
-  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", date: "1995", asin: url.searchParams.get("release-group") === "wordless" ? "B000UNTOLD" : null, media: [{ format: "CD" }], "cover-art-archive": { front: true } }, { id: "japan", country: "JP", media: [{ format: "CD" }], "cover-art-archive": { front: true } }] };
+  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", date: "1995", media: [{ format: "CD" }], "cover-art-archive": { front: true } }, { id: "japan", country: "JP", media: [{ format: "CD" }], "cover-art-archive": { front: true } }] };
   if (path.startsWith("release/")) return edition(all.find((a) => path === `release/cd-${a.id}`));
   if (path.startsWith("artist/")) return { id: path.split("/")[1], name: ARTISTS[path.split("/")[1]], relations: path === "artist/lanterns" ? BAND : [] };
   if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ id: `cd-${a.id}`, "artist-credit": credit(a.artist), "release-group": group(a) })) };
@@ -405,17 +405,15 @@ try {
   await see(phone, "2 on your wish list");
   await shot(phone, "phone artists with none");
 
-  // The wish list, and its Amazon links: a listing when the catalogue knows it, else a search.
+  // The wish list, and its searches of the shops.
   await tab(phone, "Albums");
   await phone.getByRole("button", { name: "Wish list (2)" }).click();
-  const amazon = async (title) => new URL(await phone.getByRole("link", { name: `${title} on Amazon`, exact: true }).getAttribute("href"));
-  await phone.locator('a[href*="/dp/B000UNTOLD"]').waitFor();
-  await phone.getByRole("button", { name: "Used, very good" }).click();
-  if ((await amazon("Untold")).pathname !== "/gp/offer-listing/B000UNTOLD") throw new Error("Expected the used copies");
-  if ((await amazon("Untold Stories")).searchParams.get("k") !== "Quill Untold Stories") throw new Error("Expected a search");
+  const search = async (shop) => new URL(await phone.getByRole("link", { name: `Look for Untold Stories on ${shop}`, exact: true }).getAttribute("href"));
+  if ((await search("Amazon")).searchParams.get("k") !== "Quill Untold Stories CD") throw new Error("Expected an Amazon search");
+  if ((await search("eBay")).searchParams.get("_nkw") !== "Quill Untold Stories CD") throw new Error("Expected an eBay search");
   await shot(phone, "phone wish list");
   await phone.getByRole("button", { name: "Untold Stories Quill" }).click();
-  await phone.getByRole("dialog").getByRole("link", { name: "Search Amazon UK" }).waitFor();
+  await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
   await shot(phone, "phone wished album");
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
@@ -450,6 +448,18 @@ try {
     await phone.getByRole("button", { name: "Back" }).click();
     await phone.getByRole("heading", { name: "Settings" }).waitFor();
   }
+  // The surprise: About JuraCD, pressed five times in the same place.
+  const row = await phone.getByRole("button", { name: "About JuraCD" }).boundingBox();
+  for (let i = 0; i < 5; i++) {
+    await phone.touchscreen.tap(row.x + row.width / 2, row.y + row.height / 2);
+    await phone.waitForTimeout(150);
+  }
+  await phone.locator(".easter-egg img").evaluate((img) => img.decode());
+  await phone.waitForTimeout(800);
+  await shot(phone, "phone surprise");
+  await phone.locator(".easter-egg").click();
+  await phone.locator(".easter-egg").waitFor({ state: "detached" });
+  await phone.getByRole("button", { name: "Back" }).click();
   await phone.getByRole("button", { name: "Your devices" }).click();
   await phone.getByLabel("GitHub key").fill("wrong");
   await phone.getByRole("button", { name: "Connect" }).click();

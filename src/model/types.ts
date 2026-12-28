@@ -22,8 +22,6 @@ export interface AlbumDetails {
   labels: string[];
   /** The label's own number for it, printed on the spine. */
   number?: string;
-  /** Amazon's number for the CD, when the catalogue has one that's sold in Britain. */
-  asin?: string;
   genres: string[];
   members: Person[];
   guests: Person[];

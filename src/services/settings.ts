@@ -1,7 +1,6 @@
 /** Choices kept on this device only. */
 import { create } from "zustand";
 
-import type { Buying } from "../model/amazon";
 import { ALBUM_SORTS, ARTIST_SORTS, type ArtistSort, type SortBy } from "../model/library";
 
 export type Layout = "grid" | "list";
@@ -34,8 +33,6 @@ interface Settings {
   artistSort: ArtistSort;
   layout: Layout;
   artistLayout: Layout;
-  /** Which copies Amazon links look for. */
-  buying: Buying;
   hideInstallHint: boolean;
 }
 
@@ -48,7 +45,6 @@ export const useSettings = create<Settings>(() => ({
   artistSort: one(read("artistSort"), ARTIST_SORTS, "name"),
   layout: one(read("layout"), LAYOUTS, "grid"),
   artistLayout: one(read("artistLayout"), LAYOUTS, "grid"),
-  buying: one(read("buying"), ["new", "used"] as const, "new"),
   hideInstallHint: read("hideInstallHint") === "1",
 }));
 
@@ -73,7 +69,7 @@ export function setClaudeKey(key: string | null): void {
   useSettings.setState({ claudeKey: key });
 }
 /** Change how albums or artists are shown, or which copies are looked for. */
-export function setShown(choice: Partial<Pick<Settings, "sort" | "artistSort" | "layout" | "artistLayout" | "buying">>): void {
+export function setShown(choice: Partial<Pick<Settings, "sort" | "artistSort" | "layout" | "artistLayout">>): void {
   for (const [key, value] of Object.entries(choice)) write(key, value);
   useSettings.setState(choice);
 }

@@ -39,8 +39,7 @@ on the day it's out.
 An artist found with Find an artist is kept apart from the library (`peek` in `services/store.ts`, never saved or shared)
 until one of their albums is ticked or wished for; then they come in with all their albums (`adoptArtist`).
 
-Amazon links (`model/amazon.ts`) are only addresses. MusicBrainz has Amazon's number for some editions; with one sold in Britain the
-link goes to that listing, or its used copies in very good condition, else to a search. Prices can't be shown: Amazon
+The shop links (`model/shops.ts`) are plain searches of Amazon UK and eBay UK for the artist, the album and CD. Prices can't be shown: Amazon
 gives them only to affiliates with ten sales in the last 30 days, and other services charge.
 
 ## Who's on a CD (`services/details.ts`, `model/details.ts`)

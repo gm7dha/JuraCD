@@ -950,24 +950,15 @@ nav {
   flex: none;
   padding: 8px 14px;
 }
-.buying {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--ink-2);
-}
 .news .button,
-.amazon .button {
+.shops .button {
   text-decoration: none;
 }
-.amazon {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
+.shops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 8px 0 16px;
-}
-.amazon .count {
-  margin: 0;
 }
 .picked {
   margin: 4px 40px 12px;
@@ -1103,6 +1094,42 @@ nav {
 
 /* ------------------------------------------------------------------ settings and messages */
 
+/* Quick taps on About JuraCD count as taps, without zooming or selecting the words. */
+.about {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.easter-egg {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.easter-egg img {
+  width: min(380px, 86vw);
+  max-height: 75vh;
+  padding: 10px;
+  border-radius: 14px;
+  background: var(--panel);
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .easter-egg {
+    animation: egg-in 0.35s ease-out;
+  }
+}
+@keyframes egg-in {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
 .settings-list {
   max-width: 620px;
   margin: 4px 0 0;

@@ -7,12 +7,12 @@ import { editionCover, refetchCover } from "../services/covers";
 import { editionsWithCovers } from "../services/musicbrainz";
 import { albumIn, artistIn, change, tick, usePhoto, useStore, wish } from "../services/store";
 import { AlbumDetails } from "./AlbumDetails";
-import { AmazonBox } from "./Amazon";
 import { ChoosePicture } from "./ChoosePicture";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { pickAnother, usePick } from "./pick";
 import { go } from "./route";
+import { ShopLinks } from "./ShopLinks";
 
 const CONDITIONS = ["Like new", "Very good", "Good", "Fair", "Poor"];
 
@@ -99,7 +99,11 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
             <span>On my wish list</span>
           </label>
         )}
-        {album.wanted && <AmazonBox album={album} />}
+        {album.wanted && (
+          <p className="shops">
+            <span>Look for it on</span> <ShopLinks album={album} />
+          </p>
+        )}
         <AlbumDetails album={album}>
           {(album.owned || COPY_NOTES.some((n) => notes[n])) && (
             <div className="copy">

@@ -27,7 +27,6 @@ export interface Release {
   id: string;
   date?: string;
   country?: string | null;
-  asin?: string | null;
   media?: { format?: string | null; tracks?: { title: string; length?: number | null; recording?: { relations?: Relation[] } }[] }[];
   "label-info"?: { "catalog-number"?: string | null; label?: { name: string } | null }[];
   relations?: Relation[];
@@ -163,7 +162,6 @@ export function tidyDetails(v: unknown): AlbumDetails {
   return {
     labels: texts(d.labels),
     ...(typeof d.number === "string" ? { number: d.number } : {}),
-    ...(typeof d.asin === "string" ? { asin: d.asin } : {}),
     genres: texts(d.genres),
     members: named(d.members),
     guests: named(d.guests),
