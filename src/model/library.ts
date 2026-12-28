@@ -91,6 +91,13 @@ export type CopyNote = (typeof COPY_NOTES)[number];
 export const setNote = (lib: Library, id: string, which: CopyNote, text: string, now: number): Library =>
   editAlbum(lib, id, now, { [which]: text.trim() || undefined });
 
+/** Everywhere CDs have been bought, the most used first. */
+export function placesBought(lib: Library): string[] {
+  const times = new Map<string, number>();
+  for (const { owned, bought } of Object.values(lib.albums)) if (owned && bought) times.set(bought, (times.get(bought) ?? 0) + 1);
+  return [...times].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([place]) => place);
+}
+
 /** Keep what the catalogue said about an album (nothing, if it had nothing), and which edition was asked about. */
 export function setDetails(lib: Library, id: string, details: AlbumDetails | undefined, release: string | undefined, now: number): Library {
   const a = lib.albums[id];

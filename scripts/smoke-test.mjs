@@ -247,6 +247,11 @@ async function tab(page, name) {
   await page.locator('nav [aria-current="page"]', { hasText: name }).waitFor();
 }
 const pick = (page, label, picture) => page.locator("label", { hasText: label }).locator("input").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: picture });
+/** What's asked when a CD goes on the shelf: skipped, unless a step is about it. */
+async function skip(page) {
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.locator(".ask").waitFor({ state: "detached" });
+}
 const see = (page, text) => page.getByText(text).first().waitFor();
 
 try {
@@ -266,6 +271,9 @@ try {
   await see(phone, "Is this it?");
   await shot(phone, "phone photo recognised");
   await phone.getByRole("button", { name: "Add Midnight Railway" }).click();
+  await see(phone, "Added to your library");
+  await shot(phone, "phone asked about a CD");
+  await skip(phone);
   await see(phone, "is in your library");
 
   // The artist's other albums are listed, greyed out, and can be ticked.
@@ -275,12 +283,20 @@ try {
   if ((await phone.locator(".tile.missing").count()) !== 2) throw new Error("Expected two greyed-out studio albums");
   await shot(phone, "phone artist");
   await phone.getByRole("checkbox", { name: "I have Slow Morning" }).click();
+  await skip(phone);
   if ((await phone.locator(".tile.missing").count()) !== 1) throw new Error("Ticking didn't take");
 
   // The barcode on the back.
   await tab(phone, "Add");
   await pick(phone, "Photograph a", barcodePhoto);
   await phone.getByRole("button", { name: "Add Winter Tides" }).click();
+  await phone.getByLabel("Where I bought it").fill("Glasgow market");
+  await phone.getByLabel("Price").fill("3");
+  await phone.locator(".money.pounds").waitFor();
+  await phone.getByLabel("Condition").selectOption("Very good");
+  await shot(phone, "phone told about a CD");
+  await phone.getByRole("button", { name: "Save", exact: true }).click();
+  await phone.locator(".ask").waitFor({ state: "detached" });
   await see(phone, "is in your library");
 
   // Typing, and adding by hand something the catalogue hasn't got.
@@ -315,6 +331,7 @@ try {
   await phone.getByLabel("Artist").fill("My Cousin's Band");
   await phone.getByLabel("Year").fill("2011");
   await phone.getByRole("button", { name: "Add", exact: true }).last().click();
+  await skip(phone);
   await see(phone, "is in your library");
 
   // An album's own page: notes and my own photo.
@@ -322,10 +339,10 @@ try {
   await see(phone, "4 CDs");
   await shot(phone, "phone library");
   await phone.getByRole("button", { name: "Winter Tides by" }).click();
-  await phone.getByLabel("Where I bought it").fill("Glasgow market");
-  await phone.getByLabel("Price").fill("3");
-  await phone.locator(".money.pounds").waitFor();
-  await phone.getByLabel("Condition").selectOption("Very good");
+  for (const [label, wanted] of [["Where I bought it", "Glasgow market"], ["Price", "3"], ["Condition", "Very good"]]) {
+    const got = await phone.getByLabel(label).inputValue();
+    if (got !== wanted) throw new Error(`${label} should be ${wanted}, not ${got}`);
+  }
   await phone.getByLabel("Notes").fill("Signed copy");
   await see(phone, "Pru Dawson");
   await phone.getByRole("button", { name: "Change cover" }).click();
@@ -635,6 +652,9 @@ try {
   await mac.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await mac.getByRole("button", { name: "All", exact: true }).click();
   await mac.getByRole("checkbox", { name: "I have Live in Leeds" }).click();
+  await shot(mac, "mac asked about a CD");
+  await mac.keyboard.press("Escape");
+  await mac.locator(".ask").waitFor({ state: "detached" });
   await mac.waitForTimeout(4500);
   await phone.getByRole("button", { name: "Your devices" }).click();
   await phone.getByRole("button", { name: "Sync now" }).click();
@@ -661,6 +681,19 @@ try {
   await tab(phone, "Artists");
   await phone.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await shot(phone, "phone dark artist");
+  // Ticked on its own page: asked on top, and the page has the answers afterwards.
+  await phone.getByRole("button", { name: "All", exact: true }).click();
+  await phone.getByRole("button", { name: "Glass Orchard by" }).click();
+  await phone.getByRole("checkbox", { name: "I have this CD" }).click();
+  await phone.locator(".ask").getByLabel("Price").fill("4.50");
+  await shot(phone, "phone dark asked about a CD");
+  await phone.getByRole("button", { name: "Save", exact: true }).click();
+  await phone.locator(".ask").waitFor({ state: "detached" });
+  if ((await phone.getByLabel("Price").inputValue()) !== "4.50") throw new Error("The price didn't reach the CD's page");
+  await phone.getByRole("checkbox", { name: "I have this CD" }).click();
+  if (await phone.locator(".ask").count()) throw new Error("Asked about a CD being unticked");
+  await phone.goBack();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
   await tab(phone, "Albums");
   await phone.getByRole("button", { name: "Summary" }).click();
   await see(phone, "Decades");

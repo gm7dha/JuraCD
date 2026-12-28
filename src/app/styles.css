@@ -840,6 +840,36 @@ nav {
 .copy .wide {
   grid-column: 1 / -1;
 }
+/* Near the top on a phone, so the keyboard doesn't cover the buttons. */
+.ask-back {
+  place-items: start center;
+  padding: calc(env(safe-area-inset-top) + 9vh) 16px 16px;
+}
+.sheet.ask {
+  max-height: 100%;
+  padding: 20px;
+  border-radius: 18px;
+}
+.ask-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.ask-top .cover {
+  width: 76px;
+  flex: none;
+}
+.ask-top div:last-child {
+  min-width: 0;
+}
+.ask-top h2,
+.ask-top p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ask .row button {
+  flex: 1;
+}
 .money {
   position: relative;
 }
