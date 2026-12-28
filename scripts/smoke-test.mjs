@@ -756,6 +756,41 @@ try {
   await tab(phone, "Albums");
   await phone.getByRole("button", { name: /^Untold Stories/ }).first().waitFor();
 
+  // Tidying up: one with nothing filled in, not even a cover, and then the rest.
+  await tab(phone, "Albums");
+  await phone.getByRole("button", { name: "Summary" }).click();
+  await phone.getByRole("button", { name: "Tidy up" }).click();
+  await see(phone, "No cover, price or condition");
+  await shot(phone, "phone tidy up");
+  const untidy = await phone.locator(".tidy li").count();
+  await phone.getByRole("button", { name: "Cover", exact: true }).click();
+  await see(phone, "2 CDs with no cover");
+  await phone.locator(".tidy .news-open", { hasText: "Live in Leeds" }).click();
+  await phone.locator(".ask").getByRole("button", { name: "Find a cover" }).click();
+  await phone.locator(".ask").getByRole("button", { name: "Cover from JP" }).waitFor();
+  await shot(phone, "phone tidy up covers");
+  await phone.locator(".ask").getByRole("button", { name: "Cover from JP" }).click();
+  await phone.locator(".ask .cover img").waitFor();
+  await phone.getByRole("button", { name: "Save", exact: true }).click();
+  await see(phone, "1 CD with no cover");
+  await phone.getByRole("button", { name: "All", exact: true }).click();
+  await phone.getByRole("button", { name: "Fill them in" }).click();
+  await see(phone, `1 of ${untidy}`);
+  await phone.locator(".ask").getByLabel("Price").fill("3");
+  await phone.locator(".ask").getByLabel("Condition").selectOption("Good");
+  await shot(phone, "phone tidy up one");
+  await phone.getByRole("button", { name: "Save and next" }).click();
+  await see(phone, `2 of ${untidy}`);
+  if (await phone.locator(".ask").getByLabel("Condition").inputValue()) throw new Error("The next CD has the last one's condition");
+  for (let i = 2; i <= untidy; i++) await phone.getByRole("button", { name: "Skip", exact: true }).click();
+  await phone.locator(".ask").waitFor({ state: "detached" });
+  // It still has no cover, and nothing else.
+  await phone.getByText("No cover", { exact: true }).waitFor();
+  await phone.getByRole("button", { name: "Price", exact: true }).click();
+  await see(phone, `${untidy - 2} CDs with no price`);
+  await phone.getByRole("button", { name: "Back" }).click();
+  await see(phone, "Did you know?");
+
   // Dark colours.
   await tab(phone, "Settings");
   await phone.getByRole("button", { name: "Appearance" }).click();

@@ -18,12 +18,13 @@ import { back, go, useRoute, type Screen } from "./route";
 import { SettingsView, settingsTitle } from "./SettingsView";
 import { StackView } from "./StackView";
 import { SummaryView } from "./SummaryView";
+import { TidyView } from "./TidyView";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Albums", summary: "Albums", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Albums", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
-const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wishes: "albums", summary: "albums", stack: "add" };
+const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wishes: "albums", summary: "albums", tidy: "albums", stack: "add" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -92,8 +93,8 @@ export function App() {
       </nav>
       <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
         <header>
-          {(route.screen === "artist" || route.screen === "find" || route.screen === "stack" || (route.screen === "settings" && route.id)) && (
-            <button className="icon-button" aria-label="Back" onClick={() => back(UNDER[route.screen] ?? route.screen)}>
+          {(route.screen === "artist" || route.screen === "find" || route.screen === "stack" || route.screen === "tidy" || (route.screen === "settings" && route.id)) && (
+            <button className="icon-button" aria-label="Back" onClick={() => back(route.screen === "tidy" ? "summary" : (UNDER[route.screen] ?? route.screen))}>
               <Icons.Back />
             </button>
           )}
@@ -112,6 +113,7 @@ export function App() {
             {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
             {route.screen === "wishes" && <WishList />}
             {route.screen === "summary" && <SummaryView />}
+            {route.screen === "tidy" && <TidyView />}
             {route.screen === "find" && <FindArtist search={route.id} />}
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
