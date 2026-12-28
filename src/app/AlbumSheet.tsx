@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { isUpcoming, longDate } from "../model/dates";
 import { COPY_NOTES, setNote, setPhoto, type CopyNote } from "../model/library";
+import { amountOf, inPounds, priceFrom } from "../model/price";
 import { refetchCover } from "../services/covers";
 import { openPicture, shrink } from "../services/pictures";
 import { change, tick, toast, usePhoto, useStore } from "../services/store";
@@ -76,7 +77,9 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
               </label>
               <label>
                 Price
-                <input type="text" placeholder="£" value={notes.price} onChange={(e) => write("price", e.target.value)} onBlur={saveNotes} />
+                <span className={inPounds(notes.price) ? "money pounds" : "money"}>
+                  <input type="text" value={amountOf(notes.price)} onChange={(e) => write("price", priceFrom(e.target.value))} onBlur={saveNotes} />
+                </span>
               </label>
               <label>
                 Condition

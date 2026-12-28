@@ -717,6 +717,21 @@ nav {
 .copy .wide {
   grid-column: 1 / -1;
 }
+.money {
+  position: relative;
+}
+.money.pounds::before {
+  content: "£";
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  pointer-events: none;
+}
+.money.pounds input:not([type="checkbox"]) {
+  padding-left: 27px;
+}
 .details {
   margin-bottom: 20px;
 }
@@ -728,7 +743,7 @@ nav {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 10px 14px;
-  margin: 0;
+  margin: 20px 0 0;
 }
 .details .pair {
   display: contents;

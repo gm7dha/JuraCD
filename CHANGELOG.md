@@ -1,5 +1,10 @@
 # Changes
 
+## 0.2.1
+
+- A CD's page now lists its songs first, with the band, producer and other details below.
+- The £ stays in the price box when you type a number.
+
 ## 0.2.0
 
 - Each CD now shows its band members, guest musicians, producer, mixer, songwriters, engineers, label, genre and songs.
