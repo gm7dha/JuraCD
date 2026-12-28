@@ -13,7 +13,7 @@ import { NewView } from "./NewView";
 import { back, go, useRoute, type Screen } from "./route";
 import { SettingsView } from "./SettingsView";
 
-const TITLES: Record<Screen, string> = { library: "Library", artist: "", add: "Add a CD", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", artists: "Artists", artist: "", add: "Add a CD", new: "New albums", settings: "Settings" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -38,7 +38,7 @@ export function App() {
 
   const title = route.screen === "artist" ? (lib.artists[route.id]?.name ?? "Artist") : TITLES[route.screen];
   const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (
-    <button className={`tab ${screen}`} aria-current={route.screen === screen || (screen === "library" && route.screen === "artist") ? "page" : undefined} onClick={() => go(screen)}>
+    <button className={`tab ${screen}`} aria-current={route.screen === screen || (screen === "artists" && route.screen === "artist") ? "page" : undefined} onClick={() => go(screen)}>
       {icon}
       <span>{name}</span>
       {badge > 0 && <em aria-label={`${badge} new`}>{badge}</em>}
@@ -51,7 +51,8 @@ export function App() {
         <span className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /> JuraCD
         </span>
-        {tab("library", "Library", <Icons.Library />)}
+        {tab("artists", "Artists", <Icons.Artists />)}
+        {tab("albums", "Albums", <Icons.Disc />)}
         {tab("add", "Add", <Icons.Camera />)}
         {tab("new", "New", <Icons.Bell />, count)}
         {tab("settings", "Settings", <Icons.Settings />)}
@@ -59,7 +60,7 @@ export function App() {
       <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
         <header>
           {route.screen === "artist" && (
-            <button className="icon-button" aria-label="Back" onClick={() => back("library")}>
+            <button className="icon-button" aria-label="Back" onClick={() => back("artists")}>
               <Icons.Back />
             </button>
           )}
@@ -74,7 +75,8 @@ export function App() {
         <InstallHint />
         {ready && (
           <>
-            {route.screen === "library" && <LibraryView key={route.id} search={route.id} />}
+            {route.screen === "albums" && <LibraryView key={`albums/${route.id}`} show="albums" search={route.id} />}
+            {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
             {route.screen === "new" && <NewView />}

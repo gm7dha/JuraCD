@@ -123,7 +123,7 @@ export function ArtistPage({ id }: { id: string }) {
             onClick={() => {
               change((l) => removeArtist(l, id, Date.now()));
               toast(`${artist.name} has been taken out.`);
-              back("library");
+              back("artists");
             }}
           >
             Remove {artist.name}

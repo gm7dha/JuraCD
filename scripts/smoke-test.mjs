@@ -269,7 +269,7 @@ try {
   await see(phone, "is in your library");
 
   // An album's own page: notes and my own photo.
-  await tab(phone, "Library");
+  await tab(phone, "Albums");
   await see(phone, "4 CDs");
   await shot(phone, "phone library");
   await phone.getByRole("button", { name: "Winter Tides by" }).click();
@@ -318,7 +318,7 @@ try {
   await phone.getByRole("button", { name: "List" }).click();
   await phone.locator(".list .tile").first().waitFor();
   await shot(phone, "phone album list");
-  await phone.getByRole("button", { name: "Artists", exact: true }).click();
+  await tab(phone, "Artists");
   await see(phone, "3 artists");
   await phone.locator(".face img").waitFor();
   await phone.getByLabel("Sort by").selectOption({ label: "Name Z–A" });
@@ -336,16 +336,18 @@ try {
   await phone.getByRole("link", { name: "Photo credit" }).waitFor();
   if (!(await phone.getByRole("link", { name: "Photo credit" }).getAttribute("href")).endsWith("Lanterns_1994.jpg")) throw new Error("The chosen photo wasn't used");
   await phone.locator(".artist-top .face img").waitFor();
-  await tab(phone, "Library");
+  await tab(phone, "Artists");
   await phone.locator(".tile", { hasText: "Harbour Street" }).getByRole("button").click();
   await phone.getByRole("button", { name: "Change photo" }).click();
   await pick(phone, "Use my own photo", lampsPhoto);
   await phone.locator(".artist-top .face img").waitFor();
-  await tab(phone, "Library");
-  // The choice of view is remembered.
+  await tab(phone, "Artists");
+  // The layout and order are remembered.
   await phone.reload();
   await see(phone, "3 artists");
-  await phone.getByRole("button", { name: "Albums", exact: true }).click();
+  await phone.locator(".list .tile").first().waitFor();
+  await expectNames("The Paper Lanterns", "My Cousin's Band", "Harbour Street");
+  await tab(phone, "Albums");
 
   // Everything's still there after closing the app.
   await phone.reload();
@@ -390,18 +392,18 @@ try {
   await mac.getByLabel("GitHub key").fill("test-key");
   await mac.getByRole("button", { name: "Connect" }).click();
   await see(mac, "In step as of");
-  await tab(mac, "Library");
+  await tab(mac, "Albums");
   await see(mac, "4 CDs");
   await mac.locator(".cover img").nth(3).waitFor({ timeout: 5000 }).catch(() => undefined);
   await shot(mac, "mac library");
-  await mac.getByRole("button", { name: "Artists", exact: true }).click();
+  await tab(mac, "Artists");
   await mac.locator(".face img").nth(1).waitFor();
   await shot(mac, "mac artists");
   if (![...files.keys()].some((f) => f.startsWith("photos/harbour-"))) throw new Error("The artist's photo wasn't shared");
   if (![...files.keys()].some((f) => f.startsWith("photos/tides-"))) throw new Error("My own photo wasn't shared");
 
   // Everything about a CD, and what else its producer made.
-  await mac.getByRole("button", { name: "Albums", exact: true }).click();
+  await tab(mac, "Albums");
   await mac.getByRole("button", { name: "Midnight Railway by" }).click();
   for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
   const page = await mac.getByRole("dialog").innerText();
@@ -412,8 +414,7 @@ try {
   await see(mac, "Producer: Pru Dawson");
   await see(mac, "3 of your 4 CDs");
   await shot(mac, "mac producer search");
-  await tab(mac, "Library");
-  await mac.getByRole("button", { name: "Artists", exact: true }).click();
+  await tab(mac, "Artists");
 
   // A tick on the Mac reaches the phone.
   await mac.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
@@ -421,7 +422,7 @@ try {
   await mac.getByRole("checkbox", { name: "I have Live in Leeds" }).click();
   await mac.waitForTimeout(4500);
   await phone.getByRole("button", { name: "Sync now" }).click();
-  await tab(phone, "Library");
+  await tab(phone, "Albums");
   await see(phone, "5 CDs");
 
   // A new album comes out.
@@ -437,8 +438,7 @@ try {
   // Dark colours.
   await tab(phone, "Settings");
   await phone.getByLabel("Colours").selectOption("dark");
-  await tab(phone, "Library");
-  await phone.getByRole("button", { name: "Artists", exact: true }).click();
+  await tab(phone, "Artists");
   await phone.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await shot(phone, "phone dark artist");
 

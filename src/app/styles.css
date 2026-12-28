@@ -481,9 +481,6 @@ nav {
   color: var(--accent-dark);
   box-shadow: 0 1px 3px rgba(20, 32, 50, 0.2);
 }
-.views {
-  width: 100%;
-}
 .arrange {
   display: flex;
   flex: 1 0 auto;
@@ -995,9 +992,6 @@ nav {
   }
   .search {
     max-width: 420px;
-  }
-  .views {
-    width: auto;
   }
   .arrange {
     flex: none;

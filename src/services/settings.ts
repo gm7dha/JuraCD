@@ -3,7 +3,6 @@ import { create } from "zustand";
 
 import { ALBUM_SORTS, ARTIST_SORTS, type ArtistSort, type SortBy } from "../model/library";
 
-export type View = "albums" | "artists";
 export type Layout = "grid" | "list";
 export type Theme = "system" | "light" | "dark";
 
@@ -29,8 +28,7 @@ interface Settings {
   theme: Theme;
   googleKey: string | null;
   claudeKey: string | null;
-  /** How the library is shown: each view keeps its own order and layout. */
-  view: View;
+  /** How albums are shown, and artists. */
   sort: SortBy;
   artistSort: ArtistSort;
   layout: Layout;
@@ -43,7 +41,6 @@ export const useSettings = create<Settings>(() => ({
   theme: one(read("theme"), ["system", "light", "dark"] as const, "system"),
   googleKey: read("googleKey"),
   claudeKey: read("claudeKey"),
-  view: one(read("view"), ["albums", "artists"] as const, "albums"),
   sort: one(read("sort"), ALBUM_SORTS, "artist"),
   artistSort: one(read("artistSort"), ARTIST_SORTS, "name"),
   layout: one(read("layout"), LAYOUTS, "grid"),
@@ -71,8 +68,8 @@ export function setClaudeKey(key: string | null): void {
   write("claudeKey", key);
   useSettings.setState({ claudeKey: key });
 }
-/** Change how the library is shown. */
-export function setShown(choice: Partial<Pick<Settings, "view" | "sort" | "artistSort" | "layout" | "artistLayout">>): void {
+/** Change how albums or artists are shown. */
+export function setShown(choice: Partial<Pick<Settings, "sort" | "artistSort" | "layout" | "artistLayout">>): void {
   for (const [key, value] of Object.entries(choice)) write(key, value);
   useSettings.setState(choice);
 }

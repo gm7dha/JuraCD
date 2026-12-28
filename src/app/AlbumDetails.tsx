@@ -12,7 +12,7 @@ function Names({ people }: { people: Person[] }) {
       {people.map((p, i) => (
         <span key={p.name}>
           {i > 0 && ", "}
-          <button className="link" onClick={() => go("library", p.name)}>
+          <button className="link" onClick={() => go("albums", p.name)}>
             {p.name}
           </button>
           {p.plays.length > 0 && <span className="muted"> ({p.plays.join(", ")})</span>}

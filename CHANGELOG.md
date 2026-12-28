@@ -2,8 +2,8 @@
 
 ## 0.4.0
 
-- The library can be shown as albums or artists, as thumbnails or a list, each in its own order: A to Z, Z to A and more. The
-  Artists tab is now part of the Library.
+- Artists is now the first tab, where the app opens, and Albums is second, in place of Library. Each can be shown as
+  thumbnails or a list, in its own order: A to Z, Z to A and more.
 - Artists have photos, found by themselves on Wikimedia Commons.
 - Choose the picture for any artist or album: your own photo, or another from the internet.
 

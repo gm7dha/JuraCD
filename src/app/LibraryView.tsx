@@ -2,17 +2,13 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 
 import { artistRows, byDate, match, sortAlbums, sortArtists, type ArtistSort, type SortBy } from "../model/library";
 import { words } from "../model/text";
-import { setShown, useSettings, type Layout, type View } from "../services/settings";
+import { setShown, useSettings, type Layout } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
 import { ArtistTile } from "./ArtistTile";
 import { Icons } from "./icons";
 import { go } from "./route";
 
-const VIEWS: [View, string][] = [
-  ["albums", "Albums"],
-  ["artists", "Artists"],
-];
 const SORTS: [SortBy, string][] = [
   ["artist", "Artist A–Z"],
   ["artist-z", "Artist Z–A"],
@@ -31,17 +27,16 @@ const ARTIST_SORTS: [ArtistSort, string][] = [
 /** Most albums not owned shown under a search. */
 const MOST_MISSING = 60;
 
-let lastSearch = "";
+/** What was last typed on each tab, for coming back to it. */
+const lastSearch = { albums: "", artists: "" };
 
-/** `search` = a name tapped on an album, looked up here. */
-export function LibraryView({ search: asked }: { search: string }) {
+/** The person's albums, or their artists. `search` = a name tapped on an album, looked up here. */
+export function LibraryView({ show, search: asked }: { show: "albums" | "artists"; search?: string }) {
   const lib = useStore((s) => s.lib);
-  const { sort, artistSort, layout: albumLayout, artistLayout, view: usual } = useSettings();
-  // A name tapped on an album is after albums, whichever view was last used.
-  const [view, setView] = useState<View>(asked ? "albums" : usual);
-  const artists = view === "artists";
+  const { sort, artistSort, layout: albumLayout, artistLayout } = useSettings();
+  const artists = show === "artists";
   const layout = artists ? artistLayout : albumLayout;
-  const [typed, setTyped] = useState(asked || lastSearch);
+  const [typed, setTyped] = useState(asked || lastSearch[show]);
   const search = useDeferredValue(typed.trim());
 
   const all = useMemo(() => Object.values(lib.albums).filter((a) => a.owned), [lib]);
@@ -94,20 +89,6 @@ export function LibraryView({ search: asked }: { search: string }) {
   return (
     <>
       <div className="searchbar">
-        <div className="switch views" role="group" aria-label="Show">
-          {VIEWS.map(([v, name]) => (
-            <button
-              key={v}
-              aria-pressed={view === v}
-              onClick={() => {
-                setView(v);
-                setShown({ view: v });
-              }}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
         <label className="search">
           <Icons.Search size={20} />
           <input
@@ -116,7 +97,7 @@ export function LibraryView({ search: asked }: { search: string }) {
             aria-label="Search your library"
             value={typed}
             onChange={(e) => {
-              lastSearch = e.target.value;
+              lastSearch[show] = e.target.value;
               setTyped(e.target.value);
             }}
           />
