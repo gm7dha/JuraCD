@@ -16,9 +16,11 @@ interface State {
   toast: { text: string; id: number } | null;
   /** What the background look-up of artists is doing, in words. */
   checking: string | null;
+  /** The album that has just gone on the shelf, while asking where it was bought, its price and its condition. */
+  asking: string | null;
 }
 
-export const useStore = create<State>(() => ({ ready: false, lib: L.emptyLibrary(), peek: L.emptyLibrary(), problem: null, toast: null, checking: null }));
+export const useStore = create<State>(() => ({ ready: false, lib: L.emptyLibrary(), peek: L.emptyLibrary(), problem: null, toast: null, checking: null, asking: null }));
 
 let toasts = 0;
 export const toast = (text: string): void => useStore.setState({ toast: { text, id: ++toasts } });
@@ -91,9 +93,17 @@ function withAlbum(lib: Library, id: string, now: number): Library {
   return album ? L.adoptArtist(lib, peek, album.artist, now) : lib;
 }
 
+/** Make a change that may put an album on the shelf, and if it's newly there, ask about it. */
+function shelve(id: string, edit: (lib: Library) => Library): void {
+  const had = useStore.getState().lib.albums[id]?.owned;
+  change(edit);
+  if (!had && useStore.getState().lib.albums[id]?.owned) useStore.setState({ asking: id });
+}
+export const doneAsking = (): void => useStore.setState({ asking: null });
+
 /** Put a found album on the shelf. With no cover to be had, the person's own photo is used. */
 export function addAlbum(found: FoundAlbum, photo: Blob | null): void {
-  change((lib) => L.addOwned(lib, found, Date.now()));
+  shelve(found.id, (lib) => L.addOwned(lib, found, Date.now()));
   const album = useStore.getState().lib.albums[found.id]!;
   if (photo && !album.photo) {
     if (found.id.startsWith("own-")) void usePhoto(found.id, photo);
@@ -103,7 +113,7 @@ export function addAlbum(found: FoundAlbum, photo: Blob | null): void {
 
 export function tick(id: string, owned: boolean): void {
   const now = Date.now();
-  change((lib) => L.setOwned(withAlbum(lib, id, now), id, owned, now));
+  shelve(id, (lib) => L.setOwned(withAlbum(lib, id, now), id, owned, now));
 }
 
 /** Put an album on the wish list, or take it off. `found` = one from a search, perhaps not in the library. */

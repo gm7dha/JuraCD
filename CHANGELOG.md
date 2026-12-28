@@ -1,5 +1,10 @@
 # Changes
 
+## 0.8.0
+
+- When a CD goes on your shelf, however you add it, JuraCD asks where you bought it, its price and its condition. Fill in as much
+  as you like, or press Skip. Places you've bought from before are suggested.
+
 ## 0.7.0
 
 - A new look for the summary of your collection: your latest covers fanned out beside the number of CDs, a chart of the decades

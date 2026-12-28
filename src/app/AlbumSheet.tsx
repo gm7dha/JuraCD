@@ -1,20 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 
 import { isUpcoming, longDate } from "../model/dates";
-import { COPY_NOTES, setCover, setNote, type CopyNote } from "../model/library";
-import { amountOf, inPounds, priceFrom } from "../model/price";
+import { COPY_NOTES, setCover } from "../model/library";
 import { editionCover, refetchCover } from "../services/covers";
 import { editionsWithCovers } from "../services/musicbrainz";
 import { albumIn, artistIn, change, tick, usePhoto, useStore, wish } from "../services/store";
 import { AlbumDetails } from "./AlbumDetails";
 import { ChoosePicture } from "./ChoosePicture";
+import { CopyFields, useCopy } from "./CopyFields";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { pickAnother, usePick } from "./pick";
 import { go } from "./route";
 import { ShopLinks } from "./ShopLinks";
-
-const CONDITIONS = ["Like new", "Very good", "Good", "Fair", "Poor"];
 
 export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const album = useStore((s) => albumIn(s, id));
@@ -23,28 +21,17 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
   const ref = useRef<HTMLDivElement>(null);
   const picked = usePick((s) => s.id === id);
   const [choosing, setChoosing] = useState(false);
-  const [notes, setNotes] = useState(() => Object.fromEntries(COPY_NOTES.map((n) => [n, album?.[n] ?? ""])) as Record<CopyNote, string>);
-  /** Only boxes typed in here are saved, so one changed on another device meanwhile isn't put back. */
-  const typed = useRef(new Map<CopyNote, string>());
-  const write = (which: CopyNote, text: string) => {
-    typed.current.set(which, text);
-    setNotes((n) => ({ ...n, [which]: text }));
-  };
+  const copy = useCopy(id);
 
   useEffect(() => {
     ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    // Not while a question about the CD is open on top.
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !useStore.getState().asking && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-  const saveNotes = () => {
-    for (const [which, text] of typed.current) {
-      if (text.trim() !== (useStore.getState().lib.albums[id]?.[which] ?? "")) change((l) => setNote(l, id, which, text, Date.now()));
-    }
-    typed.current.clear();
-  };
   // Swiping back closes the sheet without leaving the box first.
-  useEffect(() => saveNotes, [id]);
+  useEffect(() => copy.save, [id]);
 
   if (!album) return null;
   const online = !id.startsWith("own-");
@@ -105,36 +92,12 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
           </p>
         )}
         <AlbumDetails album={album}>
-          {(album.owned || COPY_NOTES.some((n) => notes[n])) && (
+          {(album.owned || COPY_NOTES.some((n) => copy.value(n))) && (
             <div className="copy">
-              <label className="wide">
-                Where I bought it
-                <input type="text" value={notes.bought} onChange={(e) => write("bought", e.target.value)} onBlur={saveNotes} />
-              </label>
-              <label>
-                Price
-                <span className={inPounds(notes.price) ? "money pounds" : "money"}>
-                  <input type="text" value={amountOf(notes.price)} onChange={(e) => write("price", priceFrom(e.target.value))} onBlur={saveNotes} />
-                </span>
-              </label>
-              <label>
-                Condition
-                <select
-                  value={notes.condition}
-                  onChange={(e) => {
-                    write("condition", e.target.value);
-                    saveNotes();
-                  }}
-                >
-                  <option value="">Not set</option>
-                  {CONDITIONS.map((c) => (
-                    <option key={c}>{c}</option>
-                  ))}
-                </select>
-              </label>
+              <CopyFields copy={copy} onLeave={copy.save} />
               <label className="wide">
                 Notes
-                <textarea rows={2} placeholder="Signed, a gift, lent to…" value={notes.notes} onChange={(e) => write("notes", e.target.value)} onBlur={saveNotes} />
+                <textarea rows={2} placeholder="Signed, a gift, lent to…" value={copy.value("notes")} onChange={(e) => copy.write("notes", e.target.value)} onBlur={copy.save} />
               </label>
             </div>
           )}

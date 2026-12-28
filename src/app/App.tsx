@@ -7,6 +7,7 @@ import { artistIn, useStore } from "../services/store";
 import { useSync } from "../services/sync";
 import { AddView } from "./AddView";
 import { AlbumSheet } from "./AlbumSheet";
+import { AskCopy } from "./AskCopy";
 import { ArtistPage } from "./ArtistPage";
 import { EasterEgg } from "./EasterEgg";
 import { FindArtist } from "./FindArtist";
@@ -30,6 +31,7 @@ export function App() {
   const route = useRoute();
   const ready = useStore((s) => s.ready);
   const lib = useStore((s) => s.lib);
+  const asking = useStore((s) => s.asking);
   const problem = useStore((s) => s.problem);
   const syncProblem = useSync((s) => (s.state === "error" ? s.message : null));
   const count = useMemo(() => alerts(lib, Date.now()).length, [lib]);
@@ -118,6 +120,7 @@ export function App() {
         )}
       </main>
       {ready && route.album && <AlbumSheet key={route.album} id={route.album} onClose={() => back(place.replace(/\/$/, ""))} />}
+      {ready && asking && <AskCopy key={asking} id={asking} />}
       {egg && <EasterEgg onClose={closeEgg} />}
       <Toast />
     </div>

@@ -36,6 +36,14 @@ describe("adding and ticking", () => {
     expect(lib.albums.morning!.owned).toBe(true);
     expect(L.alerts(lib, now)).toEqual([]);
   });
+  it("lists the places CDs were bought, the most used first, once each", () => {
+    let lib = listed(shelf());
+    lib = L.addOwned(lib, album("whole", "Whole Story", "1997-08-21"), now);
+    lib = L.setOwned(lib, "maybe", true, now);
+    for (const [id, place] of [["morning", "Amazon"], ["maybe", "eBay"], ["whole", "eBay "]] as const) lib = L.setNote(lib, id, "bought", place, now);
+    expect(L.placesBought(lib)).toEqual(["eBay", "Amazon"]);
+    expect(L.placesBought(L.setOwned(L.setOwned(lib, "maybe", false, now), "whole", false, now))).toEqual(["Amazon"]);
+  });
   it("ticks and unticks", () => {
     const lib = L.setOwned(listed(shelf()), "maybe", true, now + 1);
     expect(lib.albums.maybe!.owned).toBe(true);
