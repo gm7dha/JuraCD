@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { discography, findByBarcode, kindOf, newReleases, searchAlbums } from "../src/services/musicbrainz";
+import { discography, findByBarcode, kindOf, artistsNear, newReleases, searchAlbums } from "../src/services/musicbrainz";
 
 const credit = (id: string, name: string) => ({ name, artist: { id, name, "sort-name": name } });
 let asked: { url: URL; at: number }[] = [];
@@ -45,6 +45,15 @@ describe("the music catalogue", () => {
     expect(await done(searchAlbums(["x"]))).toHaveLength(1);
     replies = Array(15).fill(503);
     await expect(done(searchAlbums(["x"]))).rejects.toThrow("busy");
+  });
+  it("doesn't ask for suggestions nobody's waiting for", async () => {
+    replies = [{}, {}];
+    const stale = new AbortController();
+    const wanted = [searchAlbums(["a"]), artistsNear(["flee"], stale.signal), artistsNear(["fleet", "ma"])];
+    stale.abort();
+    await done(Promise.allSettled(wanted));
+    expect(asked).toHaveLength(2);
+    expect(asked[1]!.url.searchParams.get("query")).toBe("artist:(fleet OR fleet* OR fleet~ OR ma OR ma*)");
   });
   it("keeps typed quotes from breaking the search", async () => {
     replies = [{}];

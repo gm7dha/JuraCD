@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 
 import { isUpcoming, longDate, yearOf } from "../model/dates";
-import { matches, sortAlbums, wishes } from "../model/library";
+import { search, sortAlbums, wishes } from "../model/library";
 import { tick, toast, useStore } from "../services/store";
 import { AlbumsSwitch } from "./AlbumsSwitch";
 import { WishButton } from "./AlbumTile";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
+import { NearestNote } from "./NearestNote";
 import { go, openAlbum } from "./route";
 import { ShopLinks } from "./ShopLinks";
 
@@ -18,7 +19,8 @@ export function WishList() {
   const lib = useStore((s) => s.lib);
   const [typed, setTyped] = useState("");
   const all = useMemo(() => sortAlbums(lib, wishes(lib), "artist"), [lib]);
-  const shown = all.filter((a) => matches(lib, a, typed));
+  const found = useMemo(() => search(lib, all, typed), [lib, all, typed]);
+  const shown = all.filter((a) => found.albums.has(a.id));
 
   return (
     <>
@@ -49,6 +51,7 @@ export function WishList() {
           </button>
         </div>
       )}
+      {found.near && <NearestNote />}
       <ul className="news">
         {shown.map((a) => (
           <li key={a.id}>

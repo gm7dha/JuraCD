@@ -40,6 +40,10 @@ export function openAlbum(id: string): void {
   opened++;
   location.hash = `${location.hash.replace(/^#/, "").split("!")[0] || "artists"}!${encodeURIComponent(id)}`;
 }
+/** Note something about the screen that's showing, so it's as it was on coming back. */
+export function remember(screen: Screen, id: string): void {
+  history.replaceState(history.state, "", `#${id ? `${screen}/${encodeURIComponent(id)}` : screen}`);
+}
 /** Another album in place of the one that's open, so Back still closes it. */
 export function swapAlbum(id: string): void {
   location.replace(`#${location.hash.replace(/^#/, "").split("!")[0]}!${encodeURIComponent(id)}`);

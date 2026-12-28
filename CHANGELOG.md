@@ -1,5 +1,11 @@
 # Changes
 
+## 0.6.0
+
+- Names needn't be spelt right any more. As you type on Add or in Find an artist, a list of likely artists and albums builds up
+  underneath, slips and all: tap the one you meant.
+- Searching your own library, or pressing Find, shows the nearest matches when nothing's spelt quite like that.
+
 ## 0.5.2
 
 - The little surprise has moved to the Settings tab.

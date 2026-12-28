@@ -110,3 +110,12 @@ export interface FoundAlbum {
   /** The exact edition, when it was found by its barcode. */
   release?: string;
 }
+
+/** An artist as found in the catalogue. */
+export interface FoundArtist {
+  id: string;
+  name: string;
+  sort: string;
+  /** What tells them from others of the same name: "English rock band", or where they're from. */
+  about?: string;
+}

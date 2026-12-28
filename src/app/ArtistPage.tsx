@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { byDate, hasDiscography, matches, removeArtist, setArtistPhoto } from "../model/library";
+import { byDate, hasDiscography, removeArtist, search, setArtistPhoto } from "../model/library";
 import type { Album, Kind } from "../model/types";
 import { commonsPage, photosOf } from "../services/commons";
 import { peekAt, usePeeking } from "../services/peek";
@@ -47,7 +47,8 @@ export function ArtistPage({ id }: { id: string }) {
   const shownKind = kind !== "all" && !has(kind) ? "all" : kind;
   // Anything owned always shows, whichever kind is chosen, so nothing seems to have gone missing.
   const inKind = (a: Album) => shownKind === "all" || a.kind === shownKind;
-  const wanted = albums.filter((a) => matches(lib, a, typed));
+  const found = search(lib, albums, typed);
+  const wanted = albums.filter((a) => found.albums.has(a.id));
   const main = wanted.filter(inKind);
   const otherOwned = wanted.filter((a) => a.owned && !inKind(a));
   const owned = albums.filter((a) => a.owned).length;

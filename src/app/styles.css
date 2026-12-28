@@ -1028,6 +1028,16 @@ nav {
   color: var(--ink);
   font-size: 16px;
 }
+.found .cover {
+  flex: none;
+  width: 48px;
+}
+.found .cover-blank > span {
+  display: none;
+}
+.found .cover + span {
+  flex: 1;
+}
 .found svg {
   flex: none;
   color: var(--ink-3);

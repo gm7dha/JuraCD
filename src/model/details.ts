@@ -3,7 +3,7 @@
  * made it, its label, genre and tracks. Read out of MusicBrainz's answers, and
  * searched. All pure.
  */
-import { plain, words } from "./text";
+import { plain, starts, words, type Fits } from "./text";
 import type { AlbumDetails, Crew, Person, Track } from "./types";
 
 // ---------------------------------------------------------------- MusicBrainz's answers
@@ -212,5 +212,5 @@ function linesOf(d: AlbumDetails): Line[] {
  * will do). One line must have them all, or a few words would match nearly
  * every CD with a long track list.
  */
-export const findInDetails = (d: AlbumDetails, wanted: string[]): string | undefined =>
-  linesOf(d).find((l) => wanted.every((w) => l.words.some((h) => h.startsWith(w))))?.says;
+export const findInDetails = (d: AlbumDetails, wanted: string[], fits: Fits = starts): string | undefined =>
+  linesOf(d).find((l) => wanted.every((w) => l.words.some((h) => fits(h, w))))?.says;

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { isRecent, isUpcoming, longDate } from "../src/model/dates";
 import { isSure, lookAlike, rank, searchWords, textScore } from "../src/model/match";
-import { alike, plain } from "../src/model/text";
+import { alike, editDistance, nearlyStarts, plain } from "../src/model/text";
 import type { FoundAlbum } from "../src/model/types";
 
 const make = (artistName: string, title: string): FoundAlbum => ({ id: title, title, date: "", kind: "studio", artistId: artistName, artistName, artistSort: artistName });
@@ -15,6 +15,18 @@ describe("words", () => {
     expect(alike("nevermind", "neverrnind")).toBe(true);
     expect(alike("blur", "blun")).toBe(true);
     expect(alike("abc", "abd")).toBe(false);
+  });
+  it("counts two letters the wrong way round as one slip", () => {
+    expect(editDistance("coldplay", "coldpaly")).toBe(1);
+    expect(editDistance("abcd", "badc")).toBe(2);
+    expect(alike("muse", "mues")).toBe(true);
+  });
+  it("knows a word from its first letters, slips and all", () => {
+    expect(nearlyStarts("fleetwood", "flee")).toBe(true);
+    expect(nearlyStarts("fleetwood", "fletw")).toBe(true);
+    expect(nearlyStarts("radiohead", "radiohaed")).toBe(true);
+    expect(nearlyStarts("nirvana", "abba")).toBe(false);
+    expect(nearlyStarts("the", "tha")).toBe(false);
   });
   it("leaves out words printed on every sleeve", () => {
     expect(searchWords(["COMPACT", "Disc", "The", "Nirvana", "Nevermind"])).toEqual(["nevermind", "nirvana"]);

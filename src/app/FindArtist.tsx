@@ -1,42 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 
-import { artistRows, hasDiscography } from "../model/library";
-import { words } from "../model/text";
-import { searchArtists, type FoundArtist } from "../services/musicbrainz";
+import { artistRows } from "../model/library";
 import { peekArtist } from "../services/peek";
 import { useStore } from "../services/store";
+import { useSuggestions } from "../services/suggest";
 import { Icons } from "./icons";
-import { go } from "./route";
+import { go, remember } from "./route";
 
-/** Answers already had, for coming back from an artist's page. */
-const answers = new Map<string, FoundArtist[]>();
+const MOST = 15;
 
-/** Looking up any artist, whether or not there's a CD of theirs in the library. */
+/** Looking up any artist, whether or not there's a CD of theirs in the library. They're listed as the name's typed. */
 export function FindArtist({ search }: { search: string }) {
   const lib = useStore((s) => s.lib);
   const [typed, setTyped] = useState(search);
-  const [found, setFound] = useState<FoundArtist[] | null>(answers.get(search) ?? null);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [asked, setAsked] = useState(0);
-  const here = useRef(true);
+  const [exactly, setExactly] = useState("");
+  const { artists, busy, failed, again } = useSuggestions(typed, { most: MOST, exactly: exactly === typed });
   const rows = useMemo(() => new Map(artistRows(lib, Date.now()).map((r) => [r.artist.id, r])), [lib]);
-
-  useEffect(() => {
-    here.current = true;
-    return () => void (here.current = false);
-  }, []);
-  useEffect(() => {
-    if (!search || found) return;
-    setFailed(null);
-    searchArtists(words(search)).then(
-      (all) => {
-        const real = all.filter((a) => hasDiscography(a.id));
-        answers.set(search, real);
-        if (here.current) setFound(real);
-      },
-      (e) => here.current && setFailed(e instanceof Error ? e.message : "The search didn't work. Please try again."),
-    );
-  }, [search, asked]);
+  const wanted = typed.trim();
 
   const have = (id: string) => {
     const row = rows.get(id);
@@ -52,41 +32,36 @@ export function FindArtist({ search }: { search: string }) {
         className="type"
         onSubmit={(e) => {
           e.preventDefault();
-          const wanted = typed.trim();
-          if (!wanted) return;
           (document.activeElement as HTMLElement | null)?.blur();
-          if (wanted === search) setAsked((n) => n + 1);
-          else go("find", wanted);
+          setExactly(typed);
+          if (failed) again();
         }}
       >
         <label className="search">
           <Icons.Search size={20} />
-          <input type="search" enterKeyHint="search" placeholder="Any artist or band" aria-label="Artist's name" autoFocus={!search} value={typed} onChange={(e) => setTyped(e.target.value)} />
+          <input
+            type="search"
+            enterKeyHint="search"
+            autoComplete="off"
+            autoCorrect="off"
+            placeholder="Any artist or band"
+            aria-label="Artist's name"
+            autoFocus={!search}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+          />
         </label>
-        <button type="submit" disabled={!typed.trim()}>
+        <button type="submit" disabled={!wanted}>
           Find
         </button>
       </form>
-      {!search && <p className="count find-hint">Look up anyone, even if you have none of their CDs, and put the albums you'd like on your wish list.</p>}
-      {failed && <p className="note find-hint">{failed}</p>}
-      {search && !found && !failed && (
-        <div className="busy" role="status">
-          <span className="spin">
-            <Icons.Disc size={40} />
-          </span>
-          <p>Searching…</p>
-        </div>
-      )}
-      {found && !found.length && (
-        <div className="empty small">
-          <p>The music catalogue has no artist called “{search}”. Check the spelling, or try part of the name.</p>
-        </div>
-      )}
+      {!wanted && <p className="count find-hint">Look up anyone, even if you have none of their CDs, and put the albums you'd like on your wish list. A rough spelling will do.</p>}
       <ul className="found">
-        {found?.map((a) => (
+        {artists.map((a) => (
           <li key={a.id}>
             <button
               onClick={() => {
+                remember("find", wanted);
                 peekArtist(a);
                 go("artist", a.id);
               }}
@@ -101,6 +76,17 @@ export function FindArtist({ search }: { search: string }) {
           </li>
         ))}
       </ul>
+      {failed && <p className="note find-hint">{failed}</p>}
+      {busy && (
+        <p className="count find-hint" role="status">
+          Searching…
+        </p>
+      )}
+      {wanted.length > 1 && !busy && !failed && !artists.length && (
+        <div className="empty small">
+          <p>The music catalogue has no artist called anything like “{wanted}”. Try just part of the name.</p>
+        </div>
+      )}
     </div>
   );
 }

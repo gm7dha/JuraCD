@@ -42,6 +42,14 @@ until one of their albums is ticked or wished for; then they come in with all th
 The shop links (`model/shops.ts`) are plain searches of Amazon UK and eBay UK for the artist, the album and CD. Prices can't be shown: Amazon
 gives them only to affiliates with ten sales in the last 30 days, and other services charge.
 
+## Typing names (`model/suggest.ts`, `services/suggest.ts`)
+
+Suggestions come from the library at once, and from MusicBrainz after a short pause in the typing. It's asked for each word as
+it is, as the start of a longer one (`flee*`) or a letter or two out (`fleetwod~`), then `fit` puts the answers in order here:
+by the words that match, how close the letters are whatever the spaces, and the catalogue's own order. Questions
+overtaken by more typing are dropped before they're sent. Find searches for exactly what's typed first, and only then for the
+nearest. The library's own search works the same way (`search` in `model/library.ts`).
+
 ## Who's on a CD (`services/details.ts`, `model/details.ts`)
 
 Owned and wished-for CDs get their details in the background, others when they're opened. The edition described is the one whose barcode

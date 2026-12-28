@@ -2,8 +2,9 @@
 import { create } from "zustand";
 
 import * as L from "../model/library";
+import type { FoundArtist } from "../model/types";
 import { photoFor } from "./commons";
-import { artistById, discography, type FoundArtist } from "./musicbrainz";
+import { artistById, discography } from "./musicbrainz";
 import { useStore } from "./store";
 
 /** Why an artist couldn't be fetched, by id. */

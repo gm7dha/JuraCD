@@ -1,11 +1,12 @@
 /** From a photo (or typed words) to a short list of albums it might be. */
 import type { Guess } from "../model/guesses";
 import { rank, searchWords, textScore, type Candidate } from "../model/match";
+import { askingWords, nearestAlbums, nearestArtists } from "../model/suggest";
 import { plain, words } from "../model/text";
-import type { FoundAlbum } from "../model/types";
+import type { FoundAlbum, FoundArtist } from "../model/types";
 import { fetchCover } from "./covers";
 import { askGoogle } from "./google";
-import { albumDetails, discography, findByBarcode, searchAlbums, searchArtists, searchLoosely } from "./musicbrainz";
+import { albumDetails, albumsNear, artistsNear, discography, findByBarcode, searchAlbums, searchArtists, searchLoosely } from "./musicbrainz";
 import { compareCover, openPicture, photoLooks, shrink } from "./pictures";
 import { readBarcode, readWords } from "./read";
 
@@ -60,16 +61,33 @@ async function byBarcode(code: string): Promise<FoundAlbum[]> {
   return found.map((f, i) => ({ ...f, ...full[i], release: f.release }));
 }
 
+/** All an artist's albums, the covers most like the photo first. */
+export const albumsBy = async (artist: FoundArtist, photo: Photo | null): Promise<Candidate[]> => look(inWords(await discography(artist), words(artist.name)), photo);
+
+export interface LookedUp {
+  candidates: Candidate[];
+  /** Nothing's spelt like that, so these are the nearest. */
+  near?: boolean;
+}
+
 /** Albums for words somebody typed: an album, an artist, or some of each. */
-export async function lookUp(typed: string, photo: Photo | null): Promise<Candidate[]> {
+export async function lookUp(typed: string, photo: Photo | null): Promise<LookedUp> {
   const wanted = words(typed);
   const digits = typed.replace(/[\s-]/g, "");
-  if (/^\d{11,13}$/.test(digits)) return look(inWords(await byBarcode(digits), []), photo);
-  const [found, artists] = [await searchAlbums(wanted), await searchArtists(wanted)];
+  if (/^\d{11,13}$/.test(digits)) return { candidates: await look(inWords(await byBarcode(digits), []), photo) };
+  let [found, artists] = [await searchAlbums(wanted), await searchArtists(wanted)];
+  const near = !found.length && !artists.length;
+  if (near) {
+    const asking = askingWords(typed);
+    if (!asking.length) return { candidates: [] };
+    found = nearestAlbums(await albumsNear(asking), typed, 50);
+    artists = nearestArtists(await artistsNear(asking), typed);
+  }
   // Just an artist's name: all their albums, so the photo can pick the right one.
   const artist = artists.find((a) => plain(a.name) === plain(typed)) ?? (found.length ? undefined : artists[0]);
   const theirs = artist ? await discography(artist) : [];
-  return look(inWords([...theirs, ...found], wanted), photo);
+  const all = [...theirs, ...found];
+  return { candidates: await look(inWords(all, near ? words(`${typed} ${artist?.name ?? ""}`) : wanted), photo), near: near && all.length > 0 };
 }
 
 /** Whichever picture-recognisers the person has set up, on this device. */

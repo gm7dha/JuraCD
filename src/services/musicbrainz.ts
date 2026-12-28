@@ -5,7 +5,7 @@
  */
 import { pickRelease, readDetails, type ArtistAnswer, type Release } from "../model/details";
 import { hasDiscography } from "../model/library";
-import type { Album, AlbumDetails, FoundAlbum, Kind } from "../model/types";
+import type { Album, AlbumDetails, FoundAlbum, FoundArtist, Kind } from "../model/types";
 
 const API = "https://musicbrainz.org/ws/2/";
 const GAP = 1100;
@@ -13,6 +13,8 @@ const BUSY_TRIES = 14;
 
 interface Job {
   url: string;
+  /** Lets a question nobody needs answered any more be dropped before it's sent. */
+  signal?: AbortSignal;
   resolve: (v: unknown) => void;
   reject: (e: unknown) => void;
 }
@@ -27,8 +29,9 @@ export class ServiceError extends Error {
   gone = false;
 }
 
-async function ask(url: string): Promise<unknown> {
+async function ask({ url, signal }: Job): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted();
     let res: Response;
     try {
       res = await fetch(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
@@ -54,17 +57,21 @@ async function run() {
   if (running) return;
   running = true;
   for (let job = waiting.now.shift() ?? waiting.later.shift(); job; job = waiting.now.shift() ?? waiting.later.shift()) {
+    if (job.signal?.aborted) {
+      job.reject(job.signal.reason);
+      continue;
+    }
     const started = Date.now();
-    await ask(job.url).then(job.resolve, job.reject);
+    await ask(job).then(job.resolve, job.reject);
     await pause(Math.max(0, GAP - (Date.now() - started)));
   }
   running = false;
 }
 
-function get<T>(path: string, params: Record<string, string>, background = false): Promise<T> {
+function get<T>(path: string, params: Record<string, string>, background = false, signal?: AbortSignal): Promise<T> {
   const url = `${API}${path}?${new URLSearchParams({ ...params, fmt: "json" })}`;
   return new Promise<T>((resolve, reject) => {
-    (background ? waiting.later : waiting.now).push({ url, resolve: resolve as (v: unknown) => void, reject });
+    (background ? waiting.later : waiting.now).push({ url, signal, resolve: resolve as (v: unknown) => void, reject });
     void run();
   });
 }
@@ -135,13 +142,6 @@ export async function searchLoosely(words: string[]): Promise<FoundAlbum[]> {
   return allFound(r["release-groups"]);
 }
 
-export interface FoundArtist {
-  id: string;
-  name: string;
-  sort: string;
-  /** What tells them from others of the same name: "English rock band", or where they're from. */
-  about?: string;
-}
 interface ArtistEntry {
   id: string;
   name: string;
@@ -158,6 +158,24 @@ export async function searchArtists(words: string[], any = false): Promise<Found
     limit: "10",
   });
   return (r.artists ?? []).map(toArtist);
+}
+
+/** A word as typed so far: itself, the start of a longer one, or one a couple of letters different. The words must be plain letters and digits. */
+const near = (w: string) => [w, ...(w.length > 1 ? [`${w}*`] : []), ...(w.length > 3 ? [`${w}~`] : [])].join(" OR ");
+
+/** Artists whose names have something like any of these words, the best known first. */
+export async function artistsNear(words: string[], signal?: AbortSignal): Promise<FoundArtist[]> {
+  const r = await get<{ artists?: ArtistEntry[] }>("artist", { query: `artist:(${words.map(near).join(" OR ")})`, limit: "100" }, false, signal);
+  return (r.artists ?? []).map(toArtist);
+}
+
+/** Albums with something like every one of these words in the title or the artist's name. */
+export async function albumsNear(words: string[], signal?: AbortSignal): Promise<FoundAlbum[]> {
+  const all = words.map((w) => `+(releasegroup:(${near(w)}) OR artist:(${near(w)}))`).join(" ");
+  // Ones with many editions are the ones most people mean.
+  const query = `${all} +primarytype:(album OR ep) releases:[10 TO *]^4 releases:[30 TO *]^4`;
+  const r = await get<{ "release-groups"?: ReleaseGroup[] }>("release-group", { query, limit: "100" }, false, signal);
+  return allFound(r["release-groups"]);
 }
 
 export const artistById = async (id: string): Promise<FoundArtist> => toArtist(await get<ArtistEntry>(`artist/${id}`, {}));
