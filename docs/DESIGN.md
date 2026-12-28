@@ -33,6 +33,14 @@ With no camera allowed, photos of the barcodes do the same.
 Lists the CDs with no cover, price or condition. Anything written as the price counts, so "gift" does. Whether there's a cover is
 known only on each device: `useCovers.none` has the pictures the archive said it doesn't have, not ones that couldn't be reached.
 
+## Concerts (`model/gigs.ts`, `services/gigs.ts`, `app/ConcertsView.tsx`)
+
+Ticketmaster's Discovery API, with the person's own free key. When the Concerts page is opened, each artist with an owned CD not
+looked up in the last 20 hours is searched for across the UK, four a second (five are allowed). Ticketmaster's terms rule out
+fetching that nobody asked for, so nothing is fetched at other times. Only events that name the artist as an act are kept, which
+leaves out tribute acts. How far away each one is is worked out on the device, so the place is never sent anywhere; the key, the
+place and the listings stay on the device and aren't in the shared library. Towns are looked up with postcodes.io.
+
 ## One library on several devices (`services/sync.ts`, `services/github.ts`)
 
 Each device keeps the whole library in its own database, so it works offline. When a key is set, `library.json` in the
