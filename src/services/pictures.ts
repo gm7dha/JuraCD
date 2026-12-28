@@ -75,3 +75,14 @@ export async function compareCover(looks: number[][], cover: Blob): Promise<numb
   const theirs = fingerprint(img, (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2, size);
   return Math.max(...looks.map((l) => lookAlike(l, theirs)));
 }
+
+/** A picture's bytes as text, for sending inside a request. */
+export async function base64(blob: Blob): Promise<string> {
+  const url = await new Promise<string>((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result as string);
+    r.onerror = () => no(r.error);
+    r.readAsDataURL(blob);
+  });
+  return url.slice(url.indexOf(",") + 1);
+}

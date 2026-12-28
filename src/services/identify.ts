@@ -1,8 +1,10 @@
 /** From a photo (or typed words) to a short list of albums it might be. */
+import type { Guess } from "../model/guesses";
 import { rank, searchWords, textScore, type Candidate } from "../model/match";
 import { plain, words } from "../model/text";
 import type { FoundAlbum } from "../model/types";
 import { fetchCover } from "./covers";
+import { askGoogle } from "./google";
 import { albumDetails, discography, findByBarcode, searchAlbums, searchArtists, searchLoosely } from "./musicbrainz";
 import { compareCover, openPicture, photoLooks, shrink } from "./pictures";
 import { readBarcode, readWords } from "./read";
@@ -22,8 +24,8 @@ export async function preparePhoto(file: Blob): Promise<Photo> {
 
 export interface Identified {
   candidates: Candidate[];
-  how: "barcode" | "claude" | "words";
-  /** Something worth telling the person, such as why Claude couldn't be asked. */
+  how: "barcode" | "picture" | "words";
+  /** Something worth telling the person, such as why Google couldn't be asked. */
   note?: string;
 }
 
@@ -70,8 +72,47 @@ export async function lookUp(typed: string, photo: Photo | null): Promise<Candid
   return look(inWords([...theirs, ...found], wanted), photo);
 }
 
+/** Whichever picture-recognisers the person has set up, on this device. */
+export interface Keys {
+  googleKey: string | null;
+  claudeKey: string | null;
+}
+
+function helpers({ googleKey, claudeKey }: Keys): { name: string; ask: (picture: Blob) => Promise<Guess[]> }[] {
+  return [
+    ...(googleKey ? [{ name: "Google", ask: (p: Blob) => askGoogle(p, googleKey) }] : []),
+    ...(claudeKey
+      ? [
+          {
+            name: "Claude",
+            ask: async (p: Blob) => {
+              const guess = await (await import("./claude")).askClaude(p, claudeKey);
+              return guess ? [guess] : [];
+            },
+          },
+        ]
+      : []),
+  ];
+}
+
+/** The catalogue's albums for what a picture-recogniser said, the covers most like the photo first. */
+async function findGuesses(guesses: Guess[], photo: Photo): Promise<Candidate[]> {
+  const list = new Map<string, Candidate>();
+  for (const [i, g] of guesses.entries()) {
+    const wanted = [...new Set(words(`${g.artist} ${g.title}`))];
+    const exact = await searchAlbums(wanted);
+    const found = exact.length ? exact : await searchLoosely(searchWords(wanted));
+    for (const c of inWords(found, wanted)) {
+      // It may have guessed, so only a cover that looks right makes it certain.
+      const text = c.text * (0.75 - 0.1 * i);
+      if (c.text > 0.5 && text > (list.get(c.album.id)?.text ?? 0)) list.set(c.album.id, { ...c, text });
+    }
+  }
+  return look([...list.values()], photo, 12);
+}
+
 /** Work out which album a photo shows. `say` is told what's happening. */
-export async function identify(photo: Photo, claudeKey: string | null, say: (what: string) => void): Promise<Identified> {
+export async function identify(photo: Photo, keys: Keys, say: (what: string) => void): Promise<Identified> {
   say("Looking for a barcode…");
   const code = await readBarcode(photo.picture).catch(() => null);
   if (code) {
@@ -81,19 +122,16 @@ export async function identify(photo: Photo, claudeKey: string | null, say: (wha
   }
 
   let note: string | undefined;
-  if (claudeKey) {
-    say("Asking Claude…");
+  for (const { name, ask } of helpers(keys)) {
+    say(`Asking ${name}…`);
     try {
-      const { askClaude } = await import("./claude");
-      const answer = await askClaude(photo.picture, claudeKey);
-      if (answer) {
-        say(`Finding ${answer.title}…`);
-        const wanted = words(`${answer.artist} ${answer.title}`);
-        const found = await searchAlbums([...new Set(wanted)]);
-        const list = found.length ? found : await searchLoosely(searchWords(wanted));
-        const candidates = await look(inWords(list, wanted), photo, 8);
-        if (candidates.length) return { candidates, how: "claude" };
-      }
+      const guesses = await ask(photo.picture);
+      if (!guesses.length) continue;
+      say(`Finding ${guesses[0]!.title}…`);
+      const candidates = await findGuesses(guesses, photo);
+      if (candidates.length) return { candidates, how: "picture" };
+      const [g] = guesses;
+      note = `${name} thinks this is ${g!.title}${g!.artist && ` by ${g!.artist}`}, but the music catalogue doesn't seem to list it.`;
     } catch (e) {
       note = e instanceof Error ? e.message : undefined;
     }

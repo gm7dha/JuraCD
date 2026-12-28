@@ -1,6 +1,6 @@
 /**
  * Drives the built app in a pretend iPhone and a pretend Mac that share one
- * library, with stand-ins for MusicBrainz, the cover archive and GitHub, so it
+ * library, with stand-ins for MusicBrainz, the cover archive, GitHub and Google, so it
  * needs no internet and touches nobody's real library. Pictures of each step go
  * in smoke-shots/ when SMOKE_SHOTS=1.
  */
@@ -15,13 +15,15 @@ if (SHOTS) mkdirSync("smoke-shots", { recursive: true });
 // ---------------------------------------------------------------- a small pretend catalogue
 
 const day = (days) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
-const ARTISTS = { lanterns: "The Paper Lanterns", harbour: "Harbour Street" };
+const ARTISTS = { lanterns: "The Paper Lanterns", harbour: "Harbour Street", quiet: "Quill" };
 const ALBUMS = [
   { id: "lamps", artist: "lanterns", title: "Midnight Railway", date: "1995-10-02", colours: ["#16324f", "#e8b04a"] },
   { id: "first", artist: "lanterns", title: "Slow Morning", date: "1993-03-01", colours: ["#7a2f2f", "#f0e0c0"] },
   { id: "third", artist: "lanterns", title: "Glass Orchard", date: "1998-06-15", colours: ["#1f5c3a", "#d9f0a0"] },
   { id: "live", artist: "lanterns", title: "Live in Leeds", date: "1999", secondary: ["Live"], colours: ["#444444", "#ffffff"] },
   { id: "tides", artist: "harbour", title: "Winter Tides", date: "2004-11-08", barcode: "5012345678900", colours: ["#204060", "#c0e0ff"] },
+  { id: "wordless", artist: "quiet", title: "Untold", date: "1987-05-04", wordless: true, colours: ["#0d5c63", "#ff6b35"] },
+  { id: "wordy", artist: "quiet", title: "Untold Stories", date: "1990", colours: ["#eeeeee", "#222222"] },
 ];
 const NEW = { id: "fresh", artist: "lanterns", title: "Paper Boats", date: day(-5), colours: ["#5a2d82", "#ffd0ee"] };
 let released = [];
@@ -91,13 +93,27 @@ function github(req, url) {
   return { json: {} };
 }
 
+// ---------------------------------------------------------------- a pretend Google that knows one cover
+
+let photosAsked = 0;
+function google(req, url) {
+  if (req.headers()["x-goog-api-key"] !== "good-key") return { status: 400, json: { error: { code: 400, message: "API key not valid. Please pass a valid API key." } } };
+  if (req.method() === "GET") return { json: {} };
+  // The best model's allowance is used up, so the next one has to be asked.
+  if (url.pathname.includes("gemini-3.8-flash")) return { status: 429, json: { error: { code: 429, message: "Quota exceeded" } } };
+  if (!req.postDataJSON().contents[0].parts[0].inlineData.data) return { status: 400, json: {} };
+  photosAsked++;
+  return { json: { candidates: [{ content: { parts: [{ text: JSON.stringify({ albums: [{ artist: "Quill", title: "Untold" }] }) }] } }] } };
+}
+
 // ---------------------------------------------------------------- pictures
 
 const coverSvg = (a) => `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500">
   <rect width="500" height="500" fill="${a.colours[0]}"/>
   <circle cx="${120 + (a.title.length * 37) % 260}" cy="290" r="110" fill="${a.colours[1]}"/>
   <rect y="${380 - a.title.length * 3}" width="500" height="24" fill="${a.colours[1]}" opacity=".6"/>
-  <text x="250" y="78" font-family="Liberation Sans, Arial" font-weight="bold" font-size="42" fill="#fff" text-anchor="middle">${ARTISTS[a.artist]}</text>
+  ${a.wordless ? '<path d="M0 0L190 0L0 190Z" fill="#f7d6bf"/></svg>' : words(a)}`;
+const words = (a) => `<text x="250" y="78" font-family="Liberation Sans, Arial" font-weight="bold" font-size="42" fill="#fff" text-anchor="middle">${ARTISTS[a.artist]}</text>
   <text x="250" y="465" font-family="Liberation Sans, Arial" font-weight="bold" font-size="44" fill="#fff" text-anchor="middle">${a.title}</text>
 </svg>`;
 
@@ -134,6 +150,7 @@ for (const a of [...ALBUMS, NEW]) if (a.id !== "live") covers.set(a.id, await dr
 const photoOf = (id) =>
   draw(`<div style="width:900px;height:1200px;background:#a98b6a;display:grid;place-items:center"><img style="width:720px;transform:translate(8px,-14px) rotate(1.5deg);box-shadow:0 8px 40px #0008" src="data:image/png;base64,${covers.get(id).toString("base64")}"></div>`, 900, 1200, "jpeg");
 const lampsPhoto = await photoOf("lamps");
+const wordlessPhoto = await photoOf("wordless");
 const barcodePhoto = await draw(barcodeSvg(ALBUMS.find((a) => a.id === "tides").barcode), 800, 600, "jpeg");
 
 async function device(name, options) {
@@ -148,6 +165,7 @@ async function device(name, options) {
       const png = covers.get(url.pathname.split("/")[2]);
       return route.fulfill(png ? { body: png, contentType: "image/png", headers: cors } : { status: 404, headers: cors });
     }
+    if (url.host === "generativelanguage.googleapis.com") return route.fulfill({ ...google(req, url), headers: cors });
     if (url.host === "api.github.com") return route.fulfill({ ...github(req, url), headers: cors });
     problems.push(`${name} asked for ${url.href}`);
     return route.abort();
@@ -157,7 +175,7 @@ async function device(name, options) {
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && !/status of 40[14]|^Estimating resolution/.test(m.text()) && problems.push(`${name}: ${m.text()}`));
+  page.on("console", (m) => m.type() === "error" && !/status of 4(0[014]|29)|^Estimating resolution/.test(m.text()) && problems.push(`${name}: ${m.text()}`));
   await page.goto(address);
   return page;
 }
@@ -264,6 +282,29 @@ try {
   // Everything's still there after closing the app.
   await phone.reload();
   await see(phone, "4 CDs");
+
+  // A cover with no words: no use to the reader, but its picture is recognised once that's turned on.
+  await tab(phone, "Add");
+  await pick(phone, "Photograph a CD", wordlessPhoto);
+  await see(phone, "Couldn't tell which CD this is");
+  await phone.getByRole("button", { name: "Turn on free picture recognition" }).scrollIntoViewIfNeeded();
+  await shot(phone, "phone no words");
+  await phone.getByRole("button", { name: "Turn on free picture recognition" }).click();
+  await phone.getByLabel("Google key").fill("bad-key");
+  await phone.getByRole("button", { name: "Turn on" }).click();
+  await see(phone, "Google didn't accept that key");
+  await phone.getByLabel("Google key").scrollIntoViewIfNeeded();
+  await shot(phone, "phone recognition settings");
+  await phone.getByLabel("Google key").fill("good-key");
+  await phone.getByRole("button", { name: "Turn on" }).click();
+  await see(phone, "Picture recognition is on. Google");
+  await tab(phone, "Add");
+  await pick(phone, "Photograph a CD", wordlessPhoto);
+  await see(phone, "Is this it?");
+  await phone.getByRole("button", { name: "Add Untold by Quill" }).waitFor();
+  if (photosAsked !== 1) throw new Error("Google wasn't asked about the picture");
+  await shot(phone, "phone wordless recognised");
+  await phone.getByRole("button", { name: "Start again" }).click();
 
   // Share it, then open it on the Mac.
   await tab(phone, "Settings");

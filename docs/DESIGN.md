@@ -9,7 +9,9 @@ A web app with no server of its own, published to GitHub Pages like JuraCAD.
 ## From a photo to an album (`services/identify.ts`)
 
 1. A barcode, if the photo shows one (zxing).
-2. Claude, only if the person has put their own Anthropic API key in Settings.
+2. A service that recognises the picture, if the person has put a key of their own in Settings: Google's Gemini (free, within a
+   daily allowance; `services/google.ts`), then Claude (paid; `services/claude.ts`). It gives up to three guesses, which are
+   looked up in MusicBrainz and their covers compared with the photo. Only a cover that looks right counts as certain.
 3. The words on the cover, read on the device (tesseract, self-hosted in `ocr/`), searched for in MusicBrainz.
 4. The likeliest albums' covers are compared with the photo by colour fingerprint, and the best match goes first.
 

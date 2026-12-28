@@ -19,6 +19,7 @@ const said = (e: unknown) => (e instanceof Error ? e.message : "Something went w
 const FEW = 6;
 
 export function AddView({ search }: { search: string }) {
+  const googleKey = useSettings((s) => s.googleKey);
   const claudeKey = useSettings((s) => s.claudeKey);
   const [stage, setStage] = useState<Stage>({ at: "start" });
   const [photo, setPhoto] = useState<Photo | null>(null);
@@ -65,7 +66,7 @@ export function AddView({ search }: { search: string }) {
     void work(async (mine) => {
       const ready = await preparePhoto(first);
       if (mine()) setPhoto(ready);
-      const r = await identify(ready, claudeKey, (saying) => mine() && setStage({ at: "busy", saying }));
+      const r = await identify(ready, { googleKey, claudeKey }, (saying) => mine() && setStage({ at: "busy", saying }));
       return { at: "choose", candidates: r.candidates, note: r.note };
     });
   };
@@ -153,6 +154,15 @@ export function AddView({ search }: { search: string }) {
           <div className="not-right">
             <p>{stage.candidates.length ? "Not the right one?" : null} {photo ? "Type the artist's name and JuraCD will compare your photo with all their covers." : "Try different words."}</p>
             {typeBox}
+            {photo && !googleKey && !claudeKey && (
+              <p>
+                JuraCD can only read the words on a cover by itself.{" "}
+                <button className="link" onClick={() => go("settings")}>
+                  Turn on free picture recognition
+                </button>{" "}
+                for covers with few words or none.
+              </p>
+            )}
             <div className="row">
               <button onClick={() => setByHand(true)}>Add it by hand</button>
               <button onClick={() => (waiting.length ? takePhotos(waiting) : reset())}>{waiting.length ? `Skip to the next photo (${waiting.length} left)` : "Start again"}</button>

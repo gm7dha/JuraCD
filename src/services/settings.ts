@@ -23,8 +23,9 @@ const write = (key: string, value: string | null) => {
 
 const one = <T extends string>(value: string | null, of: readonly T[], usual: T): T => (of.includes(value as T) ? (value as T) : usual);
 
-export const useSettings = create<{ theme: Theme; claudeKey: string | null; sort: SortBy; hideInstallHint: boolean }>(() => ({
+export const useSettings = create<{ theme: Theme; googleKey: string | null; claudeKey: string | null; sort: SortBy; hideInstallHint: boolean }>(() => ({
   theme: one(read("theme"), ["system", "light", "dark"] as const, "system"),
+  googleKey: read("googleKey"),
   claudeKey: read("claudeKey"),
   sort: one(read("sort"), ["artist", "title", "year", "added"] as const, "artist"),
   hideInstallHint: read("hideInstallHint") === "1",
@@ -41,6 +42,10 @@ export function setTheme(theme: Theme): void {
   write("theme", theme === "system" ? null : theme);
   useSettings.setState({ theme });
   applyTheme();
+}
+export function setGoogleKey(key: string | null): void {
+  write("googleKey", key);
+  useSettings.setState({ googleKey: key });
 }
 export function setClaudeKey(key: string | null): void {
   write("claudeKey", key);

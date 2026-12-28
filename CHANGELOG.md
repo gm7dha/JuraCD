@@ -1,5 +1,10 @@
 # Changes
 
+## 0.3.0
+
+- Covers can now be recognised by their picture, even with no words on them. It's free: turn it on in Settings with a key from
+  Google AI Studio.
+
 ## 0.2.1
 
 - A CD's page now lists its songs first, with the band, producer and other details below.
