@@ -8,6 +8,7 @@ import { toast } from "../services/store";
 import { startSyncing, stopSyncing, syncNow, useSync } from "../services/sync";
 import { APP_VERSION } from "../version";
 import { Icons } from "./icons";
+import { InsuranceList } from "./InsuranceList";
 import { go } from "./route";
 
 const NEW_REPO = `https://github.com/new?${new URLSearchParams({ name: REPO, description: "My CDs, saved by JuraCD", visibility: "private" })}`;
@@ -25,13 +26,14 @@ const LOOKS: Record<Theme, string> = { system: "Same as this device", light: "Li
 /** Whether this device can show a number on the app's icon. */
 const canBadge = "setAppBadge" in navigator && "Notification" in window;
 
-export type SettingsPage = "devices" | "covers" | "icon" | "colours" | "copy" | "about";
+export type SettingsPage = "devices" | "covers" | "icon" | "colours" | "list" | "copy" | "about";
 /** Each part of Settings, in the order they're listed. */
 const PAGES: Record<SettingsPage, { title: string; icon: ReactNode; show: () => ReactNode }> = {
   devices: { title: "Your devices", icon: <Icons.Devices />, show: () => <Sharing /> },
   covers: { title: "Recognising covers", icon: <Icons.Camera />, show: () => <Recognising /> },
   icon: { title: "Number on the icon", icon: <Icons.Bell />, show: () => <AppIcon /> },
   colours: { title: "Appearance", icon: <Icons.Look />, show: () => <Look /> },
+  list: { title: "Insurance list", icon: <Icons.Sheet />, show: () => <InsuranceList /> },
   copy: { title: "Save a copy", icon: <Icons.Save />, show: () => <Copies /> },
   about: { title: "About JuraCD", icon: <Icons.Disc />, show: () => <About /> },
 };
@@ -52,6 +54,7 @@ function SettingsList() {
     covers: googleKey ? "Google is on" : claudeKey ? "Claude is on" : "Words only",
     icon: canBadge && Notification.permission === "granted" ? "On" : "Off",
     colours: LOOKS[theme],
+    list: "Every CD, to print or save",
     copy: "A file to keep safe",
     about: `Version ${APP_VERSION}`,
   };

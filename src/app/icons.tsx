@@ -25,6 +25,8 @@ export const Icons = {
   Shuffle: icon(<path d="M4 7h3.5c4.5 0 4.5 10 9 10H20M4 17h3.5c1.6 0 2.6-1.2 3.4-2.8M13.2 9.6C14 8.1 15 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />),
   Devices: icon(<><path d="M12 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M8 20h4" /><rect x="15" y="11" width="6" height="10" rx="1.2" /></>),
   Look: icon(<><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></>),
+  Play: icon(<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />),
+  Sheet: icon(<><path d="M6 3.5h8.5L19 8v12.5H6z" /><path d="M14 3.5V8.5h5M9 12.5h7M9 16h7" /></>),
   Save: icon(<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15" />),
   Disc: icon(<><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.6" /></>),
 };

@@ -1006,6 +1006,10 @@ nav {
   flex: none;
   padding: 8px 14px;
 }
+.listen {
+  margin: 4px 0 8px;
+}
+.listen,
 .news .button,
 .shops .button {
   text-decoration: none;
@@ -1615,6 +1619,7 @@ nav {
   background: var(--warn-soft);
   color: var(--warn-ink);
 }
+.settings .blanks,
 .settings .note {
   margin-top: 12px;
 }

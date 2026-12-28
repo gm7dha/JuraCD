@@ -148,6 +148,28 @@ async function load({ key, own, find }: Source, size: Size) {
   }, size === 500);
 }
 
+/** An album's cover as a picture to draw with: from this device, or fetched (and saved) now. Undefined when there's none to be had. */
+export async function readPicture(a: Pick<Album, "id" | "photo" | "cover">): Promise<Blob | undefined> {
+  const { key, own, find } = albumPicture(a);
+  const saved = await dbGet<Saved>(own ? "photos" : "covers", key).catch(() => undefined);
+  if (saved?.bytes) return new Blob([saved.bytes], { type: saved.type });
+  if (own || !find || (saved?.missingAt && Date.now() - saved.missingAt < ASK_AGAIN)) return undefined;
+  return new Promise((ok) =>
+    enqueue(async () => {
+      try {
+        const url = await find(250);
+        const got = url ? await fetchPicture(url) : "none";
+        if (got instanceof Blob) {
+          ok(got);
+          await dbPut("covers", key, { type: got.type, bytes: await got.arrayBuffer(), size: 250 } satisfies Saved);
+        }
+      } finally {
+        ok(undefined);
+      }
+    }, true),
+  );
+}
+
 /** Look for an album's usual cover again, even if there wasn't one before. */
 export async function refetchCover(a: Pick<Album, "id" | "owned">): Promise<void> {
   await dbDelete("covers", a.id);
