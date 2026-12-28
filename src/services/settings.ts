@@ -1,8 +1,9 @@
 /** Choices kept on this device only. */
 import { create } from "zustand";
 
-import type { SortBy } from "../model/library";
+import { ALBUM_SORTS, ARTIST_SORTS, type ArtistSort, type SortBy } from "../model/library";
 
+export type Layout = "grid" | "list";
 export type Theme = "system" | "light" | "dark";
 
 const read = (key: string): string | null => {
@@ -23,11 +24,27 @@ const write = (key: string, value: string | null) => {
 
 const one = <T extends string>(value: string | null, of: readonly T[], usual: T): T => (of.includes(value as T) ? (value as T) : usual);
 
-export const useSettings = create<{ theme: Theme; googleKey: string | null; claudeKey: string | null; sort: SortBy; hideInstallHint: boolean }>(() => ({
+interface Settings {
+  theme: Theme;
+  googleKey: string | null;
+  claudeKey: string | null;
+  /** How albums are shown, and artists. */
+  sort: SortBy;
+  artistSort: ArtistSort;
+  layout: Layout;
+  artistLayout: Layout;
+  hideInstallHint: boolean;
+}
+
+const LAYOUTS = ["grid", "list"] as const;
+export const useSettings = create<Settings>(() => ({
   theme: one(read("theme"), ["system", "light", "dark"] as const, "system"),
   googleKey: read("googleKey"),
   claudeKey: read("claudeKey"),
-  sort: one(read("sort"), ["artist", "title", "year", "added"] as const, "artist"),
+  sort: one(read("sort"), ALBUM_SORTS, "artist"),
+  artistSort: one(read("artistSort"), ARTIST_SORTS, "name"),
+  layout: one(read("layout"), LAYOUTS, "grid"),
+  artistLayout: one(read("artistLayout"), LAYOUTS, "grid"),
   hideInstallHint: read("hideInstallHint") === "1",
 }));
 
@@ -51,9 +68,10 @@ export function setClaudeKey(key: string | null): void {
   write("claudeKey", key);
   useSettings.setState({ claudeKey: key });
 }
-export function setSort(sort: SortBy): void {
-  write("sort", sort);
-  useSettings.setState({ sort });
+/** Change how albums or artists are shown. */
+export function setShown(choice: Partial<Pick<Settings, "sort" | "artistSort" | "layout" | "artistLayout">>): void {
+  for (const [key, value] of Object.entries(choice)) write(key, value);
+  useSettings.setState(choice);
 }
 export function dismissInstallHint(): void {
   write("hideInstallHint", "1");

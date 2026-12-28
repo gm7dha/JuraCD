@@ -46,6 +46,13 @@ export interface Artist {
   checked?: number;
   /** When the whole list of albums was last fetched. */
   full?: number;
+
+  /** The photo found for them, as a file name on Wikimedia Commons, and when it was looked for: a third part that syncs on its own. */
+  picture?: string;
+  pictured?: number;
+  /** The person's choice instead: another file on Commons, or a photo of their own (the number says which). */
+  picked?: string;
+  photo?: number;
 }
 
 export interface Album {
@@ -80,6 +87,8 @@ export interface Album {
   seen?: "soon" | "out";
   /** Uses the person's own photo as the cover; the number says which photo. */
   photo?: number;
+  /** Uses another edition's cover: MusicBrainz's id of that edition. */
+  cover?: string;
 }
 
 export interface Library {

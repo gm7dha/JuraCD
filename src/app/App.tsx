@@ -6,14 +6,14 @@ import { useStore } from "../services/store";
 import { useSync } from "../services/sync";
 import { AddView } from "./AddView";
 import { AlbumSheet } from "./AlbumSheet";
-import { ArtistPage, ArtistsView } from "./ArtistsView";
+import { ArtistPage } from "./ArtistPage";
 import { Icons } from "./icons";
 import { LibraryView } from "./LibraryView";
 import { NewView } from "./NewView";
 import { back, go, useRoute, type Screen } from "./route";
 import { SettingsView } from "./SettingsView";
 
-const TITLES: Record<Screen, string> = { library: "Library", artists: "Artists", artist: "", add: "Add a CD", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", artists: "Artists", artist: "", add: "Add a CD", new: "New albums", settings: "Settings" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -51,8 +51,8 @@ export function App() {
         <span className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /> JuraCD
         </span>
-        {tab("library", "Library", <Icons.Library />)}
         {tab("artists", "Artists", <Icons.Artists />)}
+        {tab("albums", "Albums", <Icons.Disc />)}
         {tab("add", "Add", <Icons.Camera />)}
         {tab("new", "New", <Icons.Bell />, count)}
         {tab("settings", "Settings", <Icons.Settings />)}
@@ -75,8 +75,8 @@ export function App() {
         <InstallHint />
         {ready && (
           <>
-            {route.screen === "library" && <LibraryView key={route.id} search={route.id} />}
-            {route.screen === "artists" && <ArtistsView />}
+            {route.screen === "albums" && <LibraryView key={`albums/${route.id}`} show="albums" search={route.id} />}
+            {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
             {route.screen === "new" && <NewView />}

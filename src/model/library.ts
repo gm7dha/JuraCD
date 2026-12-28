@@ -75,8 +75,21 @@ export function setDetails(lib: Library, id: string, details: AlbumDetails | und
   return a ? putAlbum(lib, clean({ ...a, details, detailed: now, detailsOf: release })) : lib;
 }
 
-export const setPhoto = (lib: Library, id: string, photo: number | undefined, now: number): Library =>
-  editAlbum(lib, id, now, { photo });
+/** Choose an album's cover: the person's own photo, another edition's, or (neither) the usual one. */
+export const setCover = (lib: Library, id: string, choice: { photo?: number; cover?: string }, now: number): Library =>
+  editAlbum(lib, id, now, { photo: choice.photo, cover: choice.cover });
+
+/** Choose an artist's photo: the person's own, one from Commons, or (neither) the one found for them. */
+export function setArtistPhoto(lib: Library, id: string, choice: { photo?: number; picked?: string }, now: number): Library {
+  const a = lib.artists[id];
+  return a ? { ...lib, artists: { ...lib.artists, [id]: clean({ ...a, photo: choice.photo, picked: choice.picked, changed: now }) } } : lib;
+}
+
+/** Keep the photo found for an artist (nothing, if there isn't one). */
+export function setFoundPicture(lib: Library, id: string, picture: string | undefined, now: number): Library {
+  const a = lib.artists[id];
+  return a ? { ...lib, artists: { ...lib.artists, [id]: clean({ ...a, picture, pictured: now }) } } : lib;
+}
 
 /** Dismiss an album's alert. One that isn't out yet comes back on the day it's released. */
 export function dismissAlert(lib: Library, id: string, now: number): Library {
@@ -152,6 +165,7 @@ function mergeAlbum(a: Album, b: Album): Album {
     condition: x.condition,
     seen: x.seen,
     photo: x.photo,
+    cover: x.cover,
   });
   const extra = (x: Album) => ({ detailed: x.detailed, detailsOf: x.detailsOf, details: x.details });
   return clean({
@@ -164,10 +178,12 @@ function mergeAlbum(a: Album, b: Album): Album {
 
 function mergeArtist(a: Artist, b: Artist): Artist {
   const facts = (x: Artist) => ({ id: x.id, name: x.name, sort: x.sort, facts: x.facts });
-  const mine = (x: Artist) => ({ changed: x.changed, removed: x.removed || undefined });
+  const mine = (x: Artist) => ({ changed: x.changed, removed: x.removed || undefined, picked: x.picked, photo: x.photo });
+  const found = (x: Artist) => ({ pictured: x.pictured, picture: x.picture });
   return clean({
     ...later(facts(a), facts(b), a.facts, b.facts),
     ...later(mine(a), mine(b), a.changed, b.changed),
+    ...later(found(a), found(b), a.pictured ?? 0, b.pictured ?? 0),
     checked: most(a.checked, b.checked),
     full: most(a.full, b.full),
   });
@@ -209,8 +225,8 @@ export function mergeLibraries(a: Library, b: Library): Library {
   return tidy({ artists: mergeRecords(a.artists, b.artists, mergeArtist), albums: mergeRecords(a.albums, b.albums, mergeAlbum) });
 }
 
-/** 2 added what the person writes about their copy, which a version 1 app would lose when it saves. */
-const VERSION = 2;
+/** 2 added what the person writes about their copy, and 3 the pictures they choose: an older app would lose them when it saves. */
+const VERSION = 3;
 
 /** A library as text: always the same text for the same library, one record a line. */
 export function writeLibrary(lib: Library): string {
@@ -237,7 +253,7 @@ export function readLibrary(source: string): Library {
   if (raw?.format !== "juracd" || !Array.isArray(raw.artists) || !Array.isArray(raw.albums)) {
     throw new Error("That file isn't a JuraCD library.");
   }
-  if (![1, VERSION].includes(num(raw.version) ?? 0)) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
+  if (![1, 2, VERSION].includes(num(raw.version) ?? 0)) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
   const lib = emptyLibrary();
   for (const x of raw.artists as Record<string, unknown>[]) {
     if (!text(x?.id) || !text(x.name)) continue;
@@ -250,6 +266,10 @@ export function readLibrary(source: string): Library {
       removed: x.removed === true || undefined,
       checked: num(x.checked),
       full: num(x.full),
+      picture: text(x.picture) ? x.picture : undefined,
+      pictured: num(x.pictured),
+      picked: text(x.picked) ? x.picked : undefined,
+      photo: num(x.photo),
     });
   }
   for (const x of raw.albums as Record<string, unknown>[]) {
@@ -275,6 +295,7 @@ export function readLibrary(source: string): Library {
       detailsOf: text(x.detailsOf) ? x.detailsOf : undefined,
       seen: x.seen === "soon" || x.seen === "out" ? x.seen : undefined,
       photo: num(x.photo),
+      cover: text(x.cover) ? x.cover : undefined,
     });
   }
   return lib;
@@ -282,7 +303,10 @@ export function readLibrary(source: string): Library {
 
 // ---------------------------------------------------------------- looking things up
 
-export type SortBy = "artist" | "title" | "year" | "added";
+export const ALBUM_SORTS = ["artist", "artist-z", "title", "title-z", "year-new", "year", "added"] as const;
+export type SortBy = (typeof ALBUM_SORTS)[number];
+export const ARTIST_SORTS = ["name", "name-z", "most", "added"] as const;
+export type ArtistSort = (typeof ARTIST_SORTS)[number];
 
 const order = new Intl.Collator("en", { sensitivity: "base", numeric: true, ignorePunctuation: true }).compare;
 /** "The Wall" sorts under W. */
@@ -293,10 +317,16 @@ export const byDate = (a: Album, b: Album): number => (a.date || "9999").localeC
 export function sortAlbums(lib: Library, albums: Album[], by: SortBy): Album[] {
   const artist = (a: Album) => lib.artists[a.artist]?.sort ?? "";
   const byArtist = (a: Album, b: Album) => order(artist(a), artist(b)) || byDate(a, b);
+  const byTitle = (a: Album, b: Album) => order(titleKey(a.title), titleKey(b.title)) || byArtist(a, b);
   const compare: Record<SortBy, (a: Album, b: Album) => number> = {
     artist: byArtist,
-    title: (a, b) => order(titleKey(a.title), titleKey(b.title)) || byArtist(a, b),
+    // Each artist's own albums stay in the order they came out.
+    "artist-z": (a, b) => order(artist(b), artist(a)) || byDate(a, b),
+    title: byTitle,
+    "title-z": (a, b) => byTitle(b, a),
     year: (a, b) => byDate(a, b) || byArtist(a, b),
+    // Ones with no date go last either way.
+    "year-new": (a, b) => Number(!a.date) - Number(!b.date) || byDate(b, a) || byArtist(a, b),
     added: (a, b) => (b.ownedAt ?? 0) - (a.ownedAt ?? 0) || byArtist(a, b),
   };
   return [...albums].sort(compare[by]);
@@ -341,7 +371,19 @@ export function artistRows(lib: Library, now: number): ArtistRow[] {
     }
   }
   for (const r of rows.values()) r.owned.sort(byDate);
-  return [...rows.values()].sort((a, b) => order(a.artist.sort, b.artist.sort));
+  return sortArtists([...rows.values()], "name");
+}
+
+export function sortArtists(rows: ArtistRow[], by: ArtistSort): ArtistRow[] {
+  const byName = (a: ArtistRow, b: ArtistRow) => order(a.artist.sort, b.artist.sort);
+  const latest = (r: ArtistRow) => Math.max(0, ...r.owned.map((a) => a.ownedAt ?? 0));
+  const compare: Record<ArtistSort, (a: ArtistRow, b: ArtistRow) => number> = {
+    name: byName,
+    "name-z": (a, b) => byName(b, a),
+    most: (a, b) => b.owned.length - a.owned.length || byName(a, b),
+    added: (a, b) => latest(b) - latest(a) || byName(a, b),
+  };
+  return [...rows].sort(compare[by]);
 }
 
 /** Albums with an alert showing, newest release first. */
@@ -380,6 +422,15 @@ export function dueChecks(lib: Library, now: number, before = now - CHECK_EVERY)
   }
   full.sort((a, b) => (lib.artists[a]!.full ?? 0) - (lib.artists[b]!.full ?? 0));
   return { full, quick };
+}
+
+/** Artists whose photo needs looking for: never looked for, or long enough ago that there may be one now. */
+export function duePictures(lib: Library, now: number): string[] {
+  const followed = new Set(Object.values(lib.albums).filter((a) => a.owned).map((a) => a.artist));
+  return Object.values(lib.artists)
+    .filter((a) => !a.removed && followed.has(a.id) && hasDiscography(a.id) && (!a.pictured || now - a.pictured > 180 * DAY))
+    .sort((a, b) => (a.pictured ?? 0) - (b.pictured ?? 0))
+    .map((a) => a.id);
 }
 
 /** CDs whose details need fetching: never fetched, fetched for another edition, or long enough ago that gaps may have been filled. */

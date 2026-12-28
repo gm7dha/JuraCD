@@ -38,6 +38,13 @@ year; anyone else playing is a guest. Details are a third part of an album's rec
 are asked for again after six months in case gaps have been filled. Searching needs all the words to be in the title, artist,
 year, own notes and any one song, person, label or genre.
 
+## Pictures (`services/covers.ts`, `services/commons.ts`)
+
+Covers come from the Cover Art Archive. An artist's photo is the one Wikidata gives for their MusicBrainz id, from Wikimedia
+Commons, looked for in the background once and again after six months; until there is one, one of their covers stands in. For
+either, the person can choose their own photo, or another from the internet: covers of the album's other editions, or Commons'
+photos of the artist (its own category there first, as a name alone can mean something else). The choice is part of what syncs, and own photos go in `photos/`.
+
 ## Manners
 
 MusicBrainz allows one request a second (`services/musicbrainz.ts` queues them) and is often busy for a second or two, so

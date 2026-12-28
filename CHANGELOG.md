@@ -1,5 +1,12 @@
 # Changes
 
+## 0.4.0
+
+- Artists is now the first tab, where the app opens, and Albums is second, in place of Library. Each can be shown as
+  thumbnails or a list, in its own order: A to Z, Z to A and more.
+- Artists have photos, found by themselves on Wikimedia Commons.
+- Choose the picture for any artist or album: your own photo, or another from the internet.
+
 ## 0.3.0
 
 - Covers can now be recognised by their picture, even with no words on them. It's free: turn it on in Settings with a key from

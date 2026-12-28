@@ -122,12 +122,12 @@ describe("two devices", () => {
 
 describe("the library file", () => {
   it("reads back what it wrote", () => {
-    const lib = L.setPhoto(L.setNote(listed(shelf()), "morning", "notes", "Signed", now), "maybe", 5, now);
+    const lib = L.setCover(L.setNote(listed(shelf()), "morning", "notes", "Signed", now), "maybe", { photo: 5 }, now);
     expect(L.writeLibrary(L.readLibrary(L.writeLibrary(lib)))).toBe(L.writeLibrary(lib));
   });
   it("refuses other files in plain words", () => {
     expect(() => L.readLibrary("hello")).toThrow("isn't a JuraCD library");
-    expect(() => L.readLibrary('{"format":"juracd","version":3,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
+    expect(() => L.readLibrary('{"format":"juracd","version":4,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
   });
 });
 
@@ -189,7 +189,58 @@ describe("the details of a CD", () => {
     expect(both.albums.maybe).toMatchObject({ price: "£3", condition: "Good", details });
     expect(L.writeLibrary(L.readLibrary(L.writeLibrary(both)))).toBe(L.writeLibrary(both));
   });
-  it("still reads a version 1 library", () => {
-    expect(Object.keys(L.readLibrary(L.writeLibrary(base).replace('"version":2', '"version":1')).albums)).toHaveLength(2);
+  it("still reads older libraries", () => {
+    for (const v of [1, 2]) expect(Object.keys(L.readLibrary(L.writeLibrary(base).replace('"version":3', `"version":${v}`)).albums)).toHaveLength(2);
+  });
+});
+
+describe("putting the library in order", () => {
+  const by = (id: string, title: string, date: string, name: string, sort: string) => album(id, title, date, { artistId: name, artistName: name, artistSort: sort });
+  let lib = L.emptyLibrary();
+  [by("wall", "The Wall", "1979", "Pink Floyd", "Pink Floyd"), by("low", "Low", "1977", "David Bowie", "Bowie, David"), by("heroes", "Heroes", "1977-10", "David Bowie", "Bowie, David"), by("demo", "Demo", "", "Zed", "Zed")].forEach(
+    (a, i) => (lib = L.addOwned(lib, a, now + i)),
+  );
+  const sorted = (how: L.SortBy) => L.sortAlbums(lib, Object.values(lib.albums), how).map((a) => a.id);
+  const people = (how: L.ArtistSort) => L.sortArtists(L.artistRows(lib, now), how).map((r) => r.artist.name);
+  it("sorts albums each way", () => {
+    expect(sorted("artist")).toEqual(["low", "heroes", "wall", "demo"]);
+    expect(sorted("artist-z")).toEqual(["demo", "wall", "low", "heroes"]);
+    expect(sorted("title")).toEqual(["demo", "heroes", "low", "wall"]);
+    expect(sorted("title-z")).toEqual(["wall", "low", "heroes", "demo"]);
+    expect(sorted("year")).toEqual(["low", "heroes", "wall", "demo"]);
+    expect(sorted("year-new")).toEqual(["wall", "heroes", "low", "demo"]);
+    expect(sorted("added")).toEqual(["demo", "heroes", "low", "wall"]);
+  });
+  it("sorts artists each way", () => {
+    expect(people("name")).toEqual(["David Bowie", "Pink Floyd", "Zed"]);
+    expect(people("name-z")).toEqual(["Zed", "Pink Floyd", "David Bowie"]);
+    expect(people("most")).toEqual(["David Bowie", "Pink Floyd", "Zed"]);
+    expect(people("added")).toEqual(["Zed", "David Bowie", "Pink Floyd"]);
+  });
+});
+
+describe("chosen pictures", () => {
+  it("are kept when saved, and reach the other device with whatever it found", () => {
+    const start = shelf();
+    const phone = L.setArtistPhoto(L.setCover(start, "morning", { cover: "japan" }, now + 1), "oasis", { picked: "Oasis live.jpg" }, now + 1);
+    const mac = L.setFoundPicture(start, "oasis", "Oasis.jpg", now + 5);
+    const both = L.mergeLibraries(phone, mac);
+    expect(L.writeLibrary(L.mergeLibraries(mac, phone))).toBe(L.writeLibrary(both));
+    const read = L.readLibrary(L.writeLibrary(both));
+    expect(read.artists.oasis).toMatchObject({ picked: "Oasis live.jpg", picture: "Oasis.jpg" });
+    expect(read.albums.morning!.cover).toBe("japan");
+  });
+  it("replace one another, and can go back to the usual", () => {
+    const own = L.setArtistPhoto(L.setArtistPhoto(shelf(), "oasis", { picked: "a.jpg" }, now), "oasis", { photo: 7 }, now + 1);
+    expect(own.artists.oasis).toMatchObject({ photo: 7 });
+    expect(own.artists.oasis!.picked).toBeUndefined();
+    expect(L.setArtistPhoto(own, "oasis", {}, now + 2).artists.oasis!.photo).toBeUndefined();
+    const cover = L.setCover(L.setCover(shelf(), "morning", { photo: 7 }, now), "morning", { cover: "japan" }, now + 1);
+    expect(cover.albums.morning!.photo).toBeUndefined();
+  });
+  it("are looked for once for each artist with a CD", () => {
+    const lib = shelf();
+    expect(L.duePictures(lib, now)).toEqual(["oasis"]);
+    expect(L.duePictures(L.setFoundPicture(lib, "oasis", undefined, now), now + DAY)).toEqual([]);
   });
 });
