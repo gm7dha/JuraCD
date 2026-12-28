@@ -483,7 +483,7 @@ export function duePictures(lib: Library, now: number): string[] {
     .map((a) => a.id);
 }
 
-/** CDs, and ones wished for (for their Amazon links), whose details need fetching: never fetched, fetched for another edition, or long enough ago that gaps may have been filled. */
+/** CDs, and ones wished for, whose details need fetching: never fetched, fetched for another edition, or long enough ago that gaps may have been filled. */
 export function dueDetails(lib: Library, now: number): string[] {
   return Object.values(lib.albums)
     .filter((a) => (a.owned || a.wanted) && !a.id.startsWith("own-") && (!a.detailed || a.detailsOf !== a.release || now - a.detailed > 180 * DAY))

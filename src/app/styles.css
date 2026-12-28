@@ -950,24 +950,15 @@ nav {
   flex: none;
   padding: 8px 14px;
 }
-.buying {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--ink-2);
-}
 .news .button,
-.amazon .button {
+.shops .button {
   text-decoration: none;
 }
-.amazon {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
+.shops {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 8px 0 16px;
-}
-.amazon .count {
-  margin: 0;
 }
 .picked {
   margin: 4px 40px 12px;

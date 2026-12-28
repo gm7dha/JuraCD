@@ -4,11 +4,11 @@ import { isUpcoming, longDate, yearOf } from "../model/dates";
 import { matches, sortAlbums, wishes } from "../model/library";
 import { tick, toast, useStore } from "../services/store";
 import { AlbumsSwitch } from "./AlbumsSwitch";
-import { AmazonLink, BuyingSwitch } from "./Amazon";
 import { WishButton } from "./AlbumTile";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { go, openAlbum } from "./route";
+import { ShopLinks } from "./ShopLinks";
 
 /** Few enough to look through without a search box. */
 const FEW = 10;
@@ -49,12 +49,6 @@ export function WishList() {
           </button>
         </div>
       )}
-      {all.length > 0 && (
-        <div className="buying">
-          <span>On Amazon</span>
-          <BuyingSwitch />
-        </div>
-      )}
       <ul className="news">
         {shown.map((a) => (
           <li key={a.id}>
@@ -67,7 +61,7 @@ export function WishList() {
               </span>
             </button>
             <span className="news-actions">
-              <AmazonLink album={a} />
+              <ShopLinks album={a} />
               <button
                 onClick={() => {
                   tick(a.id, true);

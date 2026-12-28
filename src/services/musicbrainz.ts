@@ -3,7 +3,6 @@
  * made them and when. It allows one request a second, so requests queue here;
  * ones somebody is waiting for go first.
  */
-import { amazonNumber } from "../model/amazon";
 import { pickRelease, readDetails, type ArtistAnswer, type Release } from "../model/details";
 import { hasDiscography } from "../model/library";
 import type { Album, AlbumDetails, FoundAlbum, Kind } from "../model/types";
@@ -190,11 +189,9 @@ const lineUps = new Map<string, Promise<ArtistAnswer>>();
 /** Who's on an album, who made it, its label, genre and songs. */
 export async function fetchDetails(album: Pick<Album, "id" | "artist" | "date" | "release">, background = false): Promise<AlbumDetails> {
   let id = album.release;
-  let asin: string | undefined;
   if (!id) {
     const r = await get<{ releases?: Release[] }>("release", { "release-group": album.id, status: "official", inc: "labels+media", limit: "100" }, background);
     id = pickRelease(r.releases ?? [])?.id;
-    asin = amazonNumber(r.releases ?? []);
   }
   const release = id
     ? await get<Release>(`release/${id}`, { inc: "recordings+labels+release-groups+genres+artist-rels+recording-level-rels+work-rels+work-level-rels" }, background)
@@ -209,7 +206,7 @@ export async function fetchDetails(album: Pick<Album, "id" | "artist" | "date" |
     }
     artist = await asked;
   }
-  return { ...readDetails(release, artist, album.date), ...(asin ? { asin } : {}) };
+  return readDetails(release, artist, album.date);
 }
 
 export interface Edition {
