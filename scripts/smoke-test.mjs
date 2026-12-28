@@ -514,7 +514,15 @@ try {
   // Numbers, and something to play.
   await phone.getByRole("button", { name: "Summary" }).click();
   await see(phone, "Spending counts the 1 of your 4 CDs");
+  await see(phone, "Did you know?");
   await shot(phone, "phone summary");
+  const told = await phone.locator(".facts").innerText();
+  await phone.getByRole("button", { name: "Tell me more" }).click();
+  if ((await phone.locator(".facts").innerText()) === told) throw new Error("There were no more facts");
+  await phone.getByRole("button", { name: /^2010s/ }).click();
+  if ((await phone.locator(".shelf li").count()) !== 1) throw new Error("The 2010s should show their one CD");
+  await phone.locator(".genres").scrollIntoViewIfNeeded();
+  await shot(phone, "phone summary charts");
   await phone.getByRole("button", { name: "Indie rock" }).click();
   await see(phone, "3 of your 4 CDs");
   await phone.getByRole("button", { name: "Pick one for me" }).click();

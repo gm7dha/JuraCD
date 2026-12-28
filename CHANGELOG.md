@@ -1,5 +1,11 @@
 # Changes
 
+## 0.7.0
+
+- A new look for the summary of your collection: your latest covers fanned out beside the number of CDs, a chart of the decades
+  (press one to see its CDs), genres as the rings of a disc, and your artists with their pictures.
+- Did you know? Fun facts worked out from your own CDs, with more at a press.
+
 ## 0.6.3
 
 - An artist's photo can be the cover of one of their albums: tap Change photo on their page.

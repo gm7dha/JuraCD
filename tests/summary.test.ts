@@ -21,18 +21,19 @@ describe("the collection in numbers", () => {
       spent: 6.3,
       priced: 2,
       topArtists: [
-        { id: "Blur", name: "Blur", count: 2 },
-        { id: "Abba", name: "Abba", count: 1 },
+        { id: "Blur", name: "Blur", count: 2, cover: "a" },
+        { id: "Abba", name: "Abba", count: 1, cover: "c" },
       ],
       genres: [
         { name: "Rock", count: 2 },
         { name: "Britpop", count: 1 },
       ],
       decades: [
-        { name: "1990s", count: 1 },
-        { name: "2000s", count: 0 },
-        { name: "2010s", count: 1 },
+        { name: "1990s", count: 1, albums: ["a"] },
+        { name: "2000s", count: 0, albums: [] },
+        { name: "2010s", count: 1, albums: ["b"] },
       ],
+      latest: ["c", "a", "b"],
     });
   });
   it("leaves out what's only wished for", () => {
