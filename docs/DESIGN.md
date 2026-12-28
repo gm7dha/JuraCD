@@ -46,6 +46,17 @@ until one of their albums is ticked or wished for; then they come in with all th
 The shop links (`model/shops.ts`) are plain searches of Amazon UK and eBay UK for the artist, the album and CD. Prices can't be shown: Amazon
 gives them only to affiliates with ten sales in the last 30 days, and other services charge.
 
+Listen on Apple Music (`model/listen.ts`, `services/listen.ts`) starts as a search of music.apple.com. When an album's page opens,
+Apple's free catalogue search (no key, about 20 questions a minute) is asked for the album, and the button then opens the album
+itself. Anything but a plain match on artist and title is left as the search.
+
+## The insurance list (`model/insurance.ts`, `services/insurance.ts`)
+
+Settings draws the list on A4 pages and joins them into a PDF (`model/pdf.ts`). It's done here rather than with the browser's own
+printing, which does nothing in an app opened from an iPhone's Home Screen; the share sheet has Print, Mail and Save to Files. The pages
+are pictures, so any alphabet comes out right with no fonts to carry about. The file is made as soon as the page opens, because an
+iPhone only allows sharing straight after a tap. The spreadsheet is a CSV with prices as plain numbers.
+
 ## Typing names (`model/suggest.ts`, `services/suggest.ts`)
 
 Suggestions come from the library at once, and from MusicBrainz after a short pause in the typing. It's asked for each word as

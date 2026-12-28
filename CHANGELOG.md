@@ -1,5 +1,11 @@
 # Changes
 
+## 0.10.0
+
+- Listen on Apple Music: a button on every album's page, handy for trying one on your wish list before you buy it.
+- Insurance list, in Settings: every CD you own with its cover, condition, where you bought it and what you paid, ready to print
+  or save as a PDF, or as a spreadsheet for Numbers or Excel.
+
 ## 0.9.1
 
 - The fun facts are shuffled each time you open the summary page, and none comes round again until you've seen them all.
