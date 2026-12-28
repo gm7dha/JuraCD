@@ -274,6 +274,26 @@ nav {
 }
 .search > input:not([type="checkbox"]) {
   padding-left: 40px;
+  padding-right: 44px;
+}
+/* The browser's own X, which iPhones don't have. */
+.search > input::-webkit-search-cancel-button {
+  display: none;
+}
+.search > .clear {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-3);
 }
 .sort {
   display: flex;

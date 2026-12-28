@@ -10,6 +10,7 @@ import { Icons } from "./icons";
 import { NearestNote } from "./NearestNote";
 import { pickFrom } from "./pick";
 import { go } from "./route";
+import { SearchBox } from "./SearchBox";
 import { ALBUM_SORT_NAMES, SortBox } from "./SortBox";
 
 const ARTIST_SORTS: [ArtistSort, string][] = [
@@ -23,6 +24,9 @@ const MOST_MISSING = 60;
 
 /** What was last typed on each tab, for coming back to it. */
 const lastSearch = { albums: "", artists: "" };
+export const forgetSearch = (show: keyof typeof lastSearch) => {
+  lastSearch[show] = "";
+};
 
 /** The person's albums, or their artists. `search` = a name tapped on an album, looked up here. */
 export function LibraryView({ show, search: asked }: { show: "albums" | "artists"; search?: string }) {
@@ -78,19 +82,15 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
     <>
       {!artists && <AlbumsSwitch />}
       <div className="searchbar">
-        <label className="search">
-          <Icons.Search size={20} />
-          <input
-            type="search"
-            placeholder="Search albums, songs, people…"
-            aria-label="Search your library"
-            value={typed}
-            onChange={(e) => {
-              lastSearch[show] = e.target.value;
-              setTyped(e.target.value);
-            }}
-          />
-        </label>
+        <SearchBox
+          name="Search your library"
+          placeholder="Search albums, songs, people…"
+          value={typed}
+          onChange={(text) => {
+            lastSearch[show] = text;
+            setTyped(text);
+          }}
+        />
         <div className="arrange">
           {artists ? (
             <SortBox value={artistSort} names={ARTIST_SORTS} onChange={(by) => setShown({ artistSort: by })} />

@@ -10,6 +10,7 @@ import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { NearestNote } from "./NearestNote";
 import { go, openAlbum } from "./route";
+import { SearchBox } from "./SearchBox";
 import { ShopLinks } from "./ShopLinks";
 import { ALBUM_SORT_NAMES, SortBox } from "./SortBox";
 
@@ -37,10 +38,7 @@ export function WishList() {
       )}
       {all.length > 0 && (
         <div className="searchbar">
-          <label className="search">
-            <Icons.Search size={20} />
-            <input type="search" placeholder="Search your wish list" aria-label="Search your wish list" value={typed} onChange={(e) => setTyped(e.target.value)} />
-          </label>
+          <SearchBox name="Search your wish list" placeholder="Search your wish list" value={typed} onChange={setTyped} />
           <div className="arrange">
             <SortBox value={wishSort} names={ALBUM_SORT_NAMES} onChange={(by) => setShown({ wishSort: by })} />
           </div>

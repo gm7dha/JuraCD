@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { eggTap } from "../model/easterEgg";
 import { alerts } from "../model/library";
@@ -11,7 +11,7 @@ import { ArtistPage } from "./ArtistPage";
 import { EasterEgg } from "./EasterEgg";
 import { FindArtist } from "./FindArtist";
 import { Icons } from "./icons";
-import { LibraryView } from "./LibraryView";
+import { forgetSearch, LibraryView } from "./LibraryView";
 import { NewView } from "./NewView";
 import { back, go, useRoute, type Screen } from "./route";
 import { SettingsView, settingsTitle } from "./SettingsView";
@@ -37,9 +37,11 @@ export function App() {
   const name = useStore((s) => artistIn(s, route.id)?.name);
   const place = `${route.screen}/${route.id}`;
 
+  /** Goes up with each press of a tab, so the screen starts afresh even when it's already showing. */
+  const [visit, setVisit] = useState(0);
   useLayoutEffect(() => {
     if (main.current) main.current.scrollTop = scrolled.get(place) ?? 0;
-  }, [place, ready]);
+  }, [place, ready, visit]);
   useEffect(() => {
     const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void> };
     if (ready) void nav.setAppBadge?.(count).catch(() => undefined);
@@ -55,7 +57,11 @@ export function App() {
   };
 
   const press = (screen: Screen) => {
+    // A tab always goes to the very start of its section: the first screen, from the top, with nothing searched for.
+    if (screen === "albums" || screen === "artists") forgetSearch(screen);
+    scrolled.delete(`${screen}/`);
     go(screen);
+    setVisit((n) => n + 1);
     if (screen === "settings") settingsPressed();
     else taps.current = [];
   };
@@ -98,7 +104,7 @@ export function App() {
         )}
         <InstallHint />
         {ready && (
-          <>
+          <Fragment key={visit}>
             {route.screen === "albums" && <LibraryView key={`albums/${route.id}`} show="albums" search={route.id} />}
             {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
             {route.screen === "wishes" && <WishList />}
@@ -108,7 +114,7 @@ export function App() {
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
             {route.screen === "new" && <NewView />}
             {route.screen === "settings" && <SettingsView key={route.id} page={route.id} />}
-          </>
+          </Fragment>
         )}
       </main>
       {ready && route.album && <AlbumSheet key={route.album} id={route.album} onClose={() => back(place.replace(/\/$/, ""))} />}

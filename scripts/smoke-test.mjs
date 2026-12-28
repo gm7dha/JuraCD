@@ -488,7 +488,10 @@ try {
   await shot(phone, "phone wish list");
   await phone.getByLabel("Search your wish list").fill("stories");
   await see(phone, "1 of 2");
-  await phone.getByLabel("Search your wish list").fill("");
+  await shot(phone, "phone wish list search");
+  await phone.getByRole("button", { name: "Clear", exact: true }).click();
+  await see(phone, "2 albums to look out for");
+  if (await phone.getByRole("button", { name: "Clear", exact: true }).count()) throw new Error("There's an X with nothing to clear");
   await phone.getByRole("button", { name: "Untold Stories Quill" }).click();
   await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
   await shot(phone, "phone wished album");
@@ -511,7 +514,25 @@ try {
   await phone.waitForFunction((t) => document.querySelector(".sheet h2").textContent !== t, suggested);
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
-  await phone.getByRole("searchbox").fill("");
+
+  // A tab goes to the very start of its section, with nothing searched for, even when it's showing already.
+  await tab(phone, "Albums");
+  await see(phone, "4 CDs");
+  const librarySearch = phone.getByLabel("Search your library");
+  if (await librarySearch.inputValue()) throw new Error("The tab kept the search");
+  await librarySearch.fill("harbour");
+  const size = phone.viewportSize();
+  await phone.setViewportSize({ width: size.width, height: 380 });
+  await phone.locator("main").evaluate((m) => m.scrollTo(0, 100));
+  if (!(await phone.locator("main").evaluate((m) => m.scrollTop))) throw new Error("There was nothing to scroll");
+  await tab(phone, "Albums");
+  await phone.waitForFunction(() => document.querySelector("main").scrollTop === 0 && !document.querySelector("main input[type=search]").value);
+  await phone.setViewportSize(size);
+  await librarySearch.fill("harbour");
+  await tab(phone, "New");
+  await tab(phone, "Albums");
+  await see(phone, "4 CDs");
+  if (await librarySearch.inputValue()) throw new Error("Coming back by the tab kept the search");
 
   // Share it, then open it on the Mac.
   await tab(phone, "Settings");
