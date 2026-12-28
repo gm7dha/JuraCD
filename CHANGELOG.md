@@ -1,5 +1,11 @@
 # Changes
 
+## 0.13.0
+
+- Concerts, on the New tab: UK concerts coming up by artists you have a CD of, soonest first, with how far away each one is. Use
+  your location or type a town, and choose how far you'd go. Tap one to see it on Ticketmaster. It needs a free Ticketmaster key,
+  and the page takes you through getting one.
+
 ## 0.12.0
 
 - Tidy up, on the Summary page: a list of the CDs with no cover, price or condition. Press "Fill them in" and they come up one
