@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { facts } from "../model/facts";
+import { facts, forToday } from "../model/facts";
 import { inMoney, summarise, type Summary, type Tally } from "../model/summary";
 import type { Library } from "../model/types";
 import { useStore } from "../services/store";
@@ -87,9 +87,9 @@ const Covers = ({ className, lib, ids }: { className: string; lib: Library; ids:
 
 const AT_ONCE = 2;
 
-/** Two at a time, going round. */
+/** Two at a time, going round, in a new order each day. */
 function Facts({ lib }: { lib: Library }) {
-  const all = useMemo(() => facts(lib, Date.now()), [lib]);
+  const all = useMemo(() => forToday(facts(lib, Date.now()), Date.now()), [lib]);
   const [from, setFrom] = useState(0);
   const showing = all.length <= AT_ONCE ? all : Array.from({ length: AT_ONCE }, (_, i) => all[(from + i) % all.length]!);
   return (
