@@ -30,8 +30,11 @@ export const useRoute = (): Route => parseRoute(useSyncExternalStore(listen, () 
 
 let opened = 0;
 export function go(screen: Screen, id = ""): void {
+  const hash = `#${id ? `${screen}/${encodeURIComponent(id)}` : screen}`;
+  // Pressing the tab that's already showing adds nothing to go back from.
+  if (location.hash === hash) return;
   opened++;
-  location.hash = id ? `${screen}/${encodeURIComponent(id)}` : screen;
+  location.hash = hash;
 }
 export function openAlbum(id: string): void {
   opened++;

@@ -1,5 +1,9 @@
 # Changes
 
+## 0.5.2
+
+- The little surprise has moved to the Settings tab.
+
 ## 0.5.1
 
 - Each album on the wish list has a button for Amazon UK and one for eBay, which search for the artist, the album and "CD".

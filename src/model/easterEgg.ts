@@ -1,4 +1,4 @@
-/** A little surprise, as in JuraCAD: press About JuraCD in Settings 5 times within 5 seconds. */
+/** A little surprise, as in JuraCAD: press the Settings tab 5 times within 5 seconds. */
 export const EGG_TAPS = 5;
 export const EGG_WINDOW_MS = 5000;
 
