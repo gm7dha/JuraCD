@@ -535,7 +535,13 @@ try {
   await shot(phone, "phone summary");
   const told = await phone.locator(".facts").innerText();
   await phone.getByRole("button", { name: "Tell me more" }).click();
-  if ((await phone.locator(".facts").innerText()) === told) throw new Error("There were no more facts");
+  const more = await phone.locator(".facts").innerText();
+  if (more === told) throw new Error("There were no more facts");
+  // Coming back tells different ones, not the same from the start.
+  await phone.getByRole("button", { name: "My CDs" }).click();
+  await phone.getByRole("button", { name: "Summary" }).click();
+  await see(phone, "Did you know?");
+  if ([told, more].includes(await phone.locator(".facts").innerText())) throw new Error("The facts started from the beginning again");
   await phone.getByRole("button", { name: /^2010s/ }).click();
   if ((await phone.locator(".shelf li").count()) !== 1) throw new Error("The 2010s should show their one CD");
   await phone.locator(".genres").scrollIntoViewIfNeeded();

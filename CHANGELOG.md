@@ -1,5 +1,9 @@
 # Changes
 
+## 0.9.1
+
+- The fun facts are shuffled each time you open the summary page, and none comes round again until you've seen them all.
+
 ## 0.9.0
 
 - Around ninety new kinds of fun fact on the summary page: anniversaries, what else happened the year an album came out, your longest
