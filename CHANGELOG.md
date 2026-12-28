@@ -1,5 +1,10 @@
 # Changes
 
+## 0.6.2
+
+- Every search box has an X to clear it.
+- The buttons at the bottom always go to the very start of their section: the first screen, from the top, with the search cleared.
+
 ## 0.6.1
 
 - Google is no longer given up on when it's slow or the connection drops: the photo is sent again, and quicker versions of Google

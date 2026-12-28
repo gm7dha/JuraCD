@@ -6,6 +6,7 @@ import { useStore } from "../services/store";
 import { useSuggestions } from "../services/suggest";
 import { Icons } from "./icons";
 import { go, remember } from "./route";
+import { SearchBox } from "./SearchBox";
 
 const MOST = 15;
 
@@ -37,20 +38,7 @@ export function FindArtist({ search }: { search: string }) {
           if (failed) again();
         }}
       >
-        <label className="search">
-          <Icons.Search size={20} />
-          <input
-            type="search"
-            enterKeyHint="search"
-            autoComplete="off"
-            autoCorrect="off"
-            placeholder="Any artist or band"
-            aria-label="Artist's name"
-            autoFocus={!search}
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-          />
-        </label>
+        <SearchBox name="Artist's name" placeholder="Any artist or band" enterKeyHint="search" autoComplete="off" autoCorrect="off" autoFocus={!search} value={typed} onChange={setTyped} />
         <button type="submit" disabled={!wanted}>
           Find
         </button>

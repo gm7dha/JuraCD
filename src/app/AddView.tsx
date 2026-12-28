@@ -12,6 +12,7 @@ import { checkArtists } from "../services/updates";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { go, openAlbum } from "./route";
+import { SearchBox } from "./SearchBox";
 
 type Stage = { at: "start" } | { at: "busy"; saying: string } | { at: "choose"; candidates: Candidate[]; note?: string };
 
@@ -138,10 +139,7 @@ export function AddView({ search }: { search: string }) {
         void find(text, photo);
       }}
     >
-      <label className="search">
-        <Icons.Search size={20} />
-        <input type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" placeholder="Artist, album or barcode" aria-label="Artist, album or barcode" value={typed} onChange={(e) => setTyped(e.target.value)} />
-      </label>
+      <SearchBox name="Artist, album or barcode" placeholder="Artist, album or barcode" enterKeyHint="search" autoComplete="off" autoCorrect="off" value={typed} onChange={setTyped} />
       <button type="submit" disabled={!typed.trim() || stage.at === "busy"}>
         Find
       </button>

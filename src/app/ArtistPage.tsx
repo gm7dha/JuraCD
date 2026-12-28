@@ -11,6 +11,7 @@ import { ChoosePicture } from "./ChoosePicture";
 import { ArtistPhoto } from "./Cover";
 import { Icons } from "./icons";
 import { back } from "./route";
+import { SearchBox } from "./SearchBox";
 
 const KINDS: [Kind, string][] = [
   ["studio", "Studio albums"],
@@ -84,10 +85,7 @@ export function ArtistPage({ id }: { id: string }) {
       )}
       {albums.length > 12 && (
         <div className="searchbar">
-          <label className="search">
-            <Icons.Search size={20} />
-            <input type="search" placeholder={`Search ${artist.name}`} aria-label="Search this artist's albums" value={typed} onChange={(e) => setTyped(e.target.value)} />
-          </label>
+          <SearchBox name="Search this artist's albums" placeholder={`Search ${artist.name}`} value={typed} onChange={setTyped} />
         </div>
       )}
       <div className="chips" role="group" aria-label="Which albums to show">
