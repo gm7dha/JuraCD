@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { isUpcoming, longDate, yearOf } from "../model/dates";
 import { search, sortAlbums, wishes } from "../model/library";
+import { setShown, useSettings } from "../services/settings";
 import { tick, toast, useStore } from "../services/store";
 import { AlbumsSwitch } from "./AlbumsSwitch";
 import { WishButton } from "./AlbumTile";
@@ -10,15 +11,14 @@ import { Icons } from "./icons";
 import { NearestNote } from "./NearestNote";
 import { go, openAlbum } from "./route";
 import { ShopLinks } from "./ShopLinks";
+import { ALBUM_SORT_NAMES, SortBox } from "./SortBox";
 
-/** Few enough to look through without a search box. */
-const FEW = 10;
-
-/** The albums wished for, by artist from A to Z, as a record shop's shelves are. */
+/** The albums wished for: by artist from A to Z, as a record shop's shelves are, until another order is chosen. */
 export function WishList() {
   const lib = useStore((s) => s.lib);
+  const wishSort = useSettings((s) => s.wishSort);
   const [typed, setTyped] = useState("");
-  const all = useMemo(() => sortAlbums(lib, wishes(lib), "artist"), [lib]);
+  const all = useMemo(() => sortAlbums(lib, wishes(lib), wishSort), [lib, wishSort]);
   const found = useMemo(() => search(lib, all, typed), [lib, all, typed]);
   const shown = all.filter((a) => found.albums.has(a.id));
 
@@ -35,12 +35,15 @@ export function WishList() {
           </button>
         </div>
       )}
-      {all.length > FEW && (
+      {all.length > 0 && (
         <div className="searchbar">
           <label className="search">
             <Icons.Search size={20} />
             <input type="search" placeholder="Search your wish list" aria-label="Search your wish list" value={typed} onChange={(e) => setTyped(e.target.value)} />
           </label>
+          <div className="arrange">
+            <SortBox value={wishSort} names={ALBUM_SORT_NAMES} onChange={(by) => setShown({ wishSort: by })} />
+          </div>
         </div>
       )}
       {all.length > 0 && (

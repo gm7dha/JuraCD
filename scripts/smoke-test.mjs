@@ -113,6 +113,8 @@ function github(req, url) {
 // ---------------------------------------------------------------- a pretend Google that knows one cover
 
 let photosAsked = 0;
+/** Requests about a photo still to be lost on the way, as an iPhone can lose them. */
+let toLose = 1;
 function google(req, url) {
   if (req.headers()["x-goog-api-key"] !== "good-key") return { status: 400, json: { error: { code: 400, message: "API key not valid. Please pass a valid API key." } } };
   if (req.method() === "GET") return { json: {} };
@@ -187,6 +189,10 @@ const photoOf = (id) =>
   draw(`<div style="width:900px;height:1200px;background:#a98b6a;display:grid;place-items:center"><img style="width:720px;transform:translate(8px,-14px) rotate(1.5deg);box-shadow:0 8px 40px #0008" src="data:image/png;base64,${covers.get(id).toString("base64")}"></div>`, 900, 1200, "jpeg");
 const lampsPhoto = await photoOf("lamps");
 const wordlessPhoto = await photoOf("wordless");
+/** The same photo, with the phone or the CD held sideways: the cover's top is on the left. */
+const sideways = (photo) => draw(`<img style="display:block;transform-origin:0 0;transform:translateY(900px) rotate(-90deg)" src="data:image/jpeg;base64,${photo.toString("base64")}">`, 1200, 900, "jpeg");
+const lampsSideways = await sideways(lampsPhoto);
+const wordlessSideways = await sideways(wordlessPhoto);
 const barcodePhoto = await draw(barcodeSvg(ALBUMS.find((a) => a.id === "tides").barcode), 800, 600, "jpeg");
 
 async function device(name, options) {
@@ -203,6 +209,10 @@ async function device(name, options) {
     }
     if (["www.wikidata.org", "commons.wikimedia.org"].includes(url.host)) return route.fulfill({ json: wikimedia(url), headers: cors });
     if (url.host === "thumb.wikimedia.org") return route.fulfill({ body: faces.get(decodeURIComponent(url.pathname.slice(1))), contentType: "image/jpeg", headers: cors });
+    if (url.host === "generativelanguage.googleapis.com" && req.method() === "POST" && toLose > 0) {
+      toLose--;
+      return route.abort("connectionreset");
+    }
     if (url.host === "generativelanguage.googleapis.com") return route.fulfill({ ...google(req, url), headers: cors });
     if (url.host === "api.github.com") return route.fulfill({ ...github(req, url), headers: cors });
     problems.push(`${name} asked for ${url.href}`);
@@ -213,7 +223,9 @@ async function device(name, options) {
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && !/status of 4(0[014]|29)|^Estimating resolution/.test(m.text()) && problems.push(`${name}, step ${step}: ${m.text()} ${m.location().url}`));
+  // Requests to Google are lost on purpose.
+  const meant = (m) => /ERR_CONNECTION_RESET/.test(m.text()) && m.location().url.startsWith("https://generativelanguage.googleapis.com/");
+  page.on("console", (m) => m.type() === "error" && !meant(m) && !/status of 4(0[014]|29)|^Estimating resolution/.test(m.text()) && problems.push(`${name}, step ${step}: ${m.text()} ${m.location().url}`));
   await page.goto(address);
   return page;
 }
@@ -401,6 +413,17 @@ try {
   await shot(phone, "phone already have it");
   await phone.getByRole("button", { name: "Start again" }).click();
 
+  // Photographed sideways: its words are still read, and the photo is turned the right way up.
+  const upright = async () => {
+    const [w, h] = await phone.getByAltText("Your photo").evaluate(async (img) => (await img.decode(), [img.naturalWidth, img.naturalHeight]));
+    if (w >= h) throw new Error("The sideways photo wasn't turned");
+  };
+  await pick(phone, "Photograph a CD", lampsSideways);
+  await phone.getByRole("alert").getByText("You already have this CD").waitFor({ timeout: 60_000 });
+  await upright();
+  await shot(phone, "phone sideways words");
+  await phone.getByRole("button", { name: "Start again" }).click();
+
   // A cover with no words: no use to the reader, but its picture is recognised once that's turned on.
   await pick(phone, "Photograph a CD", wordlessPhoto);
   await see(phone, "Couldn't tell which CD this is");
@@ -416,11 +439,19 @@ try {
   await phone.getByRole("button", { name: "Turn on" }).click();
   await see(phone, "Picture recognition is on. Google");
   await tab(phone, "Add");
-  await pick(phone, "Photograph a CD", wordlessPhoto);
+  await pick(phone, "Photograph a CD", wordlessSideways);
   await see(phone, "Is this it?");
+  await upright();
   await phone.getByRole("button", { name: "Add Untold by Quill" }).waitFor();
   if (photosAsked !== 1) throw new Error("Google wasn't asked about the picture");
   await shot(phone, "phone wordless recognised");
+  await phone.getByRole("button", { name: "Start again" }).click();
+  // Google can't be reached at all: it says why.
+  toLose = 99;
+  await pick(phone, "Photograph a CD", wordlessPhoto);
+  await phone.getByText("The connection to Google was lost").waitFor({ timeout: 60_000 });
+  toLose = 0;
+  await shot(phone, "phone google lost");
   await phone.getByRole("button", { name: "Start again" }).click();
 
   // An artist with nothing on the shelf, looked at without being added.
@@ -451,7 +482,13 @@ try {
   const search = async (shop) => new URL(await phone.getByRole("link", { name: `Look for Untold Stories on ${shop}`, exact: true }).getAttribute("href"));
   if ((await search("Amazon")).searchParams.get("k") !== "Quill Untold Stories CD") throw new Error("Expected an Amazon search");
   if ((await search("eBay")).searchParams.get("_nkw") !== "Quill Untold Stories CD") throw new Error("Expected an eBay search");
+  const wished = () => phone.locator(".news strong").allTextContents();
+  await phone.getByLabel("Sort by").selectOption("title-z");
+  if ((await wished()).join() !== "Untold Stories,Untold") throw new Error(`The wish list is in the order ${await wished()}`);
   await shot(phone, "phone wish list");
+  await phone.getByLabel("Search your wish list").fill("stories");
+  await see(phone, "1 of 2");
+  await phone.getByLabel("Search your wish list").fill("");
   await phone.getByRole("button", { name: "Untold Stories Quill" }).click();
   await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
   await shot(phone, "phone wished album");

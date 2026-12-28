@@ -3,12 +3,19 @@
  * and free: it uses the person's own key from Google AI Studio, within Google's
  * free daily allowance.
  */
-import { googleRefusal, readGuesses, type Guess } from "../model/guesses";
+import { googleRefusal, readGuesses, whyNoAnswer, type Guess, type NoAnswer } from "../model/guesses";
+import { firstAnswer } from "../model/race";
 import { base64 } from "./pictures";
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models";
-/** The best free one first; the others have allowances of their own, and are there if it's withdrawn. */
-const MODELS = ["gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite"];
+/**
+ * The best free one first. It can take over a minute at busy times, so the others, quicker and with allowances of their
+ * own, are asked too if it hasn't answered soon. The last is whichever Google has made its latest.
+ */
+const MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"];
+/** How long one has before the next is asked as well, and before it's given up on. */
+const PATIENCE = 8_000;
+const TOO_LONG = 60_000;
 
 const SCHEMA = {
   type: "object",
@@ -29,25 +36,55 @@ const SCHEMA = {
   required: ["albums"],
 };
 
-const PROBLEMS = {
+const PROBLEMS: Record<NoAnswer, string> = {
   key: "Google didn't accept the key in Settings.",
   account: "Google won't let this key be used yet. Open Google AI Studio to see what it needs.",
   limit: "Google's free allowance is used up for now. It starts again each morning.",
   gone: "Google couldn't look at the photo just now.",
-  busy: "Google couldn't look at the photo just now.",
+  busy: "Google is too busy to look at the photo just now. Try again in a few minutes.",
+  slow: "Google took too long to answer. It may be busy: try again in a few minutes.",
+  offline: "This device isn't connected to the internet, so Google couldn't be asked.",
+  dropped: "The connection to Google was lost. Try again.",
 };
 
-async function ask(path: string, key: string, body?: unknown): Promise<Response> {
-  try {
-    return await fetch(`${API}/${path}`, {
-      method: body ? "POST" : "GET",
-      headers: { "x-goog-api-key": key, ...(body ? { "content-type": "application/json" } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: AbortSignal.timeout(40_000),
-    });
-  } catch {
-    throw new Error("Couldn't reach Google.");
+class Unanswered extends Error {
+  constructor(
+    readonly why: NoAnswer,
+    /** The browser's own words, for finding out what's wrong. */
+    detail = "",
+  ) {
+    super(PROBLEMS[why] + (detail && ` (${detail})`));
   }
+}
+
+const wait = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
+
+async function ask(path: string, key: string, body?: string, stop?: AbortSignal): Promise<Response> {
+  // An iPhone can drop a request made just after the camera closes, so a lost connection is tried again.
+  for (const pause of [1_000, 3_000, 0]) {
+    const late = new AbortController();
+    const timer = setTimeout(() => late.abort(), TOO_LONG);
+    const giveUp = () => late.abort();
+    stop?.addEventListener("abort", giveUp);
+    try {
+      return await fetch(`${API}/${path}`, {
+        method: body ? "POST" : "GET",
+        headers: { "x-goog-api-key": key, ...(body ? { "content-type": "application/json" } : {}) },
+        body,
+        signal: late.signal,
+      });
+    } catch (e) {
+      if (late.signal.aborted) throw new Unanswered("slow");
+      if (!navigator.onLine) throw new Unanswered("offline");
+      if (!pause) throw new Unanswered("dropped", e instanceof Error ? e.message : "");
+    } finally {
+      clearTimeout(timer);
+      stop?.removeEventListener("abort", giveUp);
+    }
+    await wait(pause);
+    if (stop?.aborted) break;
+  }
+  throw new Unanswered("dropped");
 }
 
 async function refusal(res: Response) {
@@ -57,32 +94,40 @@ async function refusal(res: Response) {
 
 /** Albums the photo might show, likeliest first. Throws a plain-English error when Google couldn't be asked. */
 export async function askGoogle(photo: Blob, key: string): Promise<Guess[]> {
-  const body = {
+  const body = JSON.stringify({
     contents: [
       {
         role: "user",
         parts: [
           { inlineData: { mimeType: "image/jpeg", data: await base64(photo) } },
-          { text: "This is a photo of a music CD's cover. Which album is it? Go by the artwork as well as any words; many covers have none." },
+          { text: "This is a photo of a music CD's cover. Which album is it? The cover may be sideways or upside down in the photo. Go by the artwork as well as any words; many covers have none." },
         ],
       },
     ],
     generationConfig: { responseMimeType: "application/json", responseJsonSchema: SCHEMA, thinkingConfig: { thinkingLevel: "LOW" } },
-  };
-  let why: keyof typeof PROBLEMS = "busy";
-  for (const model of MODELS) {
-    const res = await ask(`${model}:generateContent`, key, body);
-    if (res.ok) {
-      const reply = (await res.json()) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
-      const parts = reply.candidates?.[0]?.content?.parts ?? [];
-      return readGuesses(parts.map((p) => (p.thought ? "" : (p.text ?? ""))).join(""));
-    }
-    const no = await refusal(res);
-    if (no === "key" || no === "account") throw new Error(PROBLEMS[no]);
-    // Running out matters more to the person than a model that's been withdrawn.
-    if (why !== "limit") why = no;
+  });
+  const places = MODELS.map((model) => async (stop: AbortSignal) => {
+    const res = await ask(`${model}:generateContent`, key, body, stop);
+    if (!res.ok) throw new Unanswered(await refusal(res));
+    const reply = (await res.json().catch(() => {
+      throw new Unanswered("busy");
+    })) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+    const parts = reply.candidates?.[0]?.content?.parts ?? [];
+    return readGuesses(parts.map((p) => (p.thought ? "" : (p.text ?? ""))).join(""));
+  });
+  const whyOf = (e: unknown): NoAnswer => (e instanceof Unanswered ? e.why : "busy");
+  try {
+    return await firstAnswer(places, {
+      patience: PATIENCE,
+      good: (guesses) => guesses.length > 0,
+      // Having been tried again already, a lost connection would only be lost for the others too.
+      hopeless: (e) => ["key", "account", "offline", "dropped"].includes(whyOf(e)),
+    });
+  } catch (all) {
+    const failed = all as unknown[];
+    const why = whyNoAnswer(failed.map(whyOf));
+    throw failed.find((e) => whyOf(e) === why) ?? new Unanswered(why);
   }
-  throw new Error(PROBLEMS[why]);
 }
 
 /** Does Google accept this key? Doesn't use any of the allowance. */

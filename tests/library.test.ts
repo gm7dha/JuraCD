@@ -222,6 +222,11 @@ describe("putting the library in order", () => {
     expect(sorted("year-new")).toEqual(["wall", "heroes", "low", "demo"]);
     expect(sorted("added")).toEqual(["demo", "heroes", "low", "wall"]);
   });
+  it("puts the latest wish first", () => {
+    let wished = L.emptyLibrary();
+    [by("low", "Low", "1977", "David Bowie", "Bowie, David"), by("wall", "The Wall", "1979", "Pink Floyd", "Pink Floyd")].forEach((a, i) => (wished = L.addWanted(wished, a, now + i)));
+    expect(L.sortAlbums(wished, L.wishes(wished), "added").map((a) => a.id)).toEqual(["wall", "low"]);
+  });
   it("sorts artists each way", () => {
     expect(people("name")).toEqual(["David Bowie", "Pink Floyd", "Zed"]);
     expect(people("name-z")).toEqual(["Zed", "Pink Floyd", "David Bowie"]);

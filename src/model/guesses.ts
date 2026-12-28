@@ -29,3 +29,15 @@ export function googleRefusal(status: number, message = ""): "key" | "account" |
   if (status === 404) return "gone";
   return "busy";
 }
+
+/** Everything that can stop Google answering, whether it said no or was never heard from. */
+export type NoAnswer = ReturnType<typeof googleRefusal> | "slow" | "offline" | "dropped";
+
+/** Of the reasons several of Google's models gave, the one worth telling the person. */
+export function whyNoAnswer(whys: NoAnswer[]): NoAnswer {
+  const real = whys.filter((w) => w !== "gone");
+  if (!real.length) return "gone";
+  // The allowance only explains it if every one of them has run out.
+  if (real.every((w) => w === "limit")) return "limit";
+  return (["key", "account", "offline", "slow", "dropped", "busy"] as const).find((w) => real.includes(w)) ?? "busy";
+}

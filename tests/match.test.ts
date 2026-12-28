@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { isRecent, isUpcoming, longDate } from "../src/model/dates";
-import { isSure, lookAlike, rank, searchWords, textScore } from "../src/model/match";
+import { isSure, LOOK, lookAlike, lookEitherWay, rank, searchWords, textScore, turnLook } from "../src/model/match";
 import { alike, editDistance, nearlyStarts, plain } from "../src/model/text";
 import type { FoundAlbum } from "../src/model/types";
 
@@ -79,5 +79,27 @@ describe("dates", () => {
     expect(longDate("1995-10-02")).toBe("2 October 1995");
     expect(longDate("1995-10")).toBe("October 1995");
     expect(longDate("1995")).toBe("1995");
+  });
+});
+
+describe("a photo taken sideways", () => {
+  // Bright at the top left, red down the right.
+  const cover = Array.from({ length: LOOK * LOOK }, (_, i) => [i % LOOK > 5 ? 200 : 20, i < 12 ? 180 : 40, (i * 37) % 90]).flat();
+  it("is turned clockwise", () => {
+    const turned = turnLook(cover, 1);
+    expect(turned.slice((LOOK - 1) * 3, LOOK * 3)).toEqual(cover.slice(0, 3));
+    expect(turnLook(turned, 3)).toEqual(cover);
+    expect(turnLook(cover, -1)).toEqual(turnLook(cover, 3));
+  });
+  it("matches its cover, and says how far to turn it", () => {
+    for (const turn of [0, 1, 2, 3]) {
+      const found = lookEitherWay([turnLook(cover, -turn)], cover);
+      expect(found.turn).toBe(turn);
+      expect(found.look).toBeCloseTo(1);
+    }
+  });
+  it("counts as upright when turning makes no difference", () => {
+    const rings = Array.from({ length: LOOK * LOOK }, (_, i) => Math.hypot((i % LOOK) - 3.5, Math.floor(i / LOOK) - 3.5)).flatMap((r) => [r, r, r]);
+    expect(lookEitherWay([rings], rings).turn).toBe(0);
   });
 });

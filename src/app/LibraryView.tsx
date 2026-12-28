@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 
-import { artistRows, byDate, named, search as searchLibrary, sortAlbums, sortArtists, type ArtistSort, type SortBy } from "../model/library";
+import { artistRows, byDate, named, search as searchLibrary, sortAlbums, sortArtists, type ArtistSort } from "../model/library";
 import { setShown, useSettings, type Layout } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
@@ -10,16 +10,8 @@ import { Icons } from "./icons";
 import { NearestNote } from "./NearestNote";
 import { pickFrom } from "./pick";
 import { go } from "./route";
+import { ALBUM_SORT_NAMES, SortBox } from "./SortBox";
 
-const SORTS: [SortBy, string][] = [
-  ["artist", "Artist A–Z"],
-  ["artist-z", "Artist Z–A"],
-  ["title", "Album A–Z"],
-  ["title-z", "Album Z–A"],
-  ["year-new", "Newest release"],
-  ["year", "Oldest release"],
-  ["added", "Latest added"],
-];
 const ARTIST_SORTS: [ArtistSort, string][] = [
   ["name", "Name A–Z"],
   ["name-z", "Name Z–A"],
@@ -75,7 +67,6 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
     : search
       ? `${owned.length} of your ${cds(all.length)}`
       : cds(all.length);
-  const options: [string, string][] = artists ? ARTIST_SORTS : SORTS;
   const look = (kind: Layout, name: string, icon: ReactNode) => (
     <button aria-label={name} title={name} aria-pressed={layout === kind} onClick={() => setShown(artists ? { artistLayout: kind } : { layout: kind })}>
       {icon}
@@ -101,16 +92,11 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
           />
         </label>
         <div className="arrange">
-          <label className="sort">
-            <span>Sort by</span>
-            <select value={artists ? artistSort : sort} onChange={(e) => setShown(artists ? { artistSort: e.target.value as ArtistSort } : { sort: e.target.value as SortBy })}>
-              {options.map(([v, name]) => (
-                <option key={v} value={v}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {artists ? (
+            <SortBox value={artistSort} names={ARTIST_SORTS} onChange={(by) => setShown({ artistSort: by })} />
+          ) : (
+            <SortBox value={sort} names={ALBUM_SORT_NAMES} onChange={(by) => setShown({ sort: by })} />
+          )}
           <div className="switch" role="group" aria-label="Layout">
             {look("grid", "Thumbnails", <Icons.Library size={20} />)}
             {look("list", "List", <Icons.List size={20} />)}

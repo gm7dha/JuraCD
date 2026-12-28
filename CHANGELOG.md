@@ -1,5 +1,12 @@
 # Changes
 
+## 0.6.1
+
+- Google is no longer given up on when it's slow or the connection drops: the photo is sent again, and quicker versions of Google
+  are asked as well. If none answer, the message says what really went wrong.
+- CDs photographed sideways or upside down are recognised, and the photo is turned the right way up.
+- The wish list can be sorted, the same ways as Albums, and always has its own search box.
+
 ## 0.6.0
 
 - Names needn't be spelt right any more. As you type on Add or in Find an artist, a list of likely artists and albums builds up
