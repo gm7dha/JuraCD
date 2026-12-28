@@ -5,6 +5,7 @@
  */
 import { create } from "zustand";
 
+import { pickedAlbum } from "../model/library";
 import type { Album, Artist } from "../model/types";
 import { commonsPicture } from "./commons";
 import { dbDelete, dbGet, dbPut } from "./db";
@@ -41,9 +42,11 @@ export function albumPicture(a: Pick<Album, "id" | "photo" | "cover">): Source {
   return { key: a.id, find: a.id.startsWith("own-") ? undefined : async (size) => coverUrl(a.id, size) };
 }
 
-/** Null when no photo of them has been found or chosen. */
-export function artistPicture(a: Artist): Source | null {
+/** Null when no photo of them has been found or chosen. `album` = the one whose cover was chosen for them. */
+export function artistPicture(a: Artist, album?: Album): Source | null {
   if (a.photo) return { key: photoKey(a.id, a.photo), own: true };
+  const cover = pickedAlbum(a);
+  if (cover) return albumPicture(album ?? { id: cover });
   const file = a.picked ?? a.picture;
   return file ? { key: `commons-${file}`, find: () => commonsPicture(file) } : null;
 }

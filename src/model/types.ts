@@ -50,7 +50,7 @@ export interface Artist {
   /** The photo found for them, as a file name on Wikimedia Commons, and when it was looked for: a third part that syncs on its own. */
   picture?: string;
   pictured?: number;
-  /** The person's choice instead: another file on Commons, or a photo of their own (the number says which). */
+  /** The person's choice instead: another file on Commons, an album's cover ("album:<id>"), or a photo of their own (the number says which). */
   picked?: string;
   photo?: number;
 }

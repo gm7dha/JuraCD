@@ -101,7 +101,13 @@ export function setDetails(lib: Library, id: string, details: AlbumDetails | und
 export const setCover = (lib: Library, id: string, choice: { photo?: number; cover?: string }, now: number): Library =>
   editAlbum(lib, id, now, { photo: choice.photo, cover: choice.cover });
 
-/** Choose an artist's photo: the person's own, one from Commons, or (neither) the one found for them. */
+const COVER_OF = "album:";
+/** What's kept as an artist's picked photo when it's the cover of one of their albums, so it stays the same as that album's. */
+export const coverOf = (albumId: string): string => COVER_OF + albumId;
+/** The album whose cover stands for an artist, if that's what was picked. */
+export const pickedAlbum = (a: Pick<Artist, "photo" | "picked">): string | undefined => (!a.photo && a.picked?.startsWith(COVER_OF) ? a.picked.slice(COVER_OF.length) : undefined);
+
+/** Choose an artist's photo: the person's own, one from Commons, an album's cover, or (neither) the one found for them. */
 export function setArtistPhoto(lib: Library, id: string, choice: { photo?: number; picked?: string }, now: number): Library {
   const a = lib.artists[id];
   return a ? { ...lib, artists: { ...lib.artists, [id]: clean({ ...a, photo: choice.photo, picked: choice.picked, changed: now }) } } : lib;

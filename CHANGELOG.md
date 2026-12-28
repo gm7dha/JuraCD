@@ -1,5 +1,9 @@
 # Changes
 
+## 0.6.3
+
+- An artist's photo can be the cover of one of their albums: tap Change photo on their page.
+
 ## 0.6.2
 
 - Every search box has an X to clear it.
