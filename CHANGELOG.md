@@ -1,5 +1,11 @@
 # Changes
 
+## 0.9.0
+
+- Around ninety new kinds of fun fact on the summary page: anniversaries, what else happened the year an album came out, your longest
+  and shortest songs, who played what, bargains, and how far your CDs would stretch. More turn up as your collection grows, and
+  they come in a fresh order each day.
+
 ## 0.8.0
 
 - When a CD goes on your shelf, however you add it, JuraCD asks where you bought it, its price and its condition. Fill in as much
