@@ -67,7 +67,7 @@ async function look(list: Candidate[], photo: Photo | null, most = MOST_COMPARED
 const inWords = (list: FoundAlbum[], read: string[]): Candidate[] => unique(list).map((album) => ({ album, text: textScore(album, read) }));
 
 /** Barcode answers have no release date, so the album's own entry is asked for too. */
-async function byBarcode(code: string): Promise<FoundAlbum[]> {
+export async function byBarcode(code: string): Promise<FoundAlbum[]> {
   const found = await findByBarcode(code);
   const full = await Promise.all(found.slice(0, 3).map((f) => albumDetails(f.id).catch(() => null)));
   return found.map((f, i) => ({ ...f, ...full[i], release: f.release }));

@@ -669,6 +669,73 @@ nav {
 .shoot strong {
   font-size: 19px;
 }
+.scanner {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.scanner video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  background: #000;
+  object-fit: cover;
+}
+.scanner p {
+  margin: 0;
+}
+.scan-said {
+  min-height: 1.4em;
+  font-size: 17px;
+  font-weight: 600;
+}
+.flash {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 4 / 3;
+  border: 6px solid var(--ok);
+  border-radius: 16px;
+  pointer-events: none;
+  animation: flash 1s ease-out forwards;
+}
+@keyframes flash {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.stack li {
+  flex-wrap: nowrap;
+}
+.stack li:has(.which) {
+  flex-wrap: wrap;
+}
+.stack .news-open {
+  flex: 1 1 0;
+}
+.stack .news-open .cover {
+  width: 56px;
+}
+.stack li > button:not(.news-open),
+.stack .news-actions {
+  flex: none;
+}
+.to-stack {
+  margin-top: 10px;
+}
+.stack .choice-text button {
+  justify-self: start;
+  margin-top: 8px;
+}
+.which {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 8px;
+}
 .or {
   margin: 20px 0 8px;
   color: var(--ink-3);

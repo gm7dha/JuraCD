@@ -1,5 +1,11 @@
 # Changes
 
+## 0.11.0
+
+- Scan a stack, on the Add tab: hold up one CD's barcode after another and they go straight into your library. JuraCD looks them up
+  while you carry on, tells you about any you already have or that need a hand, and you can fill in where you bought each one, the
+  price and condition whenever you like. The list is kept if you close the app part-way.
+
 ## 0.10.0
 
 - Listen on Apple Music: a button on every album's page, handy for trying one on your wish list before you buy it.

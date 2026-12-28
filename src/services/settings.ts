@@ -78,6 +78,9 @@ export function setShown(choice: Partial<Pick<Settings, "sort" | "wishSort" | "a
 /** Which fun facts have been told, so they aren't told again too soon. */
 export const factsTold = (): string[] => (read("factsTold") ?? "").split(" ").filter(Boolean);
 export const setFactsTold = (ids: string[]): void => write("factsTold", ids.join(" "));
+/** The stack being scanned, as text. */
+export const keptStack = (): string | null => read("stack");
+export const keepStack = (text: string | null): void => write("stack", text);
 export function dismissInstallHint(): void {
   write("hideInstallHint", "1");
   useSettings.setState({ hideInstallHint: true });

@@ -99,7 +99,15 @@ function shelve(id: string, edit: (lib: Library) => Library): void {
   change(edit);
   if (!had && useStore.getState().lib.albums[id]?.owned) useStore.setState({ asking: id });
 }
+/** Ask about a CD that's on the shelf already. */
+export const askAbout = (id: string): void => useStore.setState({ asking: id });
 export const doneAsking = (): void => useStore.setState({ asking: null });
+
+/** Put a found album on the shelf without asking about it: one of many. */
+export function addQuietly(found: FoundAlbum): void {
+  change((lib) => L.addOwned(lib, found, Date.now()));
+  wantCover(useStore.getState().lib.albums[found.id]!);
+}
 
 /** Put a found album on the shelf. With no cover to be had, the person's own photo is used. */
 export function addAlbum(found: FoundAlbum, photo: Blob | null): void {

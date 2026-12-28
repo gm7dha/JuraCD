@@ -7,6 +7,7 @@ import { dueDetails, duePictures } from "./model/library";
 import { fillArtistPhotos } from "./services/artistPhotos";
 import { fillDetails } from "./services/details";
 import { applyTheme } from "./services/settings";
+import { initStack } from "./services/stack";
 import { start, useStore } from "./services/store";
 import { initSync } from "./services/sync";
 import { checkArtists } from "./services/updates";
@@ -21,6 +22,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 applyTheme();
 void start().then(() => {
   initSync();
+  initStack();
   // Once a day for each artist: opening the app, or coming back to it, is when it looks.
   const look = () => {
     void checkArtists().then(fillDetails);

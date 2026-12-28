@@ -165,6 +165,7 @@ function barcodeSvg(code) {
 
 const ean = (first12) => first12 + ((10 - ([...first12].reduce((s, c, i) => s + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) % 10);
 ALBUMS.find((a) => a.id === "tides").barcode = ean("501234567890");
+ALBUMS.find((a) => a.id === "wordy").barcode = ean("501234567891");
 
 // ---------------------------------------------------------------- the run
 
@@ -224,6 +225,32 @@ async function device(name, options) {
   });
   // Only Safari on an iPhone says whether a page was opened from the Home Screen.
   if (name === "iPhone") await context.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: false }));
+  // A pretend camera, turned away once, and then showing whatever a step puts in front of it.
+  if (name === "iPhone") {
+    await context.addInitScript(() => {
+      const c = Object.assign(document.createElement("canvas"), { width: 1080, height: 1920 });
+      const pen = c.getContext("2d");
+      let picture = null;
+      let asked = 0;
+      setInterval(() => {
+        pen.fillStyle = "#8a7a66";
+        pen.fillRect(0, 0, c.width, c.height);
+        if (picture) pen.drawImage(picture, 100, 630, 880, 660);
+      }, 50);
+      window.showCamera = async (svg) => {
+        picture = null;
+        if (!svg) return;
+        const img = new Image();
+        img.src = `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        await img.decode();
+        picture = img;
+      };
+      navigator.mediaDevices.getUserMedia = async () => {
+        if (!asked++) throw new DOMException("No", "NotAllowedError");
+        return c.captureStream(20);
+      };
+    });
+  }
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
@@ -693,6 +720,41 @@ try {
   await shot(mac, "mac new album");
   await mac.getByRole("button", { name: "Dismiss" }).click();
   await see(mac, "Nothing new just now");
+
+  // A stack of CDs. With no camera allowed, photos of the barcodes do.
+  await tab(phone, "Add");
+  await phone.getByRole("button", { name: "Scan a stack" }).click();
+  await see(phone, "isn't allowed to use the camera");
+  await pick(phone, "Photograph the barcodes", barcodePhoto);
+  await see(phone, "You already had this one");
+  await phone.getByRole("button", { name: "Back" }).click();
+  await phone.getByRole("button", { name: "Scan a stack" }).click();
+  await see(phone, "Point the camera at a barcode");
+  const show = (code) => phone.evaluate((svg) => window.showCamera(svg), code && barcodeSvg(code));
+  await show(ean("501234567891"));
+  await see(phone, "Got it. Next one.");
+  // The next goes straight on, without waiting for the last to be looked up.
+  await show(ean("400000000000"));
+  await see(phone, "The catalogue doesn't know this one");
+  await see(phone, "1 added");
+  if (await phone.locator(".ask").count()) throw new Error("Scanning a stack stopped to ask about a CD");
+  await show(null);
+  await shot(phone, "phone stack");
+  await phone.getByRole("button", { name: "Add details" }).scrollIntoViewIfNeeded();
+  await phone.mouse.wheel(0, 600);
+  await shot(phone, "phone stack list");
+  await phone.getByRole("button", { name: "Add details" }).click();
+  await phone.locator(".ask").getByLabel("Price").fill("2");
+  await phone.getByRole("button", { name: "Save", exact: true }).click();
+  await see(phone, "Change details");
+  await phone.reload();
+  await phone.getByRole("button", { name: "Clear finished" }).click();
+  if ((await phone.locator(".stack li").count()) !== 1) throw new Error("Only the unknown one should be left");
+  await phone.getByRole("button", { name: "Back" }).click();
+  await phone.getByRole("button", { name: "Scan a stack of CDs (1 to sort out)" }).waitFor();
+  await shot(phone, "phone add with a stack");
+  await tab(phone, "Albums");
+  await phone.getByRole("button", { name: /^Untold Stories/ }).first().waitFor();
 
   // Dark colours.
   await tab(phone, "Settings");

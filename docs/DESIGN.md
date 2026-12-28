@@ -21,6 +21,13 @@ A web app with no server of its own, published to GitHub Pages like JuraCAD.
 
 Typing an artist's name with a photo showing compares the photo with all their albums. Anything can be added by hand.
 
+## Scanning a stack (`services/stack.ts`, `services/camera.ts`)
+
+The camera's picture is read for barcodes about eight times a second, and one counts once it's been read the same twice running.
+Barcodes join a list kept in this device's storage and are looked up one at a time behind the scenes, so scanning never waits.
+A single match goes on the shelf without asking about it; several, none, or a lost connection stay on the list to sort out.
+With no camera allowed, photos of the barcodes do the same.
+
 ## One library on several devices (`services/sync.ts`, `services/github.ts`)
 
 Each device keeps the whole library in its own database, so it works offline. When a key is set, `library.json` in the
