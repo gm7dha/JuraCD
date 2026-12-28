@@ -1,5 +1,9 @@
 # Changes
 
+## 0.11.1
+
+- The Wish list button no longer has a number in brackets. The count is still shown on the wish list itself.
+
 ## 0.11.0
 
 - Scan a stack, on the Add tab: hold up one CD's barcode after another and they go straight into your library. JuraCD looks them up

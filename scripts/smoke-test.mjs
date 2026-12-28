@@ -537,7 +537,7 @@ try {
 
   // The wish list, and its searches of the shops.
   await tab(phone, "Albums");
-  await phone.getByRole("button", { name: "Wish list (2)" }).click();
+  await phone.getByRole("button", { name: "Wish list", exact: true }).click();
   const search = async (shop) => new URL(await phone.getByRole("link", { name: `Look for Untold Stories on ${shop}`, exact: true }).getAttribute("href"));
   if ((await search("Amazon")).searchParams.get("k") !== "Quill Untold Stories CD") throw new Error("Expected an Amazon search");
   if ((await search("eBay")).searchParams.get("_nkw") !== "Quill Untold Stories CD") throw new Error("Expected an eBay search");
@@ -559,7 +559,7 @@ try {
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
   await phone.getByRole("button", { name: "Wish for Untold Stories" }).click();
-  await phone.getByRole("button", { name: "Wish list (1)" }).waitFor();
+  await see(phone, "1 album to look out for");
 
   // Numbers, and something to play.
   await phone.getByRole("button", { name: "Summary" }).click();
@@ -678,7 +678,7 @@ try {
   await shot(mac, "mac suggestions");
 
   await tab(mac, "Albums");
-  await mac.getByRole("button", { name: "Wish list (1)" }).click();
+  await mac.getByRole("button", { name: "Wish list", exact: true }).click();
   await shot(mac, "mac wish list");
   await mac.getByRole("button", { name: "Summary" }).click();
   await see(mac, "1990s");
