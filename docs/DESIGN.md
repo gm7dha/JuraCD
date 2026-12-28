@@ -12,8 +12,12 @@ A web app with no server of its own, published to GitHub Pages like JuraCAD.
 2. A service that recognises the picture, if the person has put a key of their own in Settings: Google's Gemini (free, within a
    daily allowance; `services/google.ts`), then Claude (paid; `services/claude.ts`). It gives up to three guesses, which are
    looked up in MusicBrainz and their covers compared with the photo. Only a cover that looks right counts as certain.
-3. The words on the cover, read on the device (tesseract, self-hosted in `ocr/`), searched for in MusicBrainz.
+   Google's best free model can take over a minute at busy times, so after 8 seconds the next one is asked as well and the
+   first good answer wins (`model/race.ts`). A lost connection is tried again, as iPhones can drop one just after the camera.
+3. The words on the cover, read on the device (tesseract, self-hosted in `ocr/`), searched for in MusicBrainz. If few can
+   be read, the photo is tried turned each way.
 4. The likeliest albums' covers are compared with the photo by colour fingerprint, and the best match goes first.
+   Each cover is compared all four ways up, and a photo that matches sideways is turned the right way up.
 
 Typing an artist's name with a photo showing compares the photo with all their albums. Anything can be added by hand.
 

@@ -28,8 +28,9 @@ interface Settings {
   theme: Theme;
   googleKey: string | null;
   claudeKey: string | null;
-  /** How albums are shown, and artists. */
+  /** How albums are shown, and wishes, and artists. */
   sort: SortBy;
+  wishSort: SortBy;
   artistSort: ArtistSort;
   layout: Layout;
   artistLayout: Layout;
@@ -42,6 +43,7 @@ export const useSettings = create<Settings>(() => ({
   googleKey: read("googleKey"),
   claudeKey: read("claudeKey"),
   sort: one(read("sort"), ALBUM_SORTS, "artist"),
+  wishSort: one(read("wishSort"), ALBUM_SORTS, "artist"),
   artistSort: one(read("artistSort"), ARTIST_SORTS, "name"),
   layout: one(read("layout"), LAYOUTS, "grid"),
   artistLayout: one(read("artistLayout"), LAYOUTS, "grid"),
@@ -69,7 +71,7 @@ export function setClaudeKey(key: string | null): void {
   useSettings.setState({ claudeKey: key });
 }
 /** Change how albums or artists are shown, or which copies are looked for. */
-export function setShown(choice: Partial<Pick<Settings, "sort" | "artistSort" | "layout" | "artistLayout">>): void {
+export function setShown(choice: Partial<Pick<Settings, "sort" | "wishSort" | "artistSort" | "layout" | "artistLayout">>): void {
   for (const [key, value] of Object.entries(choice)) write(key, value);
   useSettings.setState(choice);
 }

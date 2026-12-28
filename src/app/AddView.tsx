@@ -73,6 +73,7 @@ export function AddView({ search }: { search: string }) {
       const ready = await preparePhoto(first);
       if (mine()) setPhoto(ready);
       const r = await identify(ready, { googleKey, claudeKey }, (saying) => mine() && setStage({ at: "busy", saying }));
+      if (mine()) setPhoto(r.photo);
       return { at: "choose", candidates: r.candidates, note: r.note };
     });
   };

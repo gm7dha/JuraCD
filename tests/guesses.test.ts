@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { googleRefusal, readGuesses } from "../src/model/guesses";
+import { googleRefusal, readGuesses, whyNoAnswer } from "../src/model/guesses";
 
 describe("albums a picture-recogniser names", () => {
   it("are kept in order, once each, three at most", () => {
@@ -25,5 +25,12 @@ describe("Google saying no", () => {
     expect(googleRefusal(404)).toBe("gone");
     expect(googleRefusal(503)).toBe("busy");
     expect(googleRefusal(400, "Invalid JSON payload")).toBe("busy");
+  });
+  it("only blames the allowance when nothing else is wrong", () => {
+    expect(whyNoAnswer(["limit", "gone", "limit"])).toBe("limit");
+    expect(whyNoAnswer(["limit", "slow", "busy"])).toBe("slow");
+    expect(whyNoAnswer(["busy", "limit"])).toBe("busy");
+    expect(whyNoAnswer(["dropped", "dropped"])).toBe("dropped");
+    expect(whyNoAnswer(["gone"])).toBe("gone");
   });
 });

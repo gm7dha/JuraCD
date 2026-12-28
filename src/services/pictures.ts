@@ -1,5 +1,5 @@
 /** Photos: shrinking them, and their fingerprints for comparing covers by eye. */
-import { LOOK, lookAlike } from "../model/match";
+import { LOOK, lookEitherWay } from "../model/match";
 
 export async function openPicture(blob: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
@@ -37,6 +37,18 @@ export async function shrink(img: HTMLImageElement, side: number, square = false
   return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("The photo couldn't be shrunk."))), "image/jpeg", 0.85));
 }
 
+/** The picture turned clockwise by some quarter turns, as a JPEG. */
+export async function turnPicture(picture: Blob, quarters: number): Promise<Blob> {
+  if (!quarters) return picture;
+  const img = await openPicture(picture);
+  const { naturalWidth: w, naturalHeight: h } = img;
+  const [c, ctx] = quarters % 2 ? canvas(h, w) : canvas(w, h);
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate((quarters * Math.PI) / 2);
+  ctx.drawImage(img, -w / 2, -h / 2);
+  return new Promise((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error("The photo couldn't be turned."))), "image/jpeg", 0.9));
+}
+
 function fingerprint(source: CanvasImageSource, x: number, y: number, size: number): number[] {
   // Down in steps, so every pixel counts.
   const [mid, m] = canvas(LOOK * 8, LOOK * 8);
@@ -69,11 +81,11 @@ export function photoLooks(img: HTMLImageElement): number[][] {
   return looks;
 }
 
-export async function compareCover(looks: number[][], cover: Blob): Promise<number> {
+export async function compareCover(looks: number[][], cover: Blob): Promise<{ look: number; turn: number }> {
   const img = await openPicture(cover);
   const size = Math.min(img.naturalWidth, img.naturalHeight);
   const theirs = fingerprint(img, (img.naturalWidth - size) / 2, (img.naturalHeight - size) / 2, size);
-  return Math.max(...looks.map((l) => lookAlike(l, theirs)));
+  return lookEitherWay(looks, theirs);
 }
 
 /** A picture's bytes as text, for sending inside a request. */

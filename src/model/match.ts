@@ -61,11 +61,40 @@ export function lookAlike(a: ArrayLike<number>, b: ArrayLike<number>): number {
   return aa && bb ? ab / Math.sqrt(aa * bb) : 0;
 }
 
+/** A fingerprint as it would be with the picture turned clockwise by some quarter turns. */
+export function turnLook(look: ArrayLike<number>, quarters: number): number[] {
+  let now = Array.from(look);
+  for (let q = 0; q < ((quarters % 4) + 4) % 4; q++) {
+    now = now.map((_, i) => {
+      const cell = Math.floor(i / 3);
+      const [x, y] = [cell % LOOK, Math.floor(cell / LOOK)];
+      return now[((LOOK - 1 - x) * LOOK + y) * 3 + (i % 3)]!;
+    });
+  }
+  return now;
+}
+
+/** A photo is usually the right way up, so it must look clearly more alike another way to count as turned. */
+const TURNED_BY = 0.05;
+
+/** How alike a photo's fingerprints are to a cover, and the clockwise quarter turns that would put the photo the right way up. */
+export function lookEitherWay(photo: ArrayLike<number>[], cover: ArrayLike<number>): { look: number; turn: number } {
+  const ways = [0, 1, 2, 3].map((turn) => {
+    const asPhotographed = turnLook(cover, -turn);
+    return { turn, look: Math.max(...photo.map((p) => lookAlike(p, asPhotographed))) };
+  });
+  const [upright, ...rest] = ways;
+  const best = rest.reduce((a, b) => (b.look > a.look ? b : a));
+  return best.look > upright!.look + TURNED_BY ? best : upright!;
+}
+
 export interface Candidate {
   album: FoundAlbum;
   text: number;
   /** How alike the covers look; missing when the cover couldn't be fetched. */
   look?: number;
+  /** Clockwise quarter turns that put the photo the same way up as the cover. */
+  turn?: number;
 }
 
 const KIND_ORDER = { studio: 0.06, ep: 0.03, live: 0.02, compilation: 0.02, other: 0, single: 0 } as const;

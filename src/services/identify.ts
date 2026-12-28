@@ -1,13 +1,13 @@
 /** From a photo (or typed words) to a short list of albums it might be. */
 import type { Guess } from "../model/guesses";
-import { rank, searchWords, textScore, type Candidate } from "../model/match";
+import { rank, searchWords, textScore, turnLook, type Candidate } from "../model/match";
 import { askingWords, nearestAlbums, nearestArtists } from "../model/suggest";
 import { plain, words } from "../model/text";
 import type { FoundAlbum, FoundArtist } from "../model/types";
 import { fetchCover } from "./covers";
 import { askGoogle } from "./google";
 import { albumDetails, albumsNear, artistsNear, discography, findByBarcode, searchAlbums, searchArtists, searchLoosely } from "./musicbrainz";
-import { compareCover, openPicture, photoLooks, shrink } from "./pictures";
+import { compareCover, openPicture, photoLooks, shrink, turnPicture } from "./pictures";
 import { readBarcode, readWords } from "./read";
 
 export interface Photo {
@@ -23,7 +23,19 @@ export async function preparePhoto(file: Blob): Promise<Photo> {
   return { picture: await shrink(img, 1400), square: await shrink(img, 700, true), looks: photoLooks(img) };
 }
 
+/** Turned the right way up, if it isn't already. */
+async function straighten(photo: Photo, turn = 0): Promise<Photo> {
+  if (!turn) return photo;
+  const [picture, square] = await Promise.all([turnPicture(photo.picture, turn), turnPicture(photo.square, turn)]);
+  return { picture, square, looks: photo.looks.map((l) => turnLook(l, turn)) };
+}
+
+/** The photo the same way up as the cover it matches. */
+const likeCover = (photo: Photo, [best]: Candidate[]) => straighten(photo, (best?.look ?? 0) > 0.55 ? best!.turn : 0);
+
 export interface Identified {
+  /** The photo, turned the right way up if it was taken sideways. */
+  photo: Photo;
   candidates: Candidate[];
   how: "barcode" | "picture" | "words";
   /** Something worth telling the person, such as why Google couldn't be asked. */
@@ -45,7 +57,7 @@ async function look(list: Candidate[], photo: Photo | null, most = MOST_COMPARED
       for (let c = todo.shift(); c; c = todo.shift()) {
         const cover = await fetchCover(c.album.id, 250);
         const alike = cover instanceof Blob ? await compareCover(photo.looks, cover).catch(() => undefined) : undefined;
-        done.push({ ...c, look: alike });
+        done.push({ ...c, ...alike });
       }
     }),
   );
@@ -136,7 +148,7 @@ export async function identify(photo: Photo, keys: Keys, say: (what: string) => 
   if (code) {
     say("Looking up the barcode…");
     const list = await byBarcode(code);
-    if (list.length) return { candidates: rank(list.map((album) => ({ album, text: 1 }))), how: "barcode" };
+    if (list.length) return { photo, candidates: rank(list.map((album) => ({ album, text: 1 }))), how: "barcode" };
   }
 
   let note: string | undefined;
@@ -147,7 +159,7 @@ export async function identify(photo: Photo, keys: Keys, say: (what: string) => 
       if (!guesses.length) continue;
       say(`Finding ${guesses[0]!.title}…`);
       const candidates = await findGuesses(guesses, photo);
-      if (candidates.length) return { candidates, how: "picture" };
+      if (candidates.length) return { photo: await likeCover(photo, candidates), candidates, how: "picture" };
       const [g] = guesses;
       note = `${name} thinks this is ${g!.title}${g!.artist && ` by ${g!.artist}`}, but the music catalogue doesn't seem to list it.`;
     } catch (e) {
@@ -156,7 +168,7 @@ export async function identify(photo: Photo, keys: Keys, say: (what: string) => 
   }
 
   say("Reading the cover…");
-  const read = await readWords(photo.picture);
+  const { words: read, turn } = await readWords(photo.picture);
   const search = searchWords(read);
   let list: FoundAlbum[] = [];
   if (search.length) {
@@ -174,6 +186,9 @@ export async function identify(photo: Photo, keys: Keys, say: (what: string) => 
   }
   const likely = inWords(list, read).filter((c) => c.text > 0.25);
   if (likely.length) say("Comparing covers…");
-  const candidates = await look(likely, photo, 24);
-  return { candidates: candidates.filter((c) => c.text > 0.5 || (c.look ?? 0) > 0.55), how: "words", note };
+  const candidates = (await look(likely, photo, 24)).filter((c) => c.text > 0.5 || (c.look ?? 0) > 0.55);
+  // With no cover to go by, the way its words read is the right way up.
+  const [best] = candidates;
+  const upright = best && best.look === undefined ? await straighten(photo, turn) : await likeCover(photo, candidates);
+  return { photo: upright, candidates, how: "words", note };
 }

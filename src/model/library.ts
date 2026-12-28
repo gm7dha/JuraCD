@@ -355,7 +355,8 @@ export function sortAlbums(lib: Library, albums: Album[], by: SortBy): Album[] {
     year: (a, b) => byDate(a, b) || byArtist(a, b),
     // Ones with no date go last either way.
     "year-new": (a, b) => Number(!a.date) - Number(!b.date) || byDate(b, a) || byArtist(a, b),
-    added: (a, b) => (b.ownedAt ?? 0) - (a.ownedAt ?? 0) || byArtist(a, b),
+    // To the shelf, or to the wish list.
+    added: (a, b) => (b.ownedAt ?? b.wanted ?? 0) - (a.ownedAt ?? a.wanted ?? 0) || byArtist(a, b),
   };
   return [...albums].sort(compare[by]);
 }
