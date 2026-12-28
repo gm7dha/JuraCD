@@ -2,18 +2,24 @@ import { useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "rea
 
 import { alerts } from "../model/library";
 import { dismissInstallHint, useSettings } from "../services/settings";
-import { useStore } from "../services/store";
+import { artistIn, useStore } from "../services/store";
 import { useSync } from "../services/sync";
 import { AddView } from "./AddView";
 import { AlbumSheet } from "./AlbumSheet";
 import { ArtistPage } from "./ArtistPage";
+import { FindArtist } from "./FindArtist";
 import { Icons } from "./icons";
 import { LibraryView } from "./LibraryView";
 import { NewView } from "./NewView";
 import { back, go, useRoute, type Screen } from "./route";
 import { SettingsView } from "./SettingsView";
+import { SummaryView } from "./SummaryView";
+import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", artists: "Artists", artist: "", add: "Add a CD", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Albums", summary: "Albums", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", new: "New albums", settings: "Settings" };
+
+/** The tab each screen belongs to, when it isn't one itself. */
+const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wishes: "albums", summary: "albums" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -26,6 +32,7 @@ export function App() {
   const syncProblem = useSync((s) => (s.state === "error" ? s.message : null));
   const count = useMemo(() => alerts(lib, Date.now()).length, [lib]);
   const main = useRef<HTMLElement>(null);
+  const name = useStore((s) => artistIn(s, route.id)?.name);
   const place = `${route.screen}/${route.id}`;
 
   useLayoutEffect(() => {
@@ -36,9 +43,9 @@ export function App() {
     if (ready) void nav.setAppBadge?.(count).catch(() => undefined);
   }, [count, ready]);
 
-  const title = route.screen === "artist" ? (lib.artists[route.id]?.name ?? "Artist") : TITLES[route.screen];
+  const title = route.screen === "artist" ? (name ?? "Artist") : TITLES[route.screen];
   const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (
-    <button className={`tab ${screen}`} aria-current={route.screen === screen || (screen === "artists" && route.screen === "artist") ? "page" : undefined} onClick={() => go(screen)}>
+    <button className={`tab ${screen}`} aria-current={(UNDER[route.screen] ?? route.screen) === screen ? "page" : undefined} onClick={() => go(screen)}>
       {icon}
       <span>{name}</span>
       {badge > 0 && <em aria-label={`${badge} new`}>{badge}</em>}
@@ -59,7 +66,7 @@ export function App() {
       </nav>
       <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
         <header>
-          {route.screen === "artist" && (
+          {(route.screen === "artist" || route.screen === "find") && (
             <button className="icon-button" aria-label="Back" onClick={() => back("artists")}>
               <Icons.Back />
             </button>
@@ -77,6 +84,9 @@ export function App() {
           <>
             {route.screen === "albums" && <LibraryView key={`albums/${route.id}`} show="albums" search={route.id} />}
             {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
+            {route.screen === "wishes" && <WishList />}
+            {route.screen === "summary" && <SummaryView />}
+            {route.screen === "find" && <FindArtist key={`find/${route.id}`} search={route.id} />}
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
             {route.screen === "new" && <NewView />}

@@ -880,6 +880,227 @@ nav {
   color: var(--ink-3);
 }
 
+/* ------------------------------------------------------------------ wish list, picking and summary */
+
+.heart {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+.heart span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin: 4px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--ink-2);
+}
+.heart[aria-pressed="true"] span,
+.choice-actions [aria-pressed="true"] svg {
+  color: #d1373a;
+}
+.heart[aria-pressed="true"] path,
+.choice-actions [aria-pressed="true"] path {
+  fill: currentColor;
+}
+.news-actions .heart {
+  position: static;
+  justify-content: center;
+  align-items: center;
+}
+.list .heart {
+  top: 14px;
+  left: auto;
+  right: 40px;
+}
+.list .tile:has(.heart) .tile-open {
+  padding-right: 88px;
+}
+.choice-actions {
+  display: grid;
+  gap: 6px;
+}
+.switch.parts {
+  margin-bottom: 14px;
+}
+.switch.parts button {
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+.count-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.count-row .count {
+  margin: 0;
+}
+.count-row button {
+  flex: none;
+  padding: 8px 14px;
+}
+.buying {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink-2);
+}
+.news .button,
+.amazon .button {
+  text-decoration: none;
+}
+.amazon {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+.amazon .count {
+  margin: 0;
+}
+.picked {
+  margin: 4px 40px 12px;
+  color: var(--ink-2);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+.yours {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 14px;
+  background: var(--warn-soft);
+  color: var(--warn-ink);
+  text-align: center;
+}
+.yours h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.yours .cover {
+  width: 132px;
+}
+.yours p {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.yours strong {
+  font-size: 16px;
+}
+.find-hint {
+  margin-top: 14px;
+}
+.found {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.found button {
+  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.found button > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+}
+.found strong {
+  color: var(--ink);
+  font-size: 16px;
+}
+.found svg {
+  flex: none;
+  color: var(--ink-3);
+}
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 32px;
+  margin: 4px 0 12px;
+}
+.figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.figures dt {
+  color: var(--ink-2);
+}
+.figures dd {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.tallies {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 0 48px;
+  max-width: 1040px;
+}
+.bars {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bars li > * {
+  display: grid;
+  grid-template-columns: minmax(0, 11em) 1fr 2em;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.bars li > button {
+  min-height: 44px;
+}
+.bar-name {
+  overflow-wrap: anywhere;
+}
+.bar-track span {
+  display: block;
+  height: 12px;
+  min-width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+.bar-count {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
 /* ------------------------------------------------------------------ settings and messages */
 
 .settings {
@@ -995,6 +1216,13 @@ nav {
   }
   .arrange {
     flex: none;
+  }
+  .switch.parts {
+    max-width: 420px;
+  }
+  .count-row {
+    justify-content: flex-start;
+    gap: 20px;
   }
   .list {
     max-width: 720px;

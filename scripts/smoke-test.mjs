@@ -58,9 +58,9 @@ function catalogue(url) {
   const q = url.searchParams.get("query") ?? "";
   const quoted = [...new Set([...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]))];
   // Who's on each album, who made it, and its songs.
-  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", date: "1995", media: [{ format: "CD" }], "cover-art-archive": { front: true } }, { id: "japan", country: "JP", media: [{ format: "CD" }], "cover-art-archive": { front: true } }] };
+  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", date: "1995", asin: url.searchParams.get("release-group") === "wordless" ? "B000UNTOLD" : null, media: [{ format: "CD" }], "cover-art-archive": { front: true } }, { id: "japan", country: "JP", media: [{ format: "CD" }], "cover-art-archive": { front: true } }] };
   if (path.startsWith("release/")) return edition(all.find((a) => path === `release/cd-${a.id}`));
-  if (path.startsWith("artist/")) return { id: path.split("/")[1], name: "", relations: path === "artist/lanterns" ? BAND : [] };
+  if (path.startsWith("artist/")) return { id: path.split("/")[1], name: ARTISTS[path.split("/")[1]], relations: path === "artist/lanterns" ? BAND : [] };
   if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ id: `cd-${a.id}`, "artist-credit": credit(a.artist), "release-group": group(a) })) };
   if (path === "artist") return { artists: Object.entries(ARTISTS).filter(([, n]) => quoted.some((w) => wordsIn(n).includes(w))).map(([id, name]) => ({ id, name })) };
   if (path.startsWith("release-group/")) return group(all.find((a) => a.id === path.split("/")[1]));
@@ -196,7 +196,7 @@ async function device(name, options) {
   const page = await context.newPage();
   page.setDefaultTimeout(15_000);
   page.on("pageerror", (e) => problems.push(`${name}: ${e.message}`));
-  page.on("console", (m) => m.type() === "error" && !/status of 4(0[014]|29)|^Estimating resolution/.test(m.text()) && problems.push(`${name}: ${m.text()}`));
+  page.on("console", (m) => m.type() === "error" && !/status of 4(0[014]|29)|^Estimating resolution/.test(m.text()) && problems.push(`${name}, step ${step}: ${m.text()} ${m.location().url}`));
   await page.goto(address);
   return page;
 }
@@ -315,7 +315,7 @@ try {
   await phone.getByText("4 CDs", { exact: true }).waitFor();
   await phone.getByLabel("Sort by").selectOption({ label: "Album Z–A" });
   await expectNames("Winter Tides", "Slow Morning", "Midnight Railway", "cousin's demo");
-  await phone.getByRole("button", { name: "List" }).click();
+  await phone.getByRole("button", { name: "List", exact: true }).click();
   await phone.locator(".list .tile").first().waitFor();
   await shot(phone, "phone album list");
   await tab(phone, "Artists");
@@ -324,7 +324,7 @@ try {
   await phone.getByLabel("Sort by").selectOption({ label: "Name Z–A" });
   await expectNames("The Paper Lanterns", "My Cousin's Band", "Harbour Street");
   await shot(phone, "phone artist thumbnails");
-  await phone.getByRole("button", { name: "List" }).click();
+  await phone.getByRole("button", { name: "List", exact: true }).click();
   await shot(phone, "phone artist list");
 
   // Another photo for an artist.
@@ -353,8 +353,14 @@ try {
   await phone.reload();
   await see(phone, "4 CDs");
 
-  // A cover with no words: no use to the reader, but its picture is recognised once that's turned on.
+  // One that's already on the shelf.
   await tab(phone, "Add");
+  await pick(phone, "Photograph a CD", lampsPhoto);
+  await phone.getByRole("alert").getByText("You already have this CD").waitFor({ timeout: 40_000 });
+  await shot(phone, "phone already have it");
+  await phone.getByRole("button", { name: "Start again" }).click();
+
+  // A cover with no words: no use to the reader, but its picture is recognised once that's turned on.
   await pick(phone, "Photograph a CD", wordlessPhoto);
   await see(phone, "Couldn't tell which CD this is");
   await phone.getByRole("button", { name: "Turn on free picture recognition" }).scrollIntoViewIfNeeded();
@@ -375,6 +381,62 @@ try {
   if (photosAsked !== 1) throw new Error("Google wasn't asked about the picture");
   await shot(phone, "phone wordless recognised");
   await phone.getByRole("button", { name: "Start again" }).click();
+
+  // An artist with nothing on the shelf, looked at without being added.
+  await tab(phone, "Artists");
+  await phone.getByRole("button", { name: "Find a new artist" }).click();
+  await phone.getByPlaceholder("Any artist or band").fill("quill");
+  await phone.getByRole("button", { name: "Find", exact: true }).click();
+  await phone.locator(".found button", { hasText: "Quill" }).waitFor();
+  await shot(phone, "phone find artist");
+  await phone.locator(".found button", { hasText: "Quill" }).click();
+  await phone.getByRole("button", { name: "Wish for Untold", exact: true }).waitFor();
+  await phone.reload();
+  await phone.getByRole("button", { name: "Wish for Untold", exact: true }).waitFor();
+  await tab(phone, "Artists");
+  await see(phone, "3 artists");
+  if (await phone.getByText("Quill").count()) throw new Error("Looking at an artist added them");
+  await phone.goBack();
+  await phone.getByRole("button", { name: "Wish for Untold", exact: true }).click();
+  await phone.locator('.heart[aria-pressed="true"]').waitFor();
+  await phone.getByRole("button", { name: "Wish for Untold Stories" }).click();
+  await shot(phone, "phone new artist");
+  await tab(phone, "Artists");
+  await see(phone, "2 on your wish list");
+  await shot(phone, "phone artists with none");
+
+  // The wish list, and its Amazon links: a listing when the catalogue knows it, else a search.
+  await tab(phone, "Albums");
+  await phone.getByRole("button", { name: "Wish list (2)" }).click();
+  const amazon = async (title) => new URL(await phone.getByRole("link", { name: `${title} on Amazon`, exact: true }).getAttribute("href"));
+  await phone.locator('a[href*="/dp/B000UNTOLD"]').waitFor();
+  await phone.getByRole("button", { name: "Used, very good" }).click();
+  if ((await amazon("Untold")).pathname !== "/gp/offer-listing/B000UNTOLD") throw new Error("Expected the used copies");
+  if ((await amazon("Untold Stories")).searchParams.get("k") !== "Quill Untold Stories") throw new Error("Expected a search");
+  await shot(phone, "phone wish list");
+  await phone.getByRole("button", { name: "Untold Stories Quill" }).click();
+  await phone.getByRole("dialog").getByRole("link", { name: "Search Amazon UK" }).waitFor();
+  await shot(phone, "phone wished album");
+  await phone.goBack();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
+  await phone.getByRole("button", { name: "Wish for Untold Stories" }).click();
+  await phone.getByRole("button", { name: "Wish list (1)" }).waitFor();
+
+  // Numbers, and something to play.
+  await phone.getByRole("button", { name: "Summary" }).click();
+  await see(phone, "Spending counts the 1 of your 4 CDs");
+  await shot(phone, "phone summary");
+  await phone.getByRole("button", { name: "Indie rock" }).click();
+  await see(phone, "3 of your 4 CDs");
+  await phone.getByRole("button", { name: "Pick one for me" }).click();
+  await see(phone, "How about this one?");
+  const suggested = await phone.getByRole("dialog").getByRole("heading").first().textContent();
+  await shot(phone, "phone pick");
+  await phone.getByRole("button", { name: "Pick another" }).click();
+  await phone.waitForFunction((t) => document.querySelector(".sheet h2").textContent !== t, suggested);
+  await phone.goBack();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
+  await phone.getByRole("searchbox").fill("");
 
   // Share it, then open it on the Mac.
   await tab(phone, "Settings");
@@ -401,6 +463,13 @@ try {
   await shot(mac, "mac artists");
   if (![...files.keys()].some((f) => f.startsWith("photos/harbour-"))) throw new Error("The artist's photo wasn't shared");
   if (![...files.keys()].some((f) => f.startsWith("photos/tides-"))) throw new Error("My own photo wasn't shared");
+
+  await tab(mac, "Albums");
+  await mac.getByRole("button", { name: "Wish list (1)" }).click();
+  await shot(mac, "mac wish list");
+  await mac.getByRole("button", { name: "Summary" }).click();
+  await see(mac, "1990s");
+  await shot(mac, "mac summary");
 
   // Everything about a CD, and what else its producer made.
   await tab(mac, "Albums");
@@ -441,6 +510,10 @@ try {
   await tab(phone, "Artists");
   await phone.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await shot(phone, "phone dark artist");
+  await tab(phone, "Albums");
+  await phone.getByRole("button", { name: "Summary" }).click();
+  await see(phone, "Decades");
+  await shot(phone, "phone dark summary");
 
   if (problems.length) throw new Error(`Problems along the way:\n${problems.join("\n")}`);
   console.log("Smoke test passed.");

@@ -1,13 +1,13 @@
 import { isUpcoming, longDate, yearOf } from "../model/dates";
 import type { Album } from "../model/types";
-import { tick, toast, useStore } from "../services/store";
+import { artistIn, tick, toast, useStore, wish } from "../services/store";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { openAlbum } from "./route";
 
 /** One album in a grid: in colour when owned, greyed out when not, with a box to tick. */
 export function AlbumTile({ album, showArtist = true, box = true, list = false, why }: { album: Album; showArtist?: boolean; box?: boolean; list?: boolean; why?: string }) {
-  const artist = useStore((s) => s.lib.artists[album.artist]?.name ?? "");
+  const artist = useStore((s) => artistIn(s, album.artist)?.name ?? "");
   const soon = isUpcoming(album.date, Date.now());
   const year = yearOf(album.date);
   const sub = soon ? `Out ${longDate(album.date)}` : !showArtist ? year || "Year unknown" : list && year ? `${artist}, ${year}` : artist;
@@ -21,6 +21,7 @@ export function AlbumTile({ album, showArtist = true, box = true, list = false, 
           {why && <span className="tile-why">{why}</span>}
         </span>
       </button>
+      {box && !album.owned && <WishButton album={album} />}
       {box && (
         <button
           className="tick"
@@ -36,5 +37,16 @@ export function AlbumTile({ album, showArtist = true, box = true, list = false, 
         </button>
       )}
     </div>
+  );
+}
+
+/** The heart that puts an album on the wish list. */
+export function WishButton({ album }: { album: Pick<Album, "id" | "title" | "wanted"> }) {
+  return (
+    <button className="heart" aria-pressed={!!album.wanted} aria-label={`Wish for ${album.title}`} onClick={() => wish(album.id, !album.wanted)}>
+      <span>
+        <Icons.Heart size={18} />
+      </span>
+    </button>
   );
 }

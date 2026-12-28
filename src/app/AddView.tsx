@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { yearOf } from "../model/dates";
-import { artistNamed } from "../model/library";
+import { longDate, isoDay, yearOf } from "../model/dates";
+import { artistNamed, ownedAlready } from "../model/library";
 import { isSure, type Candidate } from "../model/match";
-import type { FoundAlbum } from "../model/types";
+import type { Album, FoundAlbum } from "../model/types";
 import { identify, lookUp, preparePhoto, type Photo } from "../services/identify";
 import { useSettings } from "../services/settings";
-import { addAlbum, toast, useStore } from "../services/store";
+import { addAlbum, toast, useStore, wish } from "../services/store";
 import { checkArtists } from "../services/updates";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
-import { go } from "./route";
+import { go, openAlbum } from "./route";
 
 type Stage = { at: "start" } | { at: "busy"; saying: string } | { at: "choose"; candidates: Candidate[]; note?: string };
 
@@ -23,7 +23,7 @@ export function AddView({ search }: { search: string }) {
   const claudeKey = useSettings((s) => s.claudeKey);
   const [stage, setStage] = useState<Stage>({ at: "start" });
   const [photo, setPhoto] = useState<Photo | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ of: Photo; url: string } | null>(null);
   const [waiting, setWaiting] = useState<File[]>([]);
   const [typed, setTyped] = useState(search);
   const [byHand, setByHand] = useState(false);
@@ -35,7 +35,7 @@ export function AddView({ search }: { search: string }) {
   useEffect(() => {
     if (!photo) return setPreview(null);
     const url = URL.createObjectURL(photo.picture);
-    setPreview(url);
+    setPreview({ of: photo, url });
     return () => URL.revokeObjectURL(url);
   }, [photo]);
   useEffect(() => {
@@ -138,7 +138,8 @@ export function AddView({ search }: { search: string }) {
         </>
       )}
 
-      {stage.at !== "start" && preview && <img className="photo" src={preview} alt="Your photo" />}
+      {/* Only ever the photo in hand: the last one's address has already been let go. */}
+      {stage.at !== "start" && photo && preview?.of === photo && <img className="photo" src={preview.url} alt="Your photo" />}
       {stage.at === "busy" && (
         <div className="busy" role="status">
           <span className="spin">
@@ -199,9 +200,13 @@ function PhotoButtons({ onPhotos, again }: { onPhotos: (files: File[]) => void; 
 
 function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choose" }>; hasPhoto: boolean; onAdd: (a: FoundAlbum) => void }) {
   const [all, setAll] = useState(false);
-  const albums = useStore((s) => s.lib.albums);
+  const lib = useStore((s) => s.lib);
+  const { albums } = lib;
   const { candidates, note } = stage;
   const sure = hasPhoto && isSure(candidates);
+  const [first] = candidates;
+  const mine = first && (sure || candidates.length === 1) ? ownedAlready(lib, first.album) : undefined;
+  if (mine) return <Yours album={mine} />;
   const shown = all ? candidates : candidates.slice(0, sure ? 1 : FEW);
   return (
     <>
@@ -215,12 +220,25 @@ function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choo
               <strong>{album.title}</strong>
               <span>{album.artistName}</span>
               <span>{[yearOf(album.date), album.kind === "studio" ? "" : KIND_NAMES[album.kind]].filter(Boolean).join(", ")}</span>
-              {albums[album.id]?.owned && <span className="have">You already have this one</span>}
+              {ownedAlready(lib, album) && <span className="have">You already have this one</span>}
+              {albums[album.id]?.wanted && <span className="have">On your wish list</span>}
             </span>
-            {!albums[album.id]?.owned && (
-              <button className="primary" onClick={() => onAdd(album)} aria-label={`Add ${album.title} by ${album.artistName}`}>
-                Add
-              </button>
+            {!ownedAlready(lib, album) && (
+              <span className="choice-actions">
+                <button className="primary" onClick={() => onAdd(album)} aria-label={`Add ${album.title} by ${album.artistName}`}>
+                  Add
+                </button>
+                <button
+                  aria-pressed={!!albums[album.id]?.wanted}
+                  aria-label={`Wish for ${album.title} by ${album.artistName}`}
+                  onClick={() => {
+                    wish(album.id, !albums[album.id]?.wanted, album);
+                    void checkArtists();
+                  }}
+                >
+                  <Icons.Heart size={20} /> Wish
+                </button>
+              </span>
             )}
           </li>
         ))}
@@ -234,13 +252,34 @@ function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choo
   );
 }
 
+/** The warning, for standing in a shop with a CD in one hand. */
+function Yours({ album }: { album: Album }) {
+  const artist = useStore((s) => s.lib.artists[album.artist]?.name);
+  const copy = [album.bought && `From ${album.bought}`, album.price, album.condition].filter(Boolean).join(", ");
+  return (
+    <div className="yours" role="alert">
+      <h2>You already have this CD</h2>
+      <Cover album={album} />
+      <p>
+        <strong>{album.title}</strong>
+        <span>{artist}</span>
+        {album.ownedAt && <span>Added {longDate(isoDay(album.ownedAt))}</span>}
+        {copy && <span>{copy}</span>}
+      </p>
+      <button onClick={() => openAlbum(album.id)}>See your copy</button>
+    </div>
+  );
+}
+
 const KIND_NAMES = { studio: "Studio album", ep: "EP", live: "Live", compilation: "Compilation", single: "Single", other: "Other" };
 
 function ByHand({ start, onAdd, onBack }: { start: string; onAdd: (a: FoundAlbum) => void; onBack: () => void }) {
   const [artist, setArtist] = useState("");
   const [title, setTitle] = useState(start);
   const [year, setYear] = useState("");
-  const names = useStore((s) => s.lib.artists);
+  const lib = useStore((s) => s.lib);
+  const names = lib.artists;
+  const mine = ownedAlready(lib, { id: "own-", title, artistName: artist });
   return (
     <form
       className="by-hand"
@@ -275,9 +314,10 @@ function ByHand({ start, onAdd, onBack }: { start: string; onAdd: (a: FoundAlbum
         Year (if you know it)
         <input inputMode="numeric" pattern="\d{4}" maxLength={4} title="Four digits, like 1995" value={year} onChange={(e) => setYear(e.target.value)} />
       </label>
+      {mine && <p className="note">You already have {mine.title} by {names[mine.artist]?.name}.</p>}
       <div className="row">
         <button type="submit" className="primary" disabled={!artist.trim() || !title.trim()}>
-          Add
+          {mine ? "Add another copy" : "Add"}
         </button>
         <button type="button" onClick={onBack}>
           Back

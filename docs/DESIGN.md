@@ -30,9 +30,22 @@ tick on another. Own cover photos go in `photos/`. A public repository is refuse
 There's no server to look while the app is closed, so it looks when it's opened, about once a day for each artist. An
 artist's first full list raises alerts only for albums still to come; after that, anything dated within the last year does.
 
+## The wish list and artists only being looked at
+
+A wished-for album has `wanted`, which is part of what the person did; owning it clears that. Its artist stays in the library
+and has their albums listed, but isn't checked for new ones until a CD of theirs is owned. The album itself is mentioned under New
+on the day it's out.
+
+An artist found with Find an artist is kept apart from the library (`peek` in `services/store.ts`, never saved or shared)
+until one of their albums is ticked or wished for; then they come in with all their albums (`adoptArtist`).
+
+Amazon links (`model/amazon.ts`) are only addresses. MusicBrainz has Amazon's number for some editions; with one sold in Britain the
+link goes to that listing, or its used copies in very good condition, else to a search. Prices can't be shown: Amazon
+gives them only to affiliates with ten sales in the last 30 days, and other services charge.
+
 ## Who's on a CD (`services/details.ts`, `model/details.ts`)
 
-Owned CDs get their details in the background, others when they're opened. The edition described is the one whose barcode
+Owned and wished-for CDs get their details in the background, others when they're opened. The edition described is the one whose barcode
 was photographed, else the earliest official British CD. Band members are those whose dates in the band cover the album's
 year; anyone else playing is a guest. Details are a third part of an album's record, with their own time (`detailed`), and
 are asked for again after six months in case gaps have been filled. Searching needs all the words to be in the title, artist,

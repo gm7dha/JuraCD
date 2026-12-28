@@ -5,8 +5,10 @@ import { words } from "../model/text";
 import { setShown, useSettings, type Layout } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
+import { AlbumsSwitch } from "./AlbumsSwitch";
 import { ArtistTile } from "./ArtistTile";
 import { Icons } from "./icons";
+import { pickFrom } from "./pick";
 import { go } from "./route";
 
 const SORTS: [SortBy, string][] = [
@@ -57,7 +59,9 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
     const named = (name: string) => wanted.every((w) => words(name).some((h) => h.startsWith(w)));
     return artistRows(lib, Date.now()).filter((r) => named(r.artist.name) || r.owned.some((a) => found.has(a.id)));
   }, [lib, search, found]);
-  const sortedPeople = useMemo(() => sortArtists(people, artistSort), [people, artistSort]);
+  const sortedPeople = useMemo(() => sortArtists(people.filter((r) => r.owned.length), artistSort), [people, artistSort]);
+  /** Artists with nothing owned: on the wish list, or once ticked. */
+  const others = useMemo(() => people.filter((r) => !r.owned.length), [people]);
 
   if (!all.length && !people.length && !search) {
     return (
@@ -68,6 +72,7 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
         <button className="primary" onClick={() => go("add")}>
           Add your first CD
         </button>
+        <button onClick={() => go("find")}>Find an artist</button>
       </div>
     );
   }
@@ -84,10 +89,11 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
       {icon}
     </button>
   );
-  const nothing = artists ? !sortedPeople.length : !owned.length && !missing.length;
+  const nothing = artists ? !people.length : !owned.length && !missing.length;
 
   return (
     <>
+      {!artists && <AlbumsSwitch />}
       <div className="searchbar">
         <label className="search">
           <Icons.Search size={20} />
@@ -119,12 +125,35 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
           </div>
         </div>
       </div>
-      <p className="count">{count}</p>
+      <div className="count-row">
+        <p className="count">{count}</p>
+        {artists ? (
+          <button onClick={() => go("find", search)}>
+            <Icons.Search size={18} /> Find a new artist
+          </button>
+        ) : (
+          owned.length > 1 && (
+            <button onClick={() => pickFrom(owned.map((a) => a.id))}>
+              <Icons.Shuffle size={18} /> Pick one for me
+            </button>
+          )
+        )}
+      </div>
       <div className={layout}>
         {artists
           ? sortedPeople.map((r) => <ArtistTile key={r.artist.id} row={r} list={layout === "list"} />)
           : owned.map((a) => <AlbumTile key={a.id} album={a} box={false} list={layout === "list"} why={found.get(a.id)} />)}
       </div>
+      {artists && others.length > 0 && (
+        <section>
+          <h2 className="section-title">None of their CDs yet</h2>
+          <div className={layout}>
+            {others.map((r) => (
+              <ArtistTile key={r.artist.id} row={r} list={layout === "list"} />
+            ))}
+          </div>
+        </section>
+      )}
       {!artists && missing.length > 0 && (
         <section>
           <h2 className="section-title">Not in your collection</h2>
@@ -138,7 +167,7 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
       {search && nothing && (
         <div className="empty small">
           <p>Nothing here matches “{search}”.</p>
-          <button onClick={() => go("add", search)}>Look for it to add</button>
+          <button onClick={() => go(artists ? "find" : "add", search)}>{artists ? "Look for an artist by that name" : "Look for it to add"}</button>
         </div>
       )}
     </>

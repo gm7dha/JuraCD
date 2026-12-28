@@ -5,19 +5,23 @@ import { COPY_NOTES, setCover, setNote, type CopyNote } from "../model/library";
 import { amountOf, inPounds, priceFrom } from "../model/price";
 import { editionCover, refetchCover } from "../services/covers";
 import { editionsWithCovers } from "../services/musicbrainz";
-import { change, tick, usePhoto, useStore } from "../services/store";
+import { albumIn, artistIn, change, tick, usePhoto, useStore, wish } from "../services/store";
 import { AlbumDetails } from "./AlbumDetails";
+import { AmazonBox } from "./Amazon";
 import { ChoosePicture } from "./ChoosePicture";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
+import { pickAnother, usePick } from "./pick";
 import { go } from "./route";
 
 const CONDITIONS = ["Like new", "Very good", "Good", "Fair", "Poor"];
 
 export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void }) {
-  const album = useStore((s) => s.lib.albums[id]);
-  const artist = useStore((s) => (album ? s.lib.artists[album.artist] : undefined));
+  const album = useStore((s) => albumIn(s, id));
+  const listed = useStore((s) => !!s.lib.albums[id]);
+  const artist = useStore((s) => (album ? artistIn(s, album.artist) : undefined));
   const ref = useRef<HTMLDivElement>(null);
+  const picked = usePick((s) => s.id === id);
   const [choosing, setChoosing] = useState(false);
   const [notes, setNotes] = useState(() => Object.fromEntries(COPY_NOTES.map((n) => [n, album?.[n] ?? ""])) as Record<CopyNote, string>);
   /** Only boxes typed in here are saved, so one changed on another device meanwhile isn't put back. */
@@ -55,6 +59,7 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
         <button className="icon-button sheet-close" aria-label="Close" onClick={onClose}>
           <Icons.Cross />
         </button>
+        {picked && <p className="picked">How about this one?</p>}
         <div className={`sheet-cover ${album.owned ? "" : "missing"}`}>
           <Cover album={{ ...album, owned: true }} />
         </div>
@@ -68,10 +73,16 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
             usual={online ? { name: changed ? "Use the usual cover" : "Look for the cover again", go: usual } : undefined}
             onClose={() => setChoosing(false)}
           />
-        ) : (
-          <button className="change-cover" onClick={() => setChoosing(true)}>
-            Change cover
+        ) : picked ? (
+          <button className="change-cover" onClick={pickAnother}>
+            <Icons.Shuffle size={20} /> Pick another
           </button>
+        ) : (
+          listed && (
+            <button className="change-cover" onClick={() => setChoosing(true)}>
+              Change cover
+            </button>
+          )
         )}
         <h2>{album.title}</h2>
         <button className="link" onClick={() => go("artist", album.artist)}>
@@ -82,6 +93,13 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
           <input type="checkbox" checked={album.owned} onChange={(e) => tick(id, e.target.checked)} />
           <span>I have this CD</span>
         </label>
+        {!album.owned && (
+          <label className="own">
+            <input type="checkbox" checked={!!album.wanted} onChange={(e) => wish(id, e.target.checked)} />
+            <span>On my wish list</span>
+          </label>
+        )}
+        {album.wanted && <AmazonBox album={album} />}
         <AlbumDetails album={album}>
           {(album.owned || COPY_NOTES.some((n) => notes[n])) && (
             <div className="copy">
