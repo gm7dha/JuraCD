@@ -3,8 +3,8 @@ import type { Worker } from "tesseract.js";
 
 import { turnPicture } from "./pictures";
 
-/** The CD's barcode, if the photo shows one. */
-export async function readBarcode(photo: Blob): Promise<string | null> {
+/** The CD's barcode, if the picture shows one. */
+export async function readBarcode(photo: Blob | ImageData): Promise<string | null> {
   const [{ prepareZXingModule, readBarcodes }, { default: wasm }] = await Promise.all([
     import("zxing-wasm/reader"),
     import("zxing-wasm/reader/zxing_reader.wasm?url"),

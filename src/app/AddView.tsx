@@ -3,9 +3,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { longDate, isoDay, yearOf } from "../model/dates";
 import { artistNamed, ownedAlready } from "../model/library";
 import { isSure, type Candidate } from "../model/match";
+import { unsettled } from "../model/stack";
 import type { Album, FoundAlbum, FoundArtist } from "../model/types";
 import { albumsBy, identify, lookUp, preparePhoto, type Photo } from "../services/identify";
 import { useSettings } from "../services/settings";
+import { useStack } from "../services/stack";
 import { useSuggestions, type Suggesting } from "../services/suggest";
 import { addAlbum, toast, useStore, wish } from "../services/store";
 import { checkArtists } from "../services/updates";
@@ -170,6 +172,7 @@ export function AddView({ search }: { search: string }) {
             </div>
           )}
           {!suggesting && <PhotoButtons onPhotos={takePhotos} again={!!added} />}
+          {!suggesting && <StackButton />}
           {!suggesting && <p className="or">or type it</p>}
           {typing}
         </>
@@ -210,6 +213,16 @@ export function AddView({ search }: { search: string }) {
       )}
       {stage.at === "choose" && byHand && <ByHand start={typed} onAdd={add} onBack={() => setByHand(false)} />}
     </div>
+  );
+}
+
+/** The way to scan many, and a reminder of any that still need something. */
+function StackButton() {
+  const left = useStack((s) => unsettled(s.stack).length);
+  return (
+    <button className="wide to-stack" onClick={() => go("stack")}>
+      <Icons.Barcode /> Scan a stack of CDs{left > 0 && ` (${left} to sort out)`}
+    </button>
   );
 }
 
