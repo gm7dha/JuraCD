@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import { byDate, hasDiscography, removeArtist, search, setArtistPhoto } from "../model/library";
+import { byDate, hasDiscography, pickedAlbum, removeArtist, search, setArtistPhoto } from "../model/library";
 import type { Album, Kind } from "../model/types";
 import { commonsPage, photosOf } from "../services/commons";
 import { peekAt, usePeeking } from "../services/peek";
@@ -54,7 +54,8 @@ export function ArtistPage({ id }: { id: string }) {
   const otherOwned = wanted.filter((a) => a.owned && !inKind(a));
   const owned = albums.filter((a) => a.owned).length;
   const wished = albums.filter((a) => a.wanted).length;
-  const file = artist.photo ? undefined : (artist.picked ?? artist.picture);
+  const shown = artist.photo ? undefined : (artist.picked ?? artist.picture);
+  const file = pickedAlbum(artist) ? undefined : shown;
 
   return (
     <>
@@ -76,7 +77,8 @@ export function ArtistPage({ id }: { id: string }) {
         <ChoosePicture
           what="photos"
           find={() => photosOf(id, artist.name).then((all) => all.map((p) => ({ id: p.file, url: p.url, name: p.file.replace(/\.\w+$/, "") })))}
-          chosen={file}
+          covers={albums}
+          chosen={shown}
           onChoose={(picked) => change((l) => setArtistPhoto(l, id, { picked }, Date.now()))}
           onOwn={(photo) => useArtistPhoto(id, photo)}
           usual={artist.photo || artist.picked ? { name: "Use the usual photo", go: () => change((l) => setArtistPhoto(l, id, {}, Date.now())) } : undefined}

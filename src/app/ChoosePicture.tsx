@@ -1,7 +1,11 @@
 import { useEffect, useState } from "react";
 
+import { coverOf } from "../model/library";
+import type { Album } from "../model/types";
+import { albumPicture, useCovers } from "../services/covers";
 import { openPicture, shrink } from "../services/pictures";
 import { toast } from "../services/store";
+import { Cover } from "./Cover";
 
 export interface Choice {
   id: string;
@@ -9,11 +13,16 @@ export interface Choice {
   name: string;
 }
 
+/** Album covers shown until they ask for the rest. */
+const FEW_COVERS = 8;
+
 interface Props {
   /** What's being chosen: "covers" or "photos". */
   what: string;
   /** Pictures from the internet to choose from; null when there's nowhere to look. */
   find: (() => Promise<Choice[]>) | null;
+  /** Albums whose covers can be chosen too. */
+  covers?: Album[];
   chosen?: string;
   onChoose: (id: string) => void;
   onOwn: (photo: Blob) => Promise<void>;
@@ -23,7 +32,7 @@ interface Props {
 }
 
 /** Choosing a picture for an album or an artist: one of the person's own, or one found on the internet. */
-export function ChoosePicture({ what, find, chosen, onChoose, onOwn, usual, onClose }: Props) {
+export function ChoosePicture({ what, find, covers = [], chosen, onChoose, onOwn, usual, onClose }: Props) {
   const [choices, setChoices] = useState<Choice[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
@@ -79,10 +88,20 @@ export function ChoosePicture({ what, find, chosen, onChoose, onOwn, usual, onCl
         )}
         <button onClick={onClose}>Cancel</button>
       </div>
+      {covers.length > 0 && (
+        <AlbumCovers
+          albums={covers}
+          chosen={chosen}
+          onChoose={(id) => {
+            onChoose(id);
+            onClose();
+          }}
+        />
+      )}
       {find && (
         <>
           <p className="count">
-            {problem ?? (!shown ? `Looking for other ${what}…` : shown.length ? "Or tap one of these:" : `No other ${what} found on the internet.`)}
+            {problem ?? (!shown ? `Looking for other ${what}…` : shown.length ? (covers.length ? `Or one of these ${what}:` : "Or tap one of these:") : `No other ${what} found on the internet.`)}
             {problem && (
               <>
                 {" "}
@@ -110,5 +129,33 @@ export function ChoosePicture({ what, find, chosen, onChoose, onOwn, usual, onCl
         </>
       )}
     </div>
+  );
+}
+
+/** The artist's own albums, the person's CDs first, then the studio albums. */
+function AlbumCovers({ albums, chosen, onChoose }: { albums: Album[]; chosen?: string; onChoose: (id: string) => void }) {
+  const [all, setAll] = useState(false);
+  const urls = useCovers((s) => s.urls);
+  const rank = (a: Album) => (a.owned ? 0 : a.wanted ? 1 : a.kind === "studio" ? 2 : 3);
+  // An empty address means there turned out to be no cover.
+  const sorted = albums.filter((a) => urls[albumPicture(a).key] !== "").sort((a, b) => rank(a) - rank(b));
+  if (!sorted.length) return null;
+  const shown = all ? sorted : sorted.slice(0, FEW_COVERS);
+  return (
+    <>
+      <p className="count">Tap an album cover:</p>
+      <div className="choose-grid">
+        {shown.map((a) => (
+          <button key={a.id} aria-label={`Cover of ${a.title}`} aria-pressed={coverOf(a.id) === chosen} onClick={() => onChoose(coverOf(a.id))}>
+            <Cover album={a} />
+          </button>
+        ))}
+      </div>
+      {sorted.length > shown.length && (
+        <button className="link more" onClick={() => setAll(true)}>
+          Show all {sorted.length} covers
+        </button>
+      )}
+    </>
   );
 }

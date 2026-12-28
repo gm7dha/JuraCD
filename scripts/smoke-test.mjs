@@ -391,7 +391,18 @@ try {
   await phone.locator(".artist-top .face img").waitFor();
   await tab(phone, "Artists");
   await phone.locator(".tile", { hasText: "Harbour Street" }).getByRole("button").click();
+  // The cover of one of their albums.
   await phone.getByRole("button", { name: "Change photo" }).click();
+  const albumCover = phone.locator('.choose button[aria-label^="Cover of"]').first();
+  await albumCover.locator("img").waitFor();
+  await shot(phone, "phone choose album cover");
+  const coverShown = await albumCover.locator("img").getAttribute("src");
+  await albumCover.click();
+  await phone.waitForFunction((src) => document.querySelector(".artist-top .face img")?.getAttribute("src") === src, coverShown);
+  if (await phone.getByRole("link", { name: "Photo credit" }).count()) throw new Error("An album cover has a photo credit");
+  await shot(phone, "phone album cover for artist");
+  await phone.getByRole("button", { name: "Change photo" }).click();
+  await phone.locator('.choose button[aria-pressed="true"][aria-label^="Cover of"]').waitFor();
   await pick(phone, "Use my own photo", lampsPhoto);
   await phone.locator(".artist-top .face img").waitFor();
   await tab(phone, "Artists");

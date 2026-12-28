@@ -251,6 +251,13 @@ describe("chosen pictures", () => {
     expect(own.artists.oasis).toMatchObject({ photo: 7 });
     expect(own.artists.oasis!.picked).toBeUndefined();
     expect(L.setArtistPhoto(own, "oasis", {}, now + 2).artists.oasis!.photo).toBeUndefined();
+  });
+
+  it("lets an album's cover stand for the artist", () => {
+    const lib = L.setArtistPhoto(shelf(), "oasis", { picked: L.coverOf("morning") }, now);
+    expect(L.pickedAlbum(lib.artists.oasis!)).toBe("morning");
+    expect(L.pickedAlbum({ picked: "Oasis live.jpg" })).toBeUndefined();
+    expect(L.pickedAlbum({ picked: L.coverOf("morning"), photo: 7 })).toBeUndefined();
     const cover = L.setCover(L.setCover(shelf(), "morning", { photo: 7 }, now), "morning", { cover: "japan" }, now + 1);
     expect(cover.albums.morning!.photo).toBeUndefined();
   });

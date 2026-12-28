@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { pickedAlbum } from "../model/library";
 import type { Album, Artist } from "../model/types";
 import { albumPicture, artistPicture, useCovers, wantPicture, type Source } from "../services/covers";
+import { useStore } from "../services/store";
 import { Icons } from "./icons";
 
 /** A picture, fetched once it's near the screen. Something stands in for it until there is one. */
@@ -40,7 +42,8 @@ export function Cover({ album }: { album: Pick<Album, "id" | "photo" | "cover" |
 
 /** An artist's photo, or one of their covers when there isn't one. */
 export function ArtistPhoto({ artist, album }: { artist: Artist; album?: Album }) {
-  const source = artistPicture(artist);
+  const chosen = useStore((s) => s.lib.albums[pickedAlbum(artist) ?? ""]);
+  const source = artistPicture(artist, chosen);
   const instead = album ? (
     <Cover album={album} />
   ) : (
