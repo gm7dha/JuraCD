@@ -1083,41 +1083,16 @@ nav {
 .hero .count-row {
   margin: 0;
 }
-a.news-open {
-  display: flex;
-  align-items: center;
-  color: inherit;
-  text-decoration: none;
-}
-.concerts .news + .count {
-  margin-top: 14px;
-}
-.add > .row + .type,
-.settings .type + .muted {
-  margin-top: 14px;
-}
-.concerts em {
-  color: var(--accent-dark);
-  font-style: normal;
-  font-weight: 600;
-}
-.concerts .news-open,
 .tidy .news-open {
   flex-wrap: nowrap;
 }
-.concerts .news-open > span,
 .tidy .news-open > span {
   flex: 1;
 }
-.concerts .news-open > svg,
 .tidy .news-open svg {
   flex: none;
   color: var(--ink-3);
 }
-.listen {
-  margin: 4px 0 8px;
-}
-.listen,
 .news .button,
 .shops .button {
   text-decoration: none;

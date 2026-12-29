@@ -33,14 +33,6 @@ With no camera allowed, photos of the barcodes do the same.
 Lists the CDs with no cover, price or condition. Anything written as the price counts, so "gift" does. Whether there's a cover is
 known only on each device: `useCovers.none` has the pictures the archive said it doesn't have, not ones that couldn't be reached.
 
-## Concerts (`model/gigs.ts`, `services/gigs.ts`, `app/ConcertsView.tsx`)
-
-Ticketmaster's Discovery API, with the person's own free key. When the Concerts page is opened, each artist with an owned CD not
-looked up in the last 20 hours is searched for across the UK, four a second (five are allowed). Ticketmaster's terms rule out
-fetching that nobody asked for, so nothing is fetched at other times. Only events that name the artist as an act are kept, which
-leaves out tribute acts. How far away each one is is worked out on the device, so the place is never sent anywhere; the key, the
-place and the listings stay on the device and aren't in the shared library. Towns are looked up with postcodes.io.
-
 ## One library on several devices (`services/sync.ts`, `services/github.ts`)
 
 Each device keeps the whole library in its own database, so it works offline. When a key is set, `library.json` in the
@@ -65,10 +57,6 @@ until one of their albums is ticked or wished for; then they come in with all th
 
 The shop links (`model/shops.ts`) are plain searches of Amazon UK and eBay UK for the artist, the album and CD. Prices can't be shown: Amazon
 gives them only to affiliates with ten sales in the last 30 days, and other services charge.
-
-Listen on Apple Music (`model/listen.ts`, `services/listen.ts`) starts as a search of music.apple.com. When an album's page opens,
-Apple's free catalogue search (no key, about 20 questions a minute) is asked for the album, and the button then opens the album
-itself. Anything but a plain match on artist and title is left as the search.
 
 ## The insurance list (`model/insurance.ts`, `services/insurance.ts`)
 

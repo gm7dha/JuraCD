@@ -1,5 +1,10 @@
 # Changes
 
+## 0.13.1
+
+- The Concerts page is gone, along with its key, place and listings if you had set it up.
+- The Listen on Apple Music button is gone too: it only opened the app, not the album.
+
 ## 0.13.0
 
 - Concerts, on the New tab: UK concerts coming up by artists you have a CD of, soonest first, with how far away each one is. Use

@@ -8,7 +8,6 @@ import { checkArtists } from "../services/updates";
 import { WishButton } from "./AlbumTile";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
-import { NewSwitch } from "./NewSwitch";
 import { openAlbum } from "./route";
 
 export function NewView() {
@@ -21,7 +20,6 @@ export function NewView() {
 
   return (
     <>
-      <NewSwitch />
       <div className="check">
         <p className="count">{checking ?? (last ? `Last checked ${new Date(last).toLocaleString("en-GB", { weekday: "long", hour: "2-digit", minute: "2-digit" })}.` : "JuraCD checks once a day, when you open it.")}</p>
         <button
