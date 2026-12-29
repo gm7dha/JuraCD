@@ -584,6 +584,30 @@ try {
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
 
+  // The Cover wall fills the screen, in the style that was picked last.
+  await phone.getByRole("button", { name: "Cover wall" }).click();
+  await phone.locator(".wall-tile img").first().waitFor();
+  await shot(phone, "phone wall mosaic");
+  const hung = await phone.locator(".wall-art").innerHTML();
+  await phone.waitForFunction((was) => document.querySelector(".wall-art").innerHTML !== was, hung);
+  // The buttons go by themselves; a tap brings them back.
+  await phone.locator(".wall:not(.awake)").waitFor();
+  await phone.locator(".wall-art").tap();
+  await phone.locator(".wall.awake").waitFor();
+  for (const [style, part] of [["Drifting", ".wall-strip"], ["One at a time", ".wall-cover"], ["Rainbow", ".ripple"], ["On the table", ".wall-table"]]) {
+    await phone.getByRole("button", { name: style }).click();
+    await phone.locator(`${part} img`).first().waitFor();
+    await phone.waitForTimeout(1200);
+    await shot(phone, `phone wall ${style}`);
+    // Keeps the buttons up for the next one.
+    await phone.getByRole("button", { name: style }).click();
+  }
+  await phone.getByRole("button", { name: "Close" }).click();
+  await phone.getByRole("button", { name: "Cover wall" }).click();
+  await phone.locator(".wall-table img").first().waitFor();
+  await phone.goBack();
+  await phone.locator(".wall").waitFor({ state: "detached" });
+
   // A tab goes to the very start of its section, with nothing searched for, even when it's showing already.
   await tab(phone, "Albums");
   await see(phone, "4 CDs");
@@ -677,6 +701,15 @@ try {
   await mac.getByRole("button", { name: "Summary" }).click();
   await see(mac, "1990s");
   await shot(mac, "mac summary");
+  await mac.getByRole("button", { name: "Cover wall" }).click();
+  for (const style of ["Mosaic", "Drifting", "One at a time", "Rainbow", "On the table"]) {
+    await mac.mouse.move(300 + style.length * 5, 300);
+    await mac.getByRole("button", { name: style }).click();
+    await mac.waitForTimeout(1200);
+    await shot(mac, `mac wall ${style}`);
+  }
+  await mac.keyboard.press("Escape");
+  await mac.locator(".wall").waitFor({ state: "detached" });
 
   // Everything about a CD, and what else its producer made.
   await tab(mac, "Albums");

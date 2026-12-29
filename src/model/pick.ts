@@ -8,3 +8,13 @@ export function pickOne(ids: string[], had: Set<string>, at: number): string | u
   }
   return left[Math.min(left.length - 1, Math.floor(at * left.length))];
 }
+
+/** The same things in a new order. */
+export function shuffled<T>(list: readonly T[], random: () => number): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j]!, out[i]!];
+  }
+  return out;
+}

@@ -1,5 +1,13 @@
 # Changes
 
+## 0.15.0
+
+- **Cover wall**: a new button at the top of Albums fills the whole screen with your covers. Pick a style at the bottom and it's
+  remembered: **Mosaic** (tiles large and small, changing one by one), **Drifting** (rows sliding past each other), **One at a
+  time** (one large cover with its name), **Rainbow** (every cover in order of its colour) or **On the table** (covers dropped
+  one after another). The buttons fade away after a few seconds; tap, or move the mouse, to bring them back. The screen stays
+  awake while it's up.
+
 ## 0.14.0
 
 - The wish list shows covers as thumbnails, like your albums, each with the heart and the tick box. Small Amazon and eBay logos under each one look for it there.

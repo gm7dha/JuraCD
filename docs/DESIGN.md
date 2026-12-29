@@ -89,6 +89,13 @@ either, the person can choose their own photo, or another from the internet: cov
 photos of the artist (its own category there first, as a name alone can mean something else), or the cover of one of their
 albums, which is kept as the album's id so it follows that album's cover. The choice is part of what syncs, and own photos go in `photos/`.
 
+## The Cover wall (`model/wall.ts`, `app/Wall.tsx`)
+
+The owned CDs' covers over the whole screen; it replaces the app's frame rather than lying over it. `model/wall.ts` decides
+which cover goes where (never beside itself when there are enough), `Wall.tsx` draws the five styles; the one picked is kept on
+the device (`wallStyle`). Only covers that are ready are hung, and later ones join in batches. Rainbow reads each cover's main
+colour from a 16 × 16 copy. The styles' movement stops when the device asks for less motion, apart from fading.
+
 ## Manners
 
 MusicBrainz allows one request a second (`services/musicbrainz.ts` queues them) and is often busy for a second or two, so
