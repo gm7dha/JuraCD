@@ -1577,6 +1577,215 @@ nav {
     text-decoration: underline;
   }
 }
+
+/* ------------------------------------------------------------------ the cover wall */
+
+.wall {
+  position: fixed;
+  z-index: 15;
+  inset: 0;
+  overflow: hidden;
+  background: #0c0f13;
+  color: #fff;
+  cursor: none;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.wall.awake {
+  cursor: default;
+}
+.wall img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wall-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.wall-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 32px;
+  font-size: 17px;
+  text-align: center;
+}
+.wall-top,
+.wall-styles {
+  position: absolute;
+  display: flex;
+  gap: 8px;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    visibility 0.4s;
+}
+.awake .wall-top,
+.awake .wall-styles {
+  opacity: 1;
+  visibility: visible;
+}
+.wall-top {
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+}
+.wall-styles {
+  right: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 0 12px;
+}
+.wall-button {
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 22px;
+  background: rgba(12, 15, 19, 0.78);
+  color: #fff;
+  font-weight: 600;
+}
+.wall-button.round {
+  width: 44px;
+  padding: 0;
+}
+.wall-button[aria-pressed="true"] {
+  border-color: #fff;
+  background: #fff;
+  color: #14181d;
+}
+.wall-tile {
+  position: absolute;
+  overflow: hidden;
+}
+.wall-tile img,
+.wall-glow img,
+.wall-cover img {
+  position: absolute;
+  inset: 0;
+}
+.wall-strip {
+  display: flex;
+  width: max-content;
+  animation: wall-slide linear infinite;
+}
+.wall-strip span {
+  flex: none;
+  height: 100%;
+  padding: 4px;
+}
+.wall-strip img {
+  border-radius: 4px;
+}
+@keyframes wall-slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.wall-single {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 24px 24px 90px;
+}
+.wall-glow {
+  position: absolute;
+  inset: -80px;
+  filter: blur(50px) brightness(0.45);
+}
+.wall-cover {
+  position: relative;
+  width: min(84vw, 62vh);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 8px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+.wall-single p {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 17px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.wall-single strong {
+  font-size: 22px;
+}
+.wall-table {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 35%, #6d5138, #38281b);
+}
+.wall-table img {
+  position: absolute;
+  border: 5px solid #fff;
+  border-radius: 3px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  transform: rotate(var(--turn));
+}
+.wall .fade {
+  animation: wall-fade 1.4s ease both;
+}
+@keyframes wall-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wall .fade.grow {
+    animation:
+      wall-fade 1.4s ease both,
+      wall-grow 11s linear both;
+  }
+  .wall-tile.ripple {
+    animation: wall-ripple 12s ease-in-out infinite;
+  }
+  .wall-table .falling {
+    animation: wall-fall 0.9s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wall-strip {
+    animation: none;
+  }
+}
+@keyframes wall-grow {
+  to {
+    transform: scale(1.07);
+  }
+}
+@keyframes wall-ripple {
+  0%,
+  30%,
+  100% {
+    filter: none;
+  }
+  15% {
+    filter: brightness(1.3);
+  }
+}
+@keyframes wall-fall {
+  from {
+    opacity: 0;
+    transform: scale(1.7) rotate(calc(var(--turn) + 14deg));
+  }
+}
+
 @media (min-width: 420px) {
   .genres {
     grid-template-columns: minmax(150px, 1fr) minmax(0, 1.3fr);

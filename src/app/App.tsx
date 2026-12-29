@@ -19,12 +19,13 @@ import { SettingsView, settingsTitle } from "./SettingsView";
 import { StackView } from "./StackView";
 import { SummaryView } from "./SummaryView";
 import { TidyView } from "./TidyView";
+import { Wall } from "./Wall";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
-const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", summary: "albums", tidy: "albums", stack: "add" };
+const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wall: "albums", summary: "albums", tidy: "albums", stack: "add" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -69,6 +70,9 @@ export function App() {
     if (screen === "settings") settingsPressed();
     else taps.current = [];
   };
+
+  // The wall has the whole screen to itself.
+  if (route.screen === "wall") return ready ? <Wall onClose={() => back("albums")} /> : null;
 
   const title = route.screen === "artist" ? (name ?? "Artist") : route.screen === "settings" ? settingsTitle(route.id) : TITLES[route.screen];
   const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (

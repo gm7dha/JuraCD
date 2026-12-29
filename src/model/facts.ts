@@ -3,6 +3,7 @@
  * collection and says something, or nothing when there's nothing worth saying,
  * so the facts change and more turn up as the collection grows.
  */
+import { shuffled } from "./pick";
 import { isoDay, isUpcoming, longDate, yearOf } from "./dates";
 import { trackTime } from "./details";
 import { artistRows, type ArtistRow } from "./library";
@@ -603,15 +604,6 @@ export function facts(lib: Library, now: number): Fact[] {
   };
   return RULES.flatMap((rule) => rule(c) || []);
 }
-
-const shuffled = <T>(list: readonly T[], random: () => number): T[] => {
-  const out = [...list];
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j]!, out[i]!];
-  }
-  return out;
-};
 
 /**
  * The next few facts, picked at random from those not told yet; `told` is what to pass next time. Only when every fact has

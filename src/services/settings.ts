@@ -5,6 +5,9 @@ import { ALBUM_SORTS, ARTIST_SORTS, type ArtistSort, type SortBy } from "../mode
 import { dbDelete } from "./db";
 
 export type Layout = "grid" | "list";
+/** How the Cover wall looks. */
+export const WALL_STYLES = ["mosaic", "drift", "single", "rainbow", "table"] as const;
+export type WallStyle = (typeof WALL_STYLES)[number];
 export type Theme = "system" | "light" | "dark";
 
 const read = (key: string): string | null => {
@@ -35,6 +38,7 @@ interface Settings {
   artistSort: ArtistSort;
   layout: Layout;
   artistLayout: Layout;
+  wallStyle: WallStyle;
   hideInstallHint: boolean;
 }
 
@@ -48,6 +52,7 @@ export const useSettings = create<Settings>(() => ({
   artistSort: one(read("artistSort"), ARTIST_SORTS, "name"),
   layout: one(read("layout"), LAYOUTS, "grid"),
   artistLayout: one(read("artistLayout"), LAYOUTS, "grid"),
+  wallStyle: one(read("wallStyle"), WALL_STYLES, "mosaic"),
   hideInstallHint: read("hideInstallHint") === "1",
 }));
 
@@ -75,8 +80,8 @@ export function setClaudeKey(key: string | null): void {
   write("claudeKey", key);
   useSettings.setState({ claudeKey: key });
 }
-/** Change how albums or artists are shown, or which copies are looked for. */
-export function setShown(choice: Partial<Pick<Settings, "sort" | "wishSort" | "artistSort" | "layout" | "artistLayout">>): void {
+/** Change how albums, artists or the Cover wall are shown. */
+export function setShown(choice: Partial<Pick<Settings, "sort" | "wishSort" | "artistSort" | "layout" | "artistLayout" | "wallStyle">>): void {
   for (const [key, value] of Object.entries(choice)) write(key, value);
   useSettings.setState(choice);
 }
