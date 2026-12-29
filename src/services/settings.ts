@@ -1,8 +1,8 @@
 /** Choices kept on this device only. */
 import { create } from "zustand";
 
-import type { Place } from "../model/gigs";
 import { ALBUM_SORTS, ARTIST_SORTS, type ArtistSort, type SortBy } from "../model/library";
+import { dbDelete } from "./db";
 
 export type Layout = "grid" | "list";
 export type Theme = "system" | "light" | "dark";
@@ -29,10 +29,6 @@ interface Settings {
   theme: Theme;
   googleKey: string | null;
   claudeKey: string | null;
-  /** Ticketmaster's, for concerts, and where they should be near: within so many miles, or 0 for anywhere. */
-  gigKey: string | null;
-  place: Place | null;
-  within: number;
   /** How albums are shown, and wishes, and artists. */
   sort: SortBy;
   wishSort: SortBy;
@@ -42,25 +38,11 @@ interface Settings {
   hideInstallHint: boolean;
 }
 
-export const DISTANCES = [10, 25, 50, 100, 0];
-
-function readPlace(): Place | null {
-  try {
-    const p = JSON.parse(read("place") ?? "null") as Partial<Place> | null;
-    return p && typeof p.name === "string" && Number.isFinite(p.lat) && Number.isFinite(p.lon) ? (p as Place) : null;
-  } catch {
-    return null;
-  }
-}
-
 const LAYOUTS = ["grid", "list"] as const;
 export const useSettings = create<Settings>(() => ({
   theme: one(read("theme"), ["system", "light", "dark"] as const, "system"),
   googleKey: read("googleKey"),
   claudeKey: read("claudeKey"),
-  gigKey: read("gigKey"),
-  place: readPlace(),
-  within: DISTANCES.find((d) => String(d) === read("within")) ?? 50,
   sort: one(read("sort"), ALBUM_SORTS, "artist"),
   wishSort: one(read("wishSort"), ALBUM_SORTS, "artist"),
   artistSort: one(read("artistSort"), ARTIST_SORTS, "name"),
@@ -68,6 +50,10 @@ export const useSettings = create<Settings>(() => ({
   artistLayout: one(read("artistLayout"), LAYOUTS, "grid"),
   hideInstallHint: read("hideInstallHint") === "1",
 }));
+
+// Version 0.13.0 had a Concerts page: its key, place and listings aren't needed any more.
+for (const key of ["gigKey", "place", "within"]) write(key, null);
+void dbDelete("kv", "gigs").catch(() => undefined);
 
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
 export function applyTheme(): void {
@@ -88,18 +74,6 @@ export function setGoogleKey(key: string | null): void {
 export function setClaudeKey(key: string | null): void {
   write("claudeKey", key);
   useSettings.setState({ claudeKey: key });
-}
-export function setGigKey(key: string | null): void {
-  write("gigKey", key);
-  useSettings.setState({ gigKey: key });
-}
-export function setPlace(place: Place): void {
-  write("place", JSON.stringify(place));
-  useSettings.setState({ place });
-}
-export function setWithin(within: number): void {
-  write("within", String(within));
-  useSettings.setState({ within });
 }
 /** Change how albums or artists are shown, or which copies are looked for. */
 export function setShown(choice: Partial<Pick<Settings, "sort" | "wishSort" | "artistSort" | "layout" | "artistLayout">>): void {

@@ -7,7 +7,6 @@ import { setClaudeKey, setGoogleKey, setTheme, useSettings, type Theme } from ".
 import { toast } from "../services/store";
 import { startSyncing, stopSyncing, syncNow, useSync } from "../services/sync";
 import { APP_VERSION } from "../version";
-import { GigKey } from "./GigKey";
 import { Icons } from "./icons";
 import { InsuranceList } from "./InsuranceList";
 import { go } from "./route";
@@ -27,12 +26,11 @@ const LOOKS: Record<Theme, string> = { system: "Same as this device", light: "Li
 /** Whether this device can show a number on the app's icon. */
 const canBadge = "setAppBadge" in navigator && "Notification" in window;
 
-export type SettingsPage = "devices" | "covers" | "concerts" | "icon" | "colours" | "list" | "copy" | "about";
+export type SettingsPage = "devices" | "covers" | "icon" | "colours" | "list" | "copy" | "about";
 /** Each part of Settings, in the order they're listed. */
 const PAGES: Record<SettingsPage, { title: string; icon: ReactNode; show: () => ReactNode }> = {
   devices: { title: "Your devices", icon: <Icons.Devices />, show: () => <Sharing /> },
   covers: { title: "Recognising covers", icon: <Icons.Camera />, show: () => <Recognising /> },
-  concerts: { title: "Concerts", icon: <Icons.Ticket />, show: () => <GigKey /> },
   icon: { title: "Number on the icon", icon: <Icons.Bell />, show: () => <AppIcon /> },
   colours: { title: "Appearance", icon: <Icons.Look />, show: () => <Look /> },
   list: { title: "Insurance list", icon: <Icons.Sheet />, show: () => <InsuranceList /> },
@@ -50,11 +48,10 @@ export function SettingsView({ page }: { page: string }) {
 
 function SettingsList() {
   const { connection, state } = useSync();
-  const { googleKey, claudeKey, gigKey, theme } = useSettings();
+  const { googleKey, claudeKey, theme } = useSettings();
   const now: Record<SettingsPage, string> = {
     devices: !connection ? "Only on this device" : state === "error" ? "Needs a look" : "Sharing one library",
     covers: googleKey ? "Google is on" : claudeKey ? "Claude is on" : "Words only",
-    concerts: gigKey ? "On" : "Off",
     icon: canBadge && Notification.permission === "granted" ? "On" : "Off",
     colours: LOOKS[theme],
     list: "Every CD, to print or save",
@@ -338,11 +335,7 @@ function About() {
         <a href="https://commons.wikimedia.org" target="_blank" rel="noreferrer">
           Wikimedia Commons
         </a>
-        . All three are free and made by volunteers. Concerts come from Ticketmaster, and towns from{" "}
-        <a href="https://postcodes.io" target="_blank" rel="noreferrer">
-          postcodes.io
-        </a>
-        .
+        . All three are free and made by volunteers.
       </p>
     </section>
   );

@@ -192,21 +192,6 @@ const lampsPhoto = await photoOf("lamps");
 const wordlessPhoto = await photoOf("wordless");
 /** The same photo, with the phone or the CD held sideways: the cover's top is on the left. */
 const sideways = (photo) => draw(`<img style="display:block;transform-origin:0 0;transform:translateY(900px) rotate(-90deg)" src="data:image/jpeg;base64,${photo.toString("base64")}">`, 1200, 900, "jpeg");
-// Concerts next year: one near Leeds, one far away, and a tribute act.
-const year = new Date().getFullYear() + 1;
-const concert = (id, name, act, date, venue, city, latitude, longitude, code = "onsale") => ({
-  id, name, url: `https://www.ticketmaster.co.uk/event/${id}`,
-  dates: { start: { localDate: `${year}-${date}`, localTime: "19:30:00" }, status: { code } },
-  sales: { public: { startDateTime: `${year}-01-20T10:00:00Z` } },
-  _embedded: { venues: [{ name: venue, city: { name: city }, location: { latitude, longitude } }], attractions: [{ name: act }] },
-});
-const CONCERTS = [
-  concert("near", "The Paper Lanterns", "The Paper Lanterns", "03-12", "The Old Mill", "Bradford", "53.79", "-1.75"),
-  concert("vip", "The Paper Lanterns - VIP Packages", "The Paper Lanterns", "03-12", "The Old Mill", "Bradford", "53.79", "-1.75"),
-  concert("tribute", "Paper Lanterns Experience", "Paper Lanterns Experience", "04-01", "Town Hall", "Leeds", "53.80", "-1.55"),
-  concert("fest", "Moorland Weekend", "The Paper Lanterns", "07-03", "Moorland Park", "Harrogate", "53.99", "-1.54", "postponed"),
-  concert("far", "The Paper Lanterns", "The Paper Lanterns", "03-20", "Harbour Hall", "Glasgow", "55.86", "-4.25"),
-];
 const lampsSideways = await sideways(lampsPhoto);
 const wordlessSideways = await sideways(wordlessPhoto);
 const barcodePhoto = await draw(barcodeSvg(ALBUMS.find((a) => a.id === "tides").barcode), 800, 600, "jpeg");
@@ -222,14 +207,6 @@ async function device(name, options) {
     if (url.host === "coverartarchive.org") {
       const png = covers.get(url.pathname.split("/")[2].replace(/^cd-/, ""));
       return route.fulfill(png ? { body: png, contentType: "image/png", headers: cors } : { status: 404, headers: cors });
-    }
-    if (url.host === "app.ticketmaster.com") {
-      if (url.searchParams.get("apikey") !== "gig-key") return route.fulfill({ status: 401, json: {}, headers: cors });
-      return route.fulfill({ json: /paper lanterns/i.test(url.searchParams.get("keyword") ?? "") ? { _embedded: { events: CONCERTS } } : { page: { totalElements: 0 } }, headers: cors });
-    }
-    if (url.host === "api.postcodes.io") {
-      const leeds = (code, local_type, county_unitary, latitude, longitude) => ({ code, name_1: "Leeds", local_type, county_unitary, latitude, longitude });
-      return route.fulfill({ json: { status: 200, result: [leeds("v", "Village", "Kent", 51.25, 0.61), leeds("c", "City", "West Yorkshire", 53.8, -1.55)] }, headers: cors });
     }
     if (url.host === "itunes.apple.com") {
       const a = ALBUMS.find((x) => x.id !== "live" && url.searchParams.get("term") === `${ARTISTS[x.artist]} ${x.title}`);
@@ -828,32 +805,6 @@ try {
   await phone.getByRole("button", { name: "Back" }).click();
   await see(phone, "Did you know?");
 
-  // Concerts: turned on with a key, near a town that's typed as the location isn't allowed.
-  await tab(phone, "New");
-  await phone.getByRole("button", { name: "Concerts", exact: true }).click();
-  await shot(phone, "phone concerts off");
-  await phone.getByLabel("Ticketmaster key").fill("wrong");
-  await phone.getByRole("button", { name: "Turn on" }).click();
-  await see(phone, "didn't accept the key");
-  await phone.getByLabel("Ticketmaster key").fill("gig-key");
-  await phone.getByRole("button", { name: "Turn on" }).click();
-  await phone.getByRole("button", { name: "Use my location" }).click();
-  await see(phone, "isn't allowed to use your location");
-  await phone.getByLabel("Town or city").fill("leeds");
-  await phone.getByRole("button", { name: "Find", exact: true }).click();
-  await shot(phone, "phone concerts town");
-  await phone.locator(".found button").first().click();
-  await see(phone, "2 concerts by your artists.");
-  if (await phone.getByText(/Experience|VIP/).count()) throw new Error("A tribute act or a VIP package is listed as a concert");
-  await shot(phone, "phone concerts");
-  await phone.getByLabel("Within").selectOption("10");
-  await see(phone, "1 concert by your artists.");
-  await phone.getByRole("button", { name: "Show them" }).click();
-  await see(phone, "3 concerts by your artists.");
-  if ((await phone.locator(".concerts a").nth(1).getAttribute("href")) !== "https://www.ticketmaster.co.uk/event/far") throw new Error("The concerts aren't in date order");
-  await phone.getByRole("button", { name: "New albums", exact: true }).click();
-  await phone.getByRole("button", { name: "Check now" }).waitFor();
-
   // Dark colours.
   await tab(phone, "Settings");
   await phone.getByRole("button", { name: "Appearance" }).click();
@@ -877,10 +828,6 @@ try {
   if (await phone.locator(".ask").count()) throw new Error("Asked about a CD being unticked");
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
-  await tab(phone, "New");
-  await phone.getByRole("button", { name: "Concerts", exact: true }).click();
-  await see(phone, "3 concerts by your artists.");
-  await shot(phone, "phone dark concerts");
   await tab(phone, "Albums");
   await phone.getByRole("button", { name: "Summary" }).click();
   await see(phone, "Decades");

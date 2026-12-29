@@ -22,7 +22,6 @@ export const Icons = {
   Next: icon(<path d="m9.5 5 7 7-7 7" />),
   Cross: icon(<path d="M6 6l12 12M18 6 6 18" />),
   Tick: icon(<path d="m5 12.5 4.5 4.5L19 7.5" />),
-  Ticket: icon(<path d="M3.5 7h17v3.2a1.9 1.9 0 0 0 0 3.6V17h-17v-3.2a1.9 1.9 0 0 0 0-3.6zM14.5 7v2M14.5 11v2M14.5 15v2" />),
   Heart: icon(<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />),
   Shuffle: icon(<path d="M4 7h3.5c4.5 0 4.5 10 9 10H20M4 17h3.5c1.6 0 2.6-1.2 3.4-2.8M13.2 9.6C14 8.1 15 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />),
   Devices: icon(<><path d="M12 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M8 20h4" /><rect x="15" y="11" width="6" height="10" rx="1.2" /></>),
