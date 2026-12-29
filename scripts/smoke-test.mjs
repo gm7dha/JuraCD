@@ -208,10 +208,6 @@ async function device(name, options) {
       const png = covers.get(url.pathname.split("/")[2].replace(/^cd-/, ""));
       return route.fulfill(png ? { body: png, contentType: "image/png", headers: cors } : { status: 404, headers: cors });
     }
-    if (url.host === "itunes.apple.com") {
-      const a = ALBUMS.find((x) => x.id !== "live" && url.searchParams.get("term") === `${ARTISTS[x.artist]} ${x.title}`);
-      return route.fulfill({ json: { results: a ? [{ collectionName: a.title, artistName: ARTISTS[a.artist], collectionViewUrl: `https://music.apple.com/gb/album/${a.id}/1` }] : [] }, headers: cors });
-    }
     if (["www.wikidata.org", "commons.wikimedia.org"].includes(url.host)) return route.fulfill({ json: wikimedia(url), headers: cors });
     if (url.host === "thumb.wikimedia.org") return route.fulfill({ body: faces.get(decodeURIComponent(url.pathname.slice(1))), contentType: "image/jpeg", headers: cors });
     if (url.host === "generativelanguage.googleapis.com" && req.method() === "POST" && toLose > 0) {
@@ -553,8 +549,6 @@ try {
   if (await phone.getByRole("button", { name: "Clear", exact: true }).count()) throw new Error("There's an X with nothing to clear");
   await phone.getByRole("button", { name: "Untold Stories Quill" }).click();
   await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
-  // Apple Music opens at the album itself.
-  await phone.getByRole("dialog").locator('a[href="https://music.apple.com/gb/album/wordy/1"]', { hasText: "Listen on Apple Music" }).waitFor();
   await shot(phone, "phone wished album");
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });

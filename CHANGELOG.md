@@ -3,6 +3,7 @@
 ## 0.13.1
 
 - The Concerts page is gone, along with its key, place and listings if you had set it up.
+- The Listen on Apple Music button is gone too: it only opened the app, not the album.
 
 ## 0.13.0
 
