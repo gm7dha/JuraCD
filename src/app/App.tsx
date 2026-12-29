@@ -21,10 +21,10 @@ import { SummaryView } from "./SummaryView";
 import { TidyView } from "./TidyView";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Albums", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
-const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wishes: "albums", summary: "albums", tidy: "albums", stack: "add" };
+const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", summary: "albums", tidy: "albums", stack: "add" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -87,6 +87,7 @@ export function App() {
         </span>
         {tab("artists", "Artists", <Icons.Artists />)}
         {tab("albums", "Albums", <Icons.Disc />)}
+        {tab("wishes", "Wish list", <Icons.Heart />)}
         {tab("add", "Add", <Icons.Camera />)}
         {tab("new", "New", <Icons.Bell />, count)}
         {tab("settings", "Settings", <Icons.Settings />)}
