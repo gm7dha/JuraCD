@@ -55,6 +55,9 @@ export interface Artist {
   photo?: number;
 }
 
+/** How a CD got on against another. "pass" = couldn't choose. */
+export type Outcome = "won" | "lost" | "pass" | "undone";
+
 export interface Album {
   /** MusicBrainz release-group id, or "own-…" for one typed in by hand. */
   id: string;
@@ -91,6 +94,9 @@ export interface Album {
   photo?: number;
   /** Uses another edition's cover: MusicBrainz's id of that edition. */
   cover?: string;
+
+  /** Head to head against albums whose ids come after this one's, and when each was picked. Each pair syncs on its own. */
+  duels?: Record<string, [number, Outcome]>;
 }
 
 export interface Library {

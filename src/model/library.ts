@@ -3,6 +3,7 @@
  * new Library, sharing the records that didn't change.
  */
 import { isRecent, isUpcoming } from "./dates";
+import { mergeDuels, readDuels } from "./duels";
 import { findInDetails, tidyDetails } from "./details";
 import { nearlyStarts, plain, starts, words, type Fits } from "./text";
 import type { Album, AlbumDetails, Artist, FoundAlbum, Kind, Library } from "./types";
@@ -213,6 +214,7 @@ function mergeAlbum(a: Album, b: Album): Album {
     ...later(extra(a), extra(b), a.detailed ?? 0, b.detailed ?? 0),
     foundAt: least(a.foundAt, b.foundAt),
     ...later(mine(a), mine(b), a.changed, b.changed),
+    duels: mergeDuels(a.duels, b.duels),
   });
 }
 
@@ -265,7 +267,8 @@ export function mergeLibraries(a: Library, b: Library): Library {
   return tidy({ artists: mergeRecords(a.artists, b.artists, mergeArtist), albums: mergeRecords(a.albums, b.albums, mergeAlbum) });
 }
 
-/** 2 added what the person writes about their copy, 3 the pictures they choose and 4 the wish list: an older app would lose them when it saves. */
+/** 2 added what the person writes about their copy, 3 the pictures they choose and 4 the wish list: an older app would lose them when it saves.
+ * Head to head's picks didn't need another: each device has them all and puts back any an older app leaves out. */
 const VERSION = 4;
 
 /** A library as text: always the same text for the same library, one record a line. */
@@ -337,6 +340,7 @@ export function readLibrary(source: string): Library {
       seen: x.seen === "soon" || x.seen === "out" ? x.seen : undefined,
       photo: num(x.photo),
       cover: text(x.cover) ? x.cover : undefined,
+      duels: readDuels(x.duels),
     });
   }
   return lib;

@@ -1109,8 +1109,15 @@ nav {
   margin-bottom: 14px;
 }
 .switch.parts button {
+  flex: 1 1 auto;
   padding: 4px 6px;
   white-space: nowrap;
+}
+@media (max-width: 350px) {
+  .switch.parts button {
+    padding: 4px;
+    font-size: 13px;
+  }
 }
 .count-row {
   display: flex;
@@ -1587,6 +1594,228 @@ nav {
   .bars button:hover .bar-name {
     color: var(--accent-dark);
     text-decoration: underline;
+  }
+}
+
+/* ------------------------------------------------------------------ head to head */
+
+.versus {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.duel {
+  padding: 16px;
+  text-align: center;
+}
+.pair {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  line-height: 1.25;
+}
+.side:active {
+  background: none;
+}
+.side .cover {
+  width: 100%;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+}
+.side-title,
+.side-artist {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.side-title {
+  font-size: 15px;
+  font-weight: 650;
+}
+.side-artist {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+/* Sits over the gap, half way down the covers: each is as tall as it's wide. */
+.vs {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: calc(25% - 22px) 0 0 -19px;
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  color: var(--ink-2);
+  font-weight: 600;
+  pointer-events: none;
+}
+.pair.over .vs {
+  opacity: 0;
+}
+.pair.over .side:not(.won) {
+  opacity: 0.25;
+}
+.side.won .cover {
+  box-shadow:
+    0 0 0 4px var(--accent),
+    0 6px 20px rgba(0, 0, 0, 0.22);
+}
+.duel-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.duel-news {
+  min-height: 1.3em;
+  margin: 10px 0;
+  overflow: hidden;
+  color: var(--accent-dark);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duel-progress .track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--line-2);
+}
+.duel-progress .track > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+}
+.duel-progress .card-note {
+  margin-top: 6px;
+}
+.top ol {
+  display: grid;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.top li + li {
+  border-top: 1px solid var(--line-2);
+}
+.top li button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+}
+.rank {
+  flex: none;
+  width: 28px;
+  color: var(--ink-3);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.top li .cover {
+  flex: none;
+  width: 52px;
+}
+.top li .cover-blank span {
+  display: none;
+}
+/* The first three stand out. */
+.top li:nth-child(-n + 3) .rank {
+  color: var(--accent-dark);
+  font-size: 26px;
+}
+.top li:nth-child(-n + 3) .cover {
+  width: 80px;
+}
+.top-text {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.top-text b {
+  font-weight: 600;
+}
+.top-text > span {
+  color: var(--ink-2);
+}
+.top-text small {
+  color: var(--ink-3);
+  font-size: 12.5px;
+}
+.again {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+.again p {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+@media (min-width: 960px) {
+  .versus {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+    max-width: 1180px;
+  }
+  .duel {
+    position: sticky;
+    top: 0;
+    padding: 24px;
+  }
+  .pair {
+    gap: 24px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .side,
+  .side .cover {
+    transition:
+      opacity 0.2s ease,
+      transform 0.25s ease;
+  }
+  .side.won .cover {
+    transform: scale(1.04);
+  }
+  .pair {
+    animation: wall-fade 0.25s ease;
+  }
+  .duel-progress .track > span {
+    transition: width 0.4s ease;
   }
 }
 

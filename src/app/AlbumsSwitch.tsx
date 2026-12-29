@@ -1,6 +1,6 @@
 import { go, useRoute, type Screen } from "./route";
 
-/** The three parts of the Albums tab. */
+/** The four parts of the Albums tab. */
 export function AlbumsSwitch() {
   const { screen } = useRoute();
   const part = (to: Screen, name: string) => (
@@ -13,6 +13,7 @@ export function AlbumsSwitch() {
       {part("albums", "My CDs")}
       {part("wall", "Cover wall")}
       {part("summary", "Summary")}
+      {part("versus", "Head to head")}
     </div>
   );
 }

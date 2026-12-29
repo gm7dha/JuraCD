@@ -1,5 +1,11 @@
 # Changes
 
+## 0.17.0
+
+- **Head to head**: a new button at the top of Albums shows two of your CDs and you pick the one you like more. Keep going and
+  your picks build your own top 50, shown underneath (beside it on a Mac). Undo takes the last one back, and Can't choose skips a
+  pair. On a Mac the left and right arrow keys pick too. Your picks are shared between your devices.
+
 ## 0.16.0
 
 - **Family tree**: a new button at the top of Artists draws how your artists connect: somebody in both bands, somebody who plays
