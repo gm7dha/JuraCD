@@ -1,5 +1,9 @@
 # Changes
 
+## 0.14.0
+
+- The wish list shows covers as thumbnails, like your albums, each with the heart and the tick box. Small Amazon and eBay logos under each one look for it there.
+
 ## 0.13.2
 
 - Wish list has its own button at the bottom, between Albums and Add. Albums now has just My CDs and Summary.

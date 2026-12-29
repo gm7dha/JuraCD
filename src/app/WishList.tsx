@@ -1,16 +1,13 @@
 import { useMemo, useState } from "react";
 
-import { isUpcoming, longDate, yearOf } from "../model/dates";
 import { search, sortAlbums, wishes } from "../model/library";
 import { setShown, useSettings } from "../services/settings";
-import { tick, toast, useStore } from "../services/store";
-import { WishButton } from "./AlbumTile";
-import { Cover } from "./Cover";
+import { useStore } from "../services/store";
+import { AlbumTile } from "./AlbumTile";
 import { Icons } from "./icons";
 import { NearestNote } from "./NearestNote";
-import { go, openAlbum } from "./route";
+import { go } from "./route";
 import { SearchBox } from "./SearchBox";
-import { ShopLinks } from "./ShopLinks";
 import { ALBUM_SORT_NAMES, SortBox } from "./SortBox";
 
 /** The albums wished for: by artist from A to Z, as a record shop's shelves are, until another order is chosen. */
@@ -51,32 +48,11 @@ export function WishList() {
         </div>
       )}
       {found.near && <NearestNote />}
-      <ul className="news">
+      <div className="grid">
         {shown.map((a) => (
-          <li key={a.id}>
-            <button className="news-open" onClick={() => openAlbum(a.id)}>
-              <Cover album={a} />
-              <span>
-                <strong>{a.title}</strong>
-                <span>{lib.artists[a.artist]?.name}</span>
-                <span>{isUpcoming(a.date, Date.now()) ? `Out ${longDate(a.date)}` : yearOf(a.date)}</span>
-              </span>
-            </button>
-            <span className="news-actions">
-              <ShopLinks album={a} />
-              <button
-                onClick={() => {
-                  tick(a.id, true);
-                  toast(`${a.title} is in your library.`);
-                }}
-              >
-                I have it
-              </button>
-              <WishButton album={a} />
-            </span>
-          </li>
+          <AlbumTile key={a.id} album={a} wished />
         ))}
-      </ul>
+      </div>
     </>
   );
 }

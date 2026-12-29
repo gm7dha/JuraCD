@@ -536,7 +536,7 @@ try {
   const search = async (shop) => new URL(await phone.getByRole("link", { name: `Look for Untold Stories on ${shop}`, exact: true }).getAttribute("href"));
   if ((await search("Amazon")).searchParams.get("k") !== "Quill Untold Stories CD") throw new Error("Expected an Amazon search");
   if ((await search("eBay")).searchParams.get("_nkw") !== "Quill Untold Stories CD") throw new Error("Expected an eBay search");
-  const wished = () => phone.locator(".news strong").allTextContents();
+  const wished = () => phone.locator(".wished .tile-title").allTextContents();
   await phone.getByLabel("Sort by").selectOption("title-z");
   if ((await wished()).join() !== "Untold Stories,Untold") throw new Error(`The wish list is in the order ${await wished()}`);
   await shot(phone, "phone wish list");
@@ -546,7 +546,7 @@ try {
   await phone.getByRole("button", { name: "Clear", exact: true }).click();
   await see(phone, "2 albums to look out for");
   if (await phone.getByRole("button", { name: "Clear", exact: true }).count()) throw new Error("There's an X with nothing to clear");
-  await phone.getByRole("button", { name: "Untold Stories Quill" }).click();
+  await phone.getByRole("button", { name: "Untold Stories by Quill" }).click();
   await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
   await shot(phone, "phone wished album");
   await phone.goBack();
@@ -826,6 +826,13 @@ try {
   await phone.getByRole("button", { name: "Summary" }).click();
   await see(phone, "Decades");
   await shot(phone, "phone dark summary");
+
+  // Ticked on the wish list: it's bought, so it leaves the list.
+  await tab(phone, "Wish list");
+  await shot(phone, "phone dark wish list");
+  await phone.locator(".wished").getByRole("checkbox", { name: "I have Untold", exact: true }).click();
+  await phone.locator(".ask").getByRole("button", { name: "Skip", exact: true }).click();
+  await see(phone, "Nothing on your wish list yet");
 
   if (problems.length) throw new Error(`Problems along the way:\n${problems.join("\n")}`);
   console.log("Smoke test passed.");
