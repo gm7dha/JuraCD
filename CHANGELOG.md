@@ -1,5 +1,9 @@
 # Changes
 
+## 0.13.2
+
+- Wish list has its own button at the bottom, between Albums and Add. Albums now has just My CDs and Summary.
+
 ## 0.13.1
 
 - The Concerts page is gone, along with its key, place and listings if you had set it up.

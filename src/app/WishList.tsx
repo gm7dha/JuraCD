@@ -4,7 +4,6 @@ import { isUpcoming, longDate, yearOf } from "../model/dates";
 import { search, sortAlbums, wishes } from "../model/library";
 import { setShown, useSettings } from "../services/settings";
 import { tick, toast, useStore } from "../services/store";
-import { AlbumsSwitch } from "./AlbumsSwitch";
 import { WishButton } from "./AlbumTile";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
@@ -25,7 +24,6 @@ export function WishList() {
 
   return (
     <>
-      <AlbumsSwitch />
       {!all.length && (
         <div className="empty small">
           <Icons.Heart size={64} />
