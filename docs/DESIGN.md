@@ -103,6 +103,17 @@ same name would count as one. Mastering, artwork and photography are left out, a
 the middle is in the address, so Back goes to the one before. A phone shows the eight closest; a wide screen adds a ring of
 the artists those are linked to. The list underneath says every link in words.
 
+## Head to head (`model/duels.ts`, `app/VersusView.tsx`)
+
+Each pair is kept once, in `duels` on the album whose id comes first, with when it was picked. That's a fourth part of an album's
+record that syncs pair by pair, the later pick winning, so picks made on two devices add together. Undoing and starting again mark
+pairs `undone` rather than dropping them, or another device would bring them back. The file's version stayed at 4: an older app
+leaves `duels` out when it saves, but every newer one has them all and puts them back.
+
+The order is worked out afresh from the picks (Bradley-Terry), so beating a favourite counts for more than beating one that always
+loses. The next pair is a CD furthest short of its goes against one of about the same standing. All get two goes and those near the
+top six, which for 120 CDs settles in about 300 picks.
+
 ## Manners
 
 MusicBrainz allows one request a second (`services/musicbrainz.ts` queues them) and is often busy for a second or two, so

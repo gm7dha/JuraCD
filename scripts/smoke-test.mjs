@@ -600,6 +600,27 @@ try {
   await phone.waitForFunction((was) => document.querySelector(".node.ring0")?.innerText === was, middle);
   await tab(phone, "Albums");
 
+  // Two CDs at a time, and the order they add up to.
+  await phone.getByRole("button", { name: "Head to head" }).click();
+  const pair = () => phone.locator(".side-title").allInnerTexts();
+  await phone.locator(".side img").nth(1).waitFor();
+  const two = await pair();
+  await shot(phone, "phone head to head");
+  await phone.locator(".side").nth(1).click();
+  await see(phone, `${two[1]} is your number 1.`);
+  await phone.waitForFunction((was) => [...document.querySelectorAll(".side-title")].map((t) => t.innerText).join() !== was, two.join());
+  await phone.getByRole("button", { name: "Undo" }).click();
+  if ((await pair()).join() !== two.join()) throw new Error("Undo should bring back the same two");
+  await see(phone, "0 picks so far");
+  for (let i = 1; i <= 6; i++) {
+    await phone.locator(".pair:not(.over) .side").first().click();
+    await see(phone, i === 1 ? "1 pick so far" : `${i} picks so far`);
+  }
+  await see(phone, "You've been through every pair");
+  if ((await phone.locator(".top li").count()) !== 4) throw new Error("All four should be in the order");
+  await shot(phone, "phone favourites");
+  const favourite = await phone.locator(".top li b").first().innerText();
+
   // The Cover wall fills the screen, in the style that was picked last.
   await phone.getByRole("button", { name: "Cover wall" }).click();
   await phone.locator(".wall-tile img").first().waitFor();
@@ -722,6 +743,11 @@ try {
   await see(mac, "Pru Dawson");
   await shot(mac, "mac family tree");
   await tab(mac, "Albums");
+  // The picks made on the phone are here too.
+  await mac.getByRole("button", { name: "Head to head" }).click();
+  await see(mac, "6 picks so far");
+  if ((await mac.locator(".top li b").first().innerText()) !== favourite) throw new Error("The favourite should be the same on both");
+  await shot(mac, "mac favourites");
   await mac.getByRole("button", { name: "Cover wall" }).click();
   for (const style of ["Mosaic", "Drifting", "One at a time", "Rainbow", "On the table"]) {
     await mac.mouse.move(300 + style.length * 5, 300);

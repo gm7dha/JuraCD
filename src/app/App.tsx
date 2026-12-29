@@ -20,13 +20,14 @@ import { SettingsView, settingsTitle } from "./SettingsView";
 import { StackView } from "./StackView";
 import { SummaryView } from "./SummaryView";
 import { TidyView } from "./TidyView";
+import { VersusView } from "./VersusView";
 import { Wall } from "./Wall";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Albums", versus: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
-const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", family: "artists", find: "artists", wall: "albums", summary: "albums", tidy: "albums", stack: "add" };
+const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", family: "artists", find: "artists", wall: "albums", summary: "albums", versus: "albums", tidy: "albums", stack: "add" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -119,6 +120,7 @@ export function App() {
             {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
             {route.screen === "wishes" && <WishList />}
             {route.screen === "summary" && <SummaryView />}
+            {route.screen === "versus" && <VersusView />}
             {route.screen === "tidy" && <TidyView />}
             {route.screen === "family" && <FamilyView id={route.id} />}
             {route.screen === "find" && <FindArtist search={route.id} />}
