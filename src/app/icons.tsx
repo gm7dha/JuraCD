@@ -21,6 +21,7 @@ export const Icons = {
   Back: icon(<path d="m14.5 5-7 7 7 7" />),
   Next: icon(<path d="m9.5 5 7 7-7 7" />),
   Cross: icon(<path d="M6 6l12 12M18 6 6 18" />),
+  Tree: icon(<><circle cx="12" cy="5.5" r="2.5" /><circle cx="5.5" cy="18" r="2.5" /><circle cx="18.5" cy="18" r="2.5" /><path d="M12 8v4M5.5 15.5V12h13v3.5" /></>),
   Tick: icon(<path d="m5 12.5 4.5 4.5L19 7.5" />),
   Heart: icon(<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />),
   Shuffle: icon(<path d="M4 7h3.5c4.5 0 4.5 10 9 10H20M4 17h3.5c1.6 0 2.6-1.2 3.4-2.8M13.2 9.6C14 8.1 15 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />),

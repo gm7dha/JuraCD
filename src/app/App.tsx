@@ -10,6 +10,7 @@ import { AlbumSheet } from "./AlbumSheet";
 import { AskCopy } from "./AskCopy";
 import { ArtistPage } from "./ArtistPage";
 import { EasterEgg } from "./EasterEgg";
+import { FamilyView } from "./FamilyView";
 import { FindArtist } from "./FindArtist";
 import { Icons } from "./icons";
 import { forgetSearch, LibraryView } from "./LibraryView";
@@ -22,10 +23,10 @@ import { TidyView } from "./TidyView";
 import { Wall } from "./Wall";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
-const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wall: "albums", summary: "albums", tidy: "albums", stack: "add" };
+const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", family: "artists", find: "artists", wall: "albums", summary: "albums", tidy: "albums", stack: "add" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -98,7 +99,7 @@ export function App() {
       </nav>
       <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
         <header>
-          {(route.screen === "artist" || route.screen === "find" || route.screen === "stack" || route.screen === "tidy" || (route.screen === "settings" && route.id)) && (
+          {(route.screen === "artist" || route.screen === "family" || route.screen === "find" || route.screen === "stack" || route.screen === "tidy" || (route.screen === "settings" && route.id)) && (
             <button className="icon-button" aria-label="Back" onClick={() => back(route.screen === "tidy" ? "summary" : (UNDER[route.screen] ?? route.screen))}>
               <Icons.Back />
             </button>
@@ -119,6 +120,7 @@ export function App() {
             {route.screen === "wishes" && <WishList />}
             {route.screen === "summary" && <SummaryView />}
             {route.screen === "tidy" && <TidyView />}
+            {route.screen === "family" && <FamilyView id={route.id} />}
             {route.screen === "find" && <FindArtist search={route.id} />}
             {route.screen === "artist" && <ArtistPage key={route.id} id={route.id} />}
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}

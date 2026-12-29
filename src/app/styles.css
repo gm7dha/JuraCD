@@ -23,6 +23,12 @@
   --error-soft: #fdecec;
   --error-ink: #a92a2d;
   --error-line: #f4c7c8;
+  --g1: #257de0;
+  --g2: #f47230;
+  --g3: #00b894;
+  --g4: #f2a600;
+  --g5: #ee7fac;
+  --g6: #008a17;
   color-scheme: light;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 14px;
@@ -51,6 +57,12 @@
   --warn-ink: #f2c27a;
   --error: #ef5b5e;
   --shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --g1: #338ced;
+  --g2: #e76624;
+  --g3: #00a888;
+  --g4: #d28e05;
+  --g5: #e24d8b;
+  --g6: #0aac23;
   color-scheme: dark;
 }
 
@@ -1114,6 +1126,20 @@ nav {
   flex: none;
   padding: 8px 14px;
 }
+/* On a phone the count goes above the two buttons. */
+.count-row.wraps {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+@media (max-width: 480px) {
+  .count-row.wraps .count {
+    width: 100%;
+  }
+  .count-row.wraps button {
+    flex: 1 1 auto;
+    padding: 8px 10px;
+  }
+}
 .hero .count-row {
   margin: 0;
 }
@@ -1217,25 +1243,11 @@ nav {
   color: var(--ink-3);
 }
 .summary {
-  --g1: #257de0;
-  --g2: #f47230;
-  --g3: #00b894;
-  --g4: #f2a600;
-  --g5: #ee7fac;
-  --g6: #008a17;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   max-width: 1080px;
   margin-top: 4px;
-}
-:root[data-theme="dark"] .summary {
-  --g1: #338ced;
-  --g2: #e76624;
-  --g3: #00a888;
-  --g4: #d28e05;
-  --g5: #e24d8b;
-  --g6: #0aac23;
 }
 .card {
   min-width: 0;
@@ -1575,6 +1587,175 @@ nav {
   .bars button:hover .bar-name {
     color: var(--accent-dark);
     text-decoration: underline;
+  }
+}
+
+/* ------------------------------------------------------------------ the family tree */
+
+.family-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.family-top label {
+  flex: 1 1 210px;
+  max-width: 420px;
+}
+.family-top label span {
+  white-space: nowrap;
+}
+.family-top select {
+  width: 100%;
+}
+.family-card {
+  padding: 0 0 14px;
+  overflow: hidden;
+}
+.tree {
+  position: relative;
+}
+.tree path {
+  fill: none;
+  stroke-linecap: round;
+}
+.node {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  width: 92px;
+  min-height: 0;
+  margin: -28px 0 0 -46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.node:active {
+  background: none;
+}
+.node > .cover {
+  width: 56px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--panel);
+}
+.node .cover-blank {
+  padding: 4px;
+}
+.node .cover-blank span {
+  display: none;
+}
+.node > span {
+  display: -webkit-box;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 1px 5px;
+  overflow: hidden;
+  /* A halo, so a line passing behind doesn't get in the way of reading it. */
+  text-shadow:
+    0 0 2px var(--panel),
+    0 0 3px var(--panel),
+    0 0 4px var(--panel),
+    0 0 5px var(--panel);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.node.ring0 {
+  z-index: 1;
+  width: 110px;
+  margin: -42px 0 0 -55px;
+  font-size: 13.5px;
+}
+.node.ring0 > .cover {
+  width: 84px;
+}
+.node.ring2 {
+  margin-top: -22px;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.node.ring2 > .cover {
+  width: 44px;
+}
+.family-key {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 0 12px;
+  color: var(--ink-2);
+  font-size: 13px;
+  list-style: none;
+}
+.family-key i,
+.tie i {
+  flex: none;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.kin {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kin button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  font-weight: 400;
+  text-align: left;
+}
+.kin .cover {
+  flex: none;
+  width: 56px;
+  border-radius: 50%;
+}
+.kin .cover-blank span {
+  display: none;
+}
+.kin-text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.tie {
+  display: flex;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.tie i {
+  margin-top: 4px;
+}
+.tie b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tie-more {
+  color: var(--ink-3);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .node {
+    transition:
+      left 0.5s ease,
+      top 0.5s ease;
+  }
+  .tree path {
+    animation: wall-fade 0.6s 0.25s ease both;
   }
 }
 

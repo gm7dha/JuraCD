@@ -103,12 +103,19 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
           </div>
         </div>
       </div>
-      <div className="count-row">
+      <div className={`count-row ${artists ? "wraps" : ""}`}>
         <p className="count">{count}</p>
         {artists ? (
-          <button onClick={() => go("find", search)}>
-            <Icons.Search size={18} /> Find a new artist
-          </button>
+          <>
+            {all.length > 1 && (
+              <button onClick={() => go("family")}>
+                <Icons.Tree size={18} /> Family tree
+              </button>
+            )}
+            <button onClick={() => go("find", search)}>
+              <Icons.Search size={18} /> Find a new artist
+            </button>
+          </>
         ) : (
           owned.length > 1 && (
             <button onClick={() => pickFrom(owned.map((a) => a.id))}>

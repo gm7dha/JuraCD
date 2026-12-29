@@ -96,6 +96,13 @@ which cover goes where (never beside itself when there are enough), `Wall.tsx` d
 the device (`wallStyle`). Only covers that are ready are hung, and later ones join in batches. Rainbow reads each cover's main
 colour from a 16 × 16 copy. The styles' movement stops when the device asks for less motion, apart from fading.
 
+## The Family tree (`model/family.ts`, `app/FamilyView.tsx`)
+
+Worked out afresh from the people on the owned CDs' details, by name, as only names are kept: two different people with the
+same name would count as one. Mastering, artwork and photography are left out, as they join up nearly everyone. The artist in
+the middle is in the address, so Back goes to the one before. A phone shows the eight closest; a wide screen adds a ring of
+the artists those are linked to. The list underneath says every link in words.
+
 ## Manners
 
 MusicBrainz allows one request a second (`services/musicbrainz.ts` queues them) and is often busy for a second or two, so

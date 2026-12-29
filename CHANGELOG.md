@@ -1,5 +1,11 @@
 # Changes
 
+## 0.16.0
+
+- **Family tree**: a new button at the top of Artists draws how your artists connect: somebody in both bands, somebody who plays
+  on the other's CDs, or the same producer, mixer or songwriter. Press an artist to put them in the middle. Underneath, it says
+  who links them. It grows as you add CDs.
+
 ## 0.15.0
 
 - **Cover wall**: a new button at the top of Albums fills the whole screen with your covers. Pick a style at the bottom and it's
