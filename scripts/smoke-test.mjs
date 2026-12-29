@@ -584,6 +584,22 @@ try {
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
 
+  // Who links the artists: the same producer, for one.
+  await tab(phone, "Artists");
+  await phone.getByRole("button", { name: "Family tree" }).click();
+  await phone.locator(".node.ring1").first().waitFor();
+  await see(phone, "produced both");
+  await shot(phone, "phone family tree");
+  const middle = await phone.locator(".node.ring0").innerText();
+  await phone.locator(".node.ring1").first().click();
+  await phone.waitForFunction((was) => document.querySelector(".node.ring0").innerText !== was, middle);
+  await phone.locator(".node.ring0").click();
+  await see(phone, "Change photo");
+  await phone.goBack();
+  await phone.goBack();
+  await phone.waitForFunction((was) => document.querySelector(".node.ring0")?.innerText === was, middle);
+  await tab(phone, "Albums");
+
   // The Cover wall fills the screen, in the style that was picked last.
   await phone.getByRole("button", { name: "Cover wall" }).click();
   await phone.locator(".wall-tile img").first().waitFor();
@@ -701,6 +717,11 @@ try {
   await mac.getByRole("button", { name: "Summary" }).click();
   await see(mac, "1990s");
   await shot(mac, "mac summary");
+  await tab(mac, "Artists");
+  await mac.getByRole("button", { name: "Family tree" }).click();
+  await see(mac, "Pru Dawson");
+  await shot(mac, "mac family tree");
+  await tab(mac, "Albums");
   await mac.getByRole("button", { name: "Cover wall" }).click();
   for (const style of ["Mosaic", "Drifting", "One at a time", "Rainbow", "On the table"]) {
     await mac.mouse.move(300 + style.length * 5, 300);
