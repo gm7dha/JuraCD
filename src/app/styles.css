@@ -411,6 +411,39 @@ nav {
   background: #2f9e44;
   color: #fff;
 }
+.wished {
+  display: flex;
+  flex-direction: column;
+}
+/* At the foot of the tile, so a row's logos line up whatever the length of the titles. */
+.shop-links {
+  display: flex;
+  margin-top: auto;
+}
+.shop-link {
+  display: flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.shop-link + .shop-link {
+  padding: 0 4px;
+}
+.ebay-e {
+  fill: #e53238;
+}
+.ebay-b {
+  fill: #0064d2;
+}
+.ebay-a {
+  fill: #f5af02;
+}
+.ebay-y {
+  fill: #86b817;
+}
+:root[data-theme="dark"] .ebay-b {
+  fill: #3f93f0;
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
