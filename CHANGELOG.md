@@ -1,5 +1,10 @@
 # Changes
 
+## 0.25.0
+
+- The bottom bar is now Library (Artists and Albums), **Lists** (Wish list and Upcoming), Add, Extras and Settings. Upcoming is the page
+  that was called New, and its number shows on Lists. A Mac lists them all down the side in the same order.
+
 ## 0.24.0
 
 - **Add** does more with what it finds: each album can go on your wish list or be opened in Apple Music, as well as being added.

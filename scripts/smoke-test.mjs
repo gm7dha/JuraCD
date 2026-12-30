@@ -276,12 +276,13 @@ async function shot(page, name) {
 /** Goes to a screen, and waits for it: the address changes a moment after the click. */
 async function tab(page, name) {
   const nav = page.getByRole("navigation");
-  // A phone has these under one button.
-  const library = nav.getByRole("button", { name: "Library" });
-  const inside = ["Artists", "Albums", "Wish list"].includes(name) && (await library.isVisible());
-  if (inside) await library.click();
+  // A phone has these under two buttons.
+  const under = { Artists: "Library", Albums: "Library", "Wish list": "Lists", Upcoming: "Lists" }[name];
+  const button = nav.getByRole("button", { name: under });
+  const inside = !!under && (await button.isVisible());
+  if (inside) await button.click();
   await nav.getByRole("button", { name }).click();
-  await nav.locator('[aria-current="page"]:visible', { hasText: inside ? "Library" : name }).waitFor();
+  await nav.locator('[aria-current="page"]:visible', { hasText: inside ? under : name }).waitFor();
 }
 /** One of the pages under Extras. */
 async function extra(page, name) {
@@ -712,8 +713,14 @@ try {
   await phone.getByRole("navigation").getByRole("button", { name: "Library" }).click();
   await phone.waitForTimeout(300);
   await shot(phone, "phone library menu");
+  // The other one takes its place with a single press.
+  await phone.getByRole("navigation").getByRole("button", { name: "Lists" }).tap();
+  await phone.getByRole("group", { name: "Lists" }).getByRole("button", { name: "Upcoming" }).waitFor();
+  if ((await phone.locator(".tab-menu").count()) !== 1) throw new Error("Both menus are open");
+  await phone.waitForTimeout(300);
+  await shot(phone, "phone lists menu");
   await phone.touchscreen.tap(200, 200);
-  await phone.locator(".library-menu").waitFor({ state: "detached" });
+  await phone.locator(".tab-menu").waitFor({ state: "detached" });
   await phone.getByRole("heading", { name: "Extras", level: 1 }).waitFor();
 
   // A tab goes to the very start of its section, with nothing searched for, even when it's showing already.
@@ -730,7 +737,7 @@ try {
   await phone.waitForFunction(() => document.querySelector("main").scrollTop === 0 && !document.querySelector("main input[type=search]").value);
   await phone.setViewportSize(size);
   await librarySearch.fill("harbour");
-  await tab(phone, "New");
+  await tab(phone, "Upcoming");
   await tab(phone, "Albums");
   await see(phone, "4 CDs");
   if (await librarySearch.inputValue()) throw new Error("Coming back by the tab kept the search");
@@ -884,10 +891,10 @@ try {
 
   // A new album comes out.
   released = [NEW];
-  await tab(mac, "New");
+  await tab(mac, "Upcoming");
   await mac.getByRole("button", { name: "Check now" }).click();
   await see(mac, "Paper Boats");
-  await mac.getByLabel("1 new").waitFor();
+  await mac.locator(".tab.new").getByLabel("1 new").waitFor();
   await shot(mac, "mac new album");
   await mac.getByRole("button", { name: "Dismiss" }).click();
   await see(mac, "Nothing new just now");
