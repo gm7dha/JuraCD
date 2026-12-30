@@ -603,7 +603,7 @@ try {
   // Two CDs at a time, and the order they add up to.
   await phone.getByRole("button", { name: "Head to head" }).click();
   const pair = () => phone.locator(".side-title").allInnerTexts();
-  await phone.locator(".side img").nth(1).waitFor();
+  await phone.locator(".side").nth(1).waitFor();
   const two = await pair();
   await shot(phone, "phone head to head");
   await phone.locator(".side").nth(1).click();
@@ -764,6 +764,14 @@ try {
   for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
   const page = await mac.getByRole("dialog").innerText();
   if (page.indexOf("First Light") > page.indexOf("Ann Archer")) throw new Error("The songs should come before the details");
+  // The page wears its cover's colours, and its case opens.
+  await mac.locator(".sheet.coloured").waitFor();
+  await mac.getByRole("button", { name: "Open the case" }).click();
+  await mac.locator(".inlay").getByText("1. First Light").waitFor();
+  await mac.waitForTimeout(1500);
+  await shot(mac, "mac case open");
+  await mac.getByRole("button", { name: "Close the case" }).click();
+  await mac.getByRole("button", { name: "Open the case" }).waitFor();
   await mac.getByRole("button", { name: "Ann Archer" }).scrollIntoViewIfNeeded();
   await shot(mac, "mac album details");
   await mac.getByRole("button", { name: "Pru Dawson" }).click();

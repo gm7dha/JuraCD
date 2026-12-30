@@ -61,9 +61,13 @@ for (const key of ["gigKey", "place", "within"]) write(key, null);
 void dbDelete("kv", "gigs").catch(() => undefined);
 
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
+/** Whether the app is showing light words on dark. */
+export const useDark = create<boolean>(() => false);
 export function applyTheme(): void {
   const { theme } = useSettings.getState();
-  document.documentElement.dataset.theme = theme === "system" ? (dark.matches ? "dark" : "light") : theme;
+  const on = theme === "system" ? dark.matches : theme === "dark";
+  document.documentElement.dataset.theme = on ? "dark" : "light";
+  useDark.setState(on, true);
 }
 dark.addEventListener("change", applyTheme);
 
