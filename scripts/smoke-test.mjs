@@ -796,6 +796,11 @@ try {
   await mac.getByRole("button", { name: "Midnight Railway by" }).click();
   await mac.waitForTimeout(500);
   await shot(mac, "mac shelf");
+  await mac.getByRole("button", { name: "Midnight Railway by" }).click({ button: "right" });
+  await mac.getByRole("dialog", { name: "Quick menu for Midnight Railway" }).waitFor();
+  await shot(mac, "mac quick menu");
+  await mac.keyboard.press("Escape");
+  await mac.getByRole("dialog").waitFor({ state: "detached" });
   await mac.getByRole("button", { name: "Thumbnails" }).click();
   await mac.getByRole("button", { name: "Midnight Railway by" }).click();
   for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
@@ -960,6 +965,56 @@ try {
   await phone.locator(".wished").getByRole("checkbox", { name: "I have Untold", exact: true }).click();
   await phone.locator(".ask").getByRole("button", { name: "Skip", exact: true }).click();
   await see(phone, "Nothing on your wish list yet");
+
+  // Holding a cover brings up a quick menu, and letting go doesn't open the album.
+  const touch = await phone.context().newCDPSession(phone);
+  const finger = (type, x, y) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+  const centreOf = async (what) => {
+    await what.scrollIntoViewIfNeeded();
+    const box = await what.boundingBox();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  await tab(phone, "Albums");
+  const cover = await centreOf(phone.getByRole("button", { name: "Winter Tides by" }));
+  await finger("touchStart", ...cover);
+  const quick = phone.getByRole("dialog", { name: "Quick menu for Winter Tides" });
+  await quick.waitFor();
+  await finger("touchEnd");
+  await phone.waitForTimeout(400);
+  if ((await phone.getByRole("dialog").count()) !== 1) throw new Error("Letting go of a held cover did something else as well");
+  await shot(phone, "phone held cover");
+  await quick.getByRole("menuitem", { name: /Where bought/ }).click();
+  await phone.locator(".ask").getByLabel("Where I bought it").fill("Held Records");
+  await phone.locator(".ask").getByRole("button", { name: "Save", exact: true }).click();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
+  // A long list has letters down its side to slide along.
+  if (await phone.locator(".letters").count()) throw new Error("A short list has letters down its side");
+  await phone.evaluate(async () => {
+    const db = await new Promise((done) => (indexedDB.open("juracd").onsuccess = (e) => done(e.target.result)));
+    const put = db.transaction(["artists", "albums"], "readwrite");
+    for (let i = 0; i < 40; i++) {
+      const name = `${String.fromCharCode(65 + (i % 20))} Band`;
+      put.objectStore("artists").put({ id: `many${i}`, name, sort: name, facts: 1, changed: 1, full: Date.now(), checked: Date.now(), pictured: Date.now() }, `many${i}`);
+      put.objectStore("albums").put({ id: `own-lots${i}`, artist: `many${i}`, title: `Lots ${i}`, date: "1999", kind: "studio", facts: 1, changed: 1, owned: true, ownedAt: 1 }, `own-lots${i}`);
+    }
+    await new Promise((done) => (put.oncomplete = done));
+    db.close();
+  });
+  await phone.reload();
+  await tab(phone, "Albums");
+  await phone.getByLabel("Sort by").selectOption({ label: "Artist A–Z" });
+  const [x, top] = await centreOf(phone.locator(".letters button").first());
+  const [, down] = await centreOf(phone.locator(".letters button", { hasText: "R" }));
+  await finger("touchStart", x, top);
+  await finger("touchMove", x, (top + down) / 2);
+  await finger("touchMove", x, down);
+  await phone.locator(".bubble", { hasText: "R" }).waitFor();
+  await phone.waitForTimeout(300);
+  await shot(phone, "phone sliding down the letters");
+  await finger("touchEnd");
+  await phone.locator(".bubble").waitFor({ state: "detached" });
+  const landed = await phone.locator(".tile", { hasText: "R Band" }).first().boundingBox();
+  if (landed.y < 0 || landed.y > 500) throw new Error(`Sliding to R left it at ${landed.y}`);
 
   if (problems.length) throw new Error(`Problems along the way:\n${problems.join("\n")}`);
   console.log("Smoke test passed.");

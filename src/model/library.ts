@@ -355,7 +355,7 @@ export type ArtistSort = (typeof ARTIST_SORTS)[number];
 
 const order = new Intl.Collator("en", { sensitivity: "base", numeric: true, ignorePunctuation: true }).compare;
 /** "The Wall" sorts under W. */
-const titleKey = (t: string) => t.replace(/^(the|a|an)\s+/i, "");
+export const titleKey = (t: string) => t.replace(/^(the|a|an)\s+/i, "");
 
 export const byDate = (a: Album, b: Album): number => (a.date || "9999").localeCompare(b.date || "9999") || order(a.title, b.title);
 

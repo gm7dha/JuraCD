@@ -14,7 +14,7 @@ export function AlbumTile({ album, showArtist = true, box = true, list = false, 
   const sub = soon ? `Out ${longDate(album.date)}` : !showArtist ? year || "Year unknown" : list && year ? `${artist}, ${year}` : artist;
   return (
     <div className={`tile ${wished ? "wished" : album.owned ? "" : "missing"}`}>
-      <button className="tile-open" onClick={() => openAlbum(album.id)} aria-label={`${album.title} by ${artist}`}>
+      <button className="tile-open" data-album={album.id} onClick={() => openAlbum(album.id)} aria-label={`${album.title} by ${artist}`}>
         <Cover album={album} />
         <span className="tile-text">
           <span className="tile-title">{album.title}</span>

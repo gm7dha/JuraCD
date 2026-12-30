@@ -12,6 +12,7 @@ import { ArtistPage } from "./ArtistPage";
 import { EasterEgg } from "./EasterEgg";
 import { FamilyView } from "./FamilyView";
 import { FindArtist } from "./FindArtist";
+import { HoldMenu } from "./HoldMenu";
 import { Icons } from "./icons";
 import { forgetSearch, LibraryView } from "./LibraryView";
 import { NewView } from "./NewView";
@@ -133,6 +134,7 @@ export function App() {
         )}
       </main>
       {ready && route.album && <AlbumSheet key={route.album} id={route.album} onClose={() => back(place.replace(/\/$/, ""))} />}
+      <HoldMenu />
       {ready && asking && <AskCopy key={asking} id={asking} />}
       {egg && <EasterEgg onClose={closeEgg} />}
       <Toast />

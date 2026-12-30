@@ -65,7 +65,7 @@ function News({ album, alert = false }: { album: Album; alert?: boolean }) {
   const soon = isUpcoming(album.date, Date.now());
   return (
     <li>
-      <button className="news-open" onClick={() => openAlbum(album.id)}>
+      <button className="news-open" data-album={album.id} onClick={() => openAlbum(album.id)}>
         <Cover album={album} />
         <span>
           <strong>{album.title}</strong>

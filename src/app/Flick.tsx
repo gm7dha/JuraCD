@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import type { Album } from "../model/types";
 import { artistIn, useStore } from "../services/store";
@@ -13,15 +13,14 @@ const BESIDE = 7;
 function Big({ album, middle, onPress }: { album: Album; middle: boolean; onPress: () => void }) {
   const artist = useStore((s) => artistIn(s, album.artist)?.name ?? "");
   return (
-    <button className="big" tabIndex={middle ? 0 : -1} aria-current={middle || undefined} aria-label={`${middle ? "Open " : ""}${album.title} by ${artist}`} onClick={onPress}>
+    <button className="big" data-album={album.id} tabIndex={middle ? 0 : -1} aria-current={middle || undefined} aria-label={`${middle ? "Open " : ""}${album.title} by ${artist}`} onClick={onPress}>
       <Cover album={album} />
     </button>
   );
 }
 
 /** Big covers to swipe through, like the racks in a record shop. */
-export function Flick({ albums, why }: { albums: Album[]; why: Map<string, string | undefined> }) {
-  const rack = useRef<HTMLDivElement>(null);
+export function Flick({ albums, why, rack }: { albums: Album[]; why: Map<string, string | undefined>; rack: RefObject<HTMLDivElement> }) {
   const [at, setAt] = useState(0);
   const frame = useRef(0);
 
