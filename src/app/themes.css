@@ -1,0 +1,277 @@
+/* The looks the whole app can wear. Each names the colours styles.css uses; a .look-picture wears its own, whichever look is on. */
+
+:root[data-look="hifi"],
+.look-picture[data-look="hifi"] {
+  --accent: #b3500f;
+  --accent-dark: #913d09;
+  --accent-soft: #f8dfbf;
+  --accent-line: #e2b07a;
+  --ink: #3b2416;
+  --ink-2: #5f4531;
+  --ink-3: #785d43;
+  --line: #dcc7a3;
+  --line-2: #e8d8ba;
+  --panel: #fcf5e6;
+  --app-bg: #f3e7d0;
+  --subtle: #f7ecd6;
+  --button: #b34d0e;
+  --on-button: #fff;
+  --g1: #c8431d;
+  --g2: #00858a;
+  --g3: #d99a00;
+  --g4: #7a4a9c;
+  --g5: #5f8a2a;
+  --g6: #8a4b22;
+  --shadow: 0 6px 24px rgba(72, 40, 12, 0.22), 0 1px 3px rgba(72, 40, 12, 0.16);
+  --stripes: linear-gradient(#c8361d 0 25%, #e8791e 0 50%, #f0ae2e 0 75%, #6d4524 0);
+  --heading-font: Superclarendon, "Bookman Old Style", Rockwell, "Roboto Slab", serif;
+}
+:root[data-theme="dark"][data-look="hifi"],
+:root[data-theme="dark"] .look-picture[data-look="hifi"] {
+  --accent: #e8822f;
+  --accent-dark: #f5a861;
+  --accent-soft: #4a2b13;
+  --accent-line: #6f4520;
+  --ink: #f6e7cc;
+  --ink-2: #d9c3a0;
+  --ink-3: #b89f82;
+  --line: #4b3625;
+  --line-2: #3b2a1c;
+  --panel: #2a1d13;
+  --app-bg: #1e140d;
+  --subtle: #332418;
+  --g1: #e2662f;
+  --g2: #00a0a6;
+  --g3: #c98d0c;
+  --g4: #a06bc4;
+  --g5: #6d9a35;
+  --g6: #c25a78;
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+:root[data-look="neon"],
+.look-picture[data-look="neon"] {
+  --accent: #ff4fac;
+  --accent-dark: #ff8ccb;
+  --accent-soft: #431a55;
+  --accent-line: #7d3a8f;
+  --ink: #f6efff;
+  --ink-2: #cdbdeb;
+  --ink-3: #ab99d0;
+  --line: #46307a;
+  --line-2: #33225c;
+  --panel: #1d1138;
+  --app-bg: #120a26;
+  --subtle: #271848;
+  --button: #cf1b7c;
+  --on-button: #fff;
+  --g1: #ff3fa4;
+  --g2: #0fa8c4;
+  --g3: #a765f5;
+  --g4: #c98d0c;
+  --g5: #1fa877;
+  --g6: #e4572e;
+  --shadow: 0 6px 28px rgba(255, 40, 150, 0.22), 0 1px 3px rgba(0, 0, 0, 0.5);
+  --stripes: linear-gradient(90deg, #ff3fa4, #a855f7 50%, #22d3ee);
+  --board-look: linear-gradient(#ff7cc4, #ff3fa4 25%, #7c2fd0 60%, #2a1052);
+  --heading-font: Futura, "Avenir Next", "Century Gothic", system-ui, sans-serif;
+}
+:root[data-look="black"],
+.look-picture[data-look="black"] {
+  --accent: #cfcfcf;
+  --accent-dark: #ededed;
+  --accent-soft: #272727;
+  --accent-line: #4a4a4a;
+  --ink: #f5f5f5;
+  --ink-2: #bdbdbd;
+  --ink-3: #969696;
+  --line: #303030;
+  --line-2: #202020;
+  --panel: #0d0d0d;
+  --app-bg: #000000;
+  --subtle: #191919;
+  --button: #ededed;
+  --on-button: #000;
+  --shadow: 0 6px 24px #000, 0 0 0 1px #2a2a2a;
+  --stripes: linear-gradient(#4a4a4a, #4a4a4a);
+  --heading-font: system-ui, -apple-system, sans-serif;
+  --board-look: linear-gradient(#6a6a6a, #303030 18%, #1a1a1a);
+}
+
+:root[data-look="hifi"] h1,
+:root[data-look="hifi"] .brand,
+:root[data-look="neon"] h1,
+:root[data-look="neon"] .brand {
+  font-family: var(--heading-font);
+}
+:root[data-look="hifi"] h1 {
+  font-size: 26px;
+  letter-spacing: -0.01em;
+}
+
+/* 70s hi-fi: stripes under the title, and a walnut case round the buttons */
+:root[data-look="hifi"] main > header {
+  position: relative;
+  min-height: 70px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+}
+:root[data-look="hifi"] main > header::after {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: -16px;
+  right: -16px;
+  height: 12px;
+  background: var(--stripes);
+}
+:root[data-look="hifi"] nav {
+  --panel: #4a2d18;
+  --subtle: #5c3a20;
+  --line: #2f1b0d;
+  --line-2: #6b4628;
+  --ink: #fbeed6;
+  --ink-2: #ecd8b4;
+  --accent: #ffbe5c;
+  --accent-dark: #ffd08a;
+  --accent-soft: #6b4223;
+  color: var(--ink);
+  background:
+    repeating-linear-gradient(91deg, rgba(0, 0, 0, 0.1) 0 1px, transparent 1px 5px, rgba(255, 220, 160, 0.05) 5px 6px, transparent 6px 13px),
+    linear-gradient(#5a371d, #432813);
+}
+
+/* Neon 80s: a glowing title, and light along the edge of the buttons */
+:root[data-look="neon"] h1 {
+  background: linear-gradient(90deg, #ff7cc4, #c48bff 45%, #4fdcf2);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 63, 164, 0.45));
+}
+:root[data-look="neon"] main {
+  background:
+    radial-gradient(120% 340px at 50% 0, rgba(168, 60, 220, 0.3), transparent),
+    var(--app-bg);
+}
+:root[data-look="neon"] nav {
+  border-image: linear-gradient(90deg, #ff3fa4, #a855f7 50%, #22d3ee) 1;
+  box-shadow: 0 0 18px rgba(255, 63, 164, 0.3);
+}
+:root[data-look="neon"] .tab[aria-current] svg {
+  filter: drop-shadow(0 0 6px rgba(255, 63, 164, 0.9));
+}
+:root[data-look="neon"] button.primary {
+  box-shadow: 0 0 16px rgba(255, 63, 164, 0.4);
+}
+
+@media (min-width: 800px) {
+  :root[data-look="hifi"] main > header::after {
+    left: -32px;
+    right: -32px;
+  }
+  :root[data-look="neon"] nav {
+    border-image-source: linear-gradient(#ff3fa4, #a855f7 50%, #22d3ee);
+  }
+}
+
+/* Plain black: the button for where you are is white, and the others step back */
+:root[data-look="black"] nav {
+  --accent: #ffffff;
+  --accent-dark: #ffffff;
+}
+:root[data-look="black"] .tab:not([aria-current]) {
+  color: #8c8c8c;
+}
+
+/* a wide screen's rows of shelves, which are brown otherwise */
+:root[data-look="neon"] {
+  --board-edge: #ff7cc4;
+  --board-front: #8a35d6;
+}
+:root[data-look="black"] {
+  --board-edge: #6a6a6a;
+  --board-front: #262626;
+}
+
+/* ------------------------------------------------------- choosing one, in Settings */
+
+.looks {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  max-width: 460px;
+  margin: 0 0 22px;
+  padding: 0;
+  border: 0;
+}
+.looks legend {
+  padding: 0 0 10px;
+  color: var(--ink-2);
+}
+.looks ~ .muted {
+  margin: 14px 0 0;
+}
+.look {
+  position: relative;
+  display: block;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.look input {
+  position: absolute;
+  opacity: 0;
+}
+.look > span:last-child {
+  display: block;
+  padding: 8px 2px 0;
+  font-weight: 500;
+}
+.look-picture {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--app-bg);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--line);
+}
+.look-picture b {
+  font: 700 17px/1.2 var(--heading-font);
+}
+.look-picture i {
+  height: 6px;
+  border-radius: 1px;
+  background: var(--stripes);
+}
+.look-picture span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.look-picture em {
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--accent-soft);
+}
+.look-picture em:last-child {
+  width: 36px;
+  height: 18px;
+  margin-left: auto;
+  border-radius: 6px;
+  background: var(--button);
+}
+.look input:checked + .look-picture {
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.look input:checked ~ span:last-child {
+  font-weight: 700;
+}
+.look input:focus-visible + .look-picture {
+  outline: 2px solid var(--ink);
+  outline-offset: 5px;
+}

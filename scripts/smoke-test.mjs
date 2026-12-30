@@ -387,11 +387,13 @@ try {
   }
   await phone.getByLabel("Notes").fill("Signed copy");
   await see(phone, "Pru Dawson");
-  await phone.getByRole("button", { name: "Change cover" }).click();
+  await phone.locator(".case").click({ button: "right" });
+  await phone.getByRole("menuitem", { name: "Change cover" }).click();
   await phone.getByRole("button", { name: "Cover from JP" }).locator("img").waitFor();
   await shot(phone, "phone choose cover");
   await pick(phone, "Use my own photo", lampsPhoto);
-  await phone.getByRole("button", { name: "Change cover" }).click();
+  await phone.locator(".case").click({ button: "right" });
+  await phone.getByRole("menuitem", { name: "Change cover" }).click();
   await phone.getByRole("button", { name: "Use the usual cover" }).waitFor();
   await phone.getByRole("button", { name: "Cancel" }).click();
   await shot(phone, "phone album");
@@ -960,6 +962,15 @@ try {
   // Dark colours.
   await tab(phone, "Settings");
   await phone.getByRole("button", { name: "Appearance" }).click();
+  for (const [name, look] of [["70s hi-fi", "hifi"], ["Neon 80s", "neon"], ["Plain black", "black"]]) {
+    await phone.locator(".look", { hasText: name }).click();
+    await phone.locator(`:root[data-look="${look}"]`).waitFor();
+    await shot(phone, `phone theme ${name}`);
+  }
+  await see(phone, "Plain black is always dark.");
+  await phone.reload();
+  await phone.locator('.look input:checked + [data-look="black"]').waitFor();
+  await phone.locator(".look", { hasText: "JuraCD" }).click();
   await phone.getByLabel("Colours").selectOption("dark");
   await phone.getByRole("button", { name: "Back" }).click();
   await see(phone, "Dark");
@@ -967,19 +978,23 @@ try {
   await tab(phone, "Artists");
   await phone.locator("main").getByRole("button", { name: /Paper Lanterns/ }).click();
   await shot(phone, "phone dark artist");
-  // Ticked on its own page: asked on top, and the page has the answers afterwards.
+  // Marked as mine by holding its cover, and unmarked the same way: a CD's page has no box for it.
   await phone.getByRole("button", { name: "All", exact: true }).click();
-  await phone.getByRole("button", { name: "Glass Orchard by" }).click();
-  await phone.getByRole("checkbox", { name: "I have this CD" }).click();
+  const orchard = phone.getByRole("button", { name: "Glass Orchard by" });
+  await orchard.click({ button: "right" });
+  await phone.getByRole("menuitem", { name: "I have this CD" }).click();
   await phone.locator(".ask").getByLabel("Price").fill("4.50");
   await shot(phone, "phone dark asked about a CD");
   await phone.getByRole("button", { name: "Save", exact: true }).click();
   await phone.locator(".ask").waitFor({ state: "detached" });
+  await orchard.click();
   if ((await phone.getByLabel("Price").inputValue()) !== "4.50") throw new Error("The price didn't reach the CD's page");
-  await phone.getByRole("checkbox", { name: "I have this CD" }).click();
-  if (await phone.locator(".ask").count()) throw new Error("Asked about a CD being unticked");
+  if (await phone.getByText("I have this CD").count()) throw new Error("The CD's page should have no box for having it");
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
+  await orchard.click({ button: "right" });
+  await phone.getByRole("menuitem", { name: "I don't have this CD any more" }).click();
+  if (await phone.locator(".ask").count()) throw new Error("Asked about a CD being unticked");
   await tab(phone, "Albums");
   await extra(phone, "Summary");
   await see(phone, "Decades");
@@ -1012,6 +1027,23 @@ try {
   await quick.getByRole("menuitem", { name: /Where bought/ }).click();
   await phone.locator(".ask").getByLabel("Where I bought it").fill("Held Records");
   await phone.locator(".ask").getByRole("button", { name: "Save", exact: true }).click();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
+  // The same on its own page, where a tap still opens the case and a hold doesn't.
+  await phone.getByRole("button", { name: "Winter Tides by" }).click();
+  await phone.waitForTimeout(400);
+  await finger("touchStart", ...(await centreOf(phone.locator(".case"))));
+  await quick.waitFor();
+  await finger("touchEnd");
+  await phone.waitForTimeout(400);
+  await shot(phone, "phone held case");
+  if (await phone.locator(".case.open").count()) throw new Error("Letting go of the held case opened it");
+  if (await quick.getByRole("menuitem", { name: "Open", exact: true }).count()) throw new Error("It's open already");
+  await phone.keyboard.press("Escape");
+  await quick.waitFor({ state: "detached" });
+  await phone.getByRole("dialog", { name: "Winter Tides" }).waitFor();
+  await phone.locator(".case").tap();
+  await phone.locator(".case.open").waitFor();
+  await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
   // A long list has letters down its side to slide along.
   if (await phone.locator(".letters").count()) throw new Error("A short list has letters down its side");

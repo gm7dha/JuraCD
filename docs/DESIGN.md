@@ -106,7 +106,7 @@ turned by how far it is from the middle, and only the ones near the middle exist
 
 ## Holding a cover, and the letters (`app/HoldMenu.tsx`, `app/LetterStrip.tsx`, `model/letters.ts`)
 
-Anything with `data-album` can be held; one `HoldMenu` listens for the whole page, so a new kind of cover only needs that attribute.
+Anything with `data-album` can be held, the case on an album's own page too (its menu leaves out what that page already has); one `HoldMenu` listens for the whole page, so a new kind of cover only needs that attribute.
 A finger that moves is scrolling, and the click that follows a hold is swallowed. `lettersOf` gives the letters a list has, in the
 list's own order, or none when it's short or not in order of a name; the strip then scrolls the list's own children into view.
 
@@ -115,6 +115,13 @@ list's own order, or none when it's short or not in order of a name; the strip t
 A phone's bar is Library, Extras, Add, New and Settings; Library opens a menu of Artists, Albums and Wish list. From 800 px wide those
 three are tabs themselves and the Library button is hidden, by the stylesheet alone. `UNDER` in `App.tsx` says which tab every other
 screen belongs to, which is also where its Back button goes. Something new to look at or play with is a card in Extras.
+
+## Themes (`app/themes.css`)
+
+A look is a set of values for the names in `styles.css` (`--panel`, `--ink`…) plus a few touches of its own, chosen by `data-look` on
+the page. Neon 80s and Plain black are always dark, so `applyTheme` sets `data-theme="dark"` for them as well. The pictures in
+Settings wear the same sets, so a new look needs its colours once, its name in `LOOKS` in both `settings.ts` and `SettingsView.tsx`,
+and a line in `tests/themes.test.ts`, which checks its words can be read. An album's page keeps its cover's colours in every look.
 
 ## The Cover wall (`model/wall.ts`, `app/Wall.tsx`)
 

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.23.0
+
+- **Themes**, in Settings, Appearance: 70s hi-fi (cream, walnut and stripes, with a dark version), Neon 80s and Plain black, as well
+  as the usual JuraCD. Each device keeps its own choice.
+- A CD's page has the Apple Music icon on the right, beside the album's name, and no "I have this CD" box or Change cover button.
+  Press and hold the big cover for a menu with both. A tap still opens the case.
+
 ## 0.22.0
 
 - **Library**: on the iPhone, Artists, Albums and Wish list are now under one Library button at the bottom, which opens a small menu.
