@@ -4,6 +4,8 @@
  */
 export const REPO = "juracd-library";
 const FILE = "library.json";
+/** The Pitchfork list, apart from the library so neither can harm the other. */
+export const PICKS_FILE = "pitchfork.json";
 const API = "https://api.github.com";
 
 export interface Connection {
@@ -77,8 +79,8 @@ export function toBase64(bytes: Uint8Array): string {
 }
 
 /** The shared library file, or null before the first save. */
-export async function readShared(c: Connection): Promise<{ text: string; sha: string } | null> {
-  const res = await call(c.token, path(c, FILE), { accept: RAW });
+export async function readShared(c: Connection, file = FILE): Promise<{ text: string; sha: string } | null> {
+  const res = await call(c.token, path(c, file), { accept: RAW });
   if (res.status === 404) {
     // An empty repository says 404 too; one that has gone or is out of the key's reach mustn't look like that.
     await connect(c.token);
@@ -90,8 +92,8 @@ export async function readShared(c: Connection): Promise<{ text: string; sha: st
 }
 
 /** Save the shared file. False when another device saved first: read, merge and try again. */
-export async function writeShared(c: Connection, text: string, sha: string | null, message: string): Promise<boolean> {
-  const res = await call(c.token, path(c, FILE), {
+export async function writeShared(c: Connection, text: string, sha: string | null, message: string, file = FILE): Promise<boolean> {
+  const res = await call(c.token, path(c, file), {
     method: "PUT",
     body: JSON.stringify({ message, content: toBase64(new TextEncoder().encode(text)), ...(sha ? { sha } : {}) }),
   });

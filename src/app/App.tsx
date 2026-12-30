@@ -18,6 +18,7 @@ import { Icons } from "./icons";
 import { forgetSearch, LibraryView } from "./LibraryView";
 import { LIBRARY, LISTS, MenuTab, type TabMenu } from "./MenuTab";
 import { NewView } from "./NewView";
+import { PitchforkView } from "./PitchforkView";
 import { back, go, useRoute, type Screen } from "./route";
 import { SettingsView, settingsTitle } from "./SettingsView";
 import { StackView } from "./StackView";
@@ -27,7 +28,7 @@ import { VersusView } from "./VersusView";
 import { Wall } from "./Wall";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Summary", versus: "Head to head", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "Upcoming", extras: "Extras", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Summary", versus: "Head to head", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "Upcoming", pitchfork: "Pitchfork", extras: "Extras", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
 const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wall: "extras", summary: "extras", versus: "extras", family: "extras", tidy: "extras", stack: "add" };
@@ -141,6 +142,7 @@ export function App() {
             {route.screen === "add" && <AddView key={route.id} search={route.id} />}
             {route.screen === "stack" && <StackView />}
             {route.screen === "new" && <NewView />}
+            {route.screen === "pitchfork" && <PitchforkView />}
             {route.screen === "settings" && <SettingsView key={route.id} page={route.id} />}
           </Fragment>
         )}
@@ -176,7 +178,7 @@ function Toast() {
   const toast = useStore((s) => s.toast);
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => useStore.setState({ toast: null }), 4000);
+    const t = setTimeout(() => useStore.setState({ toast: null }), toast.undo ? 7000 : 4000);
     return () => clearTimeout(t);
   }, [toast]);
   return (
@@ -184,6 +186,16 @@ function Toast() {
       {toast && (
         <div className="toast" key={toast.id}>
           {toast.text}
+          {toast.undo && (
+            <button
+              onClick={() => {
+                toast.undo!();
+                useStore.setState({ toast: null });
+              }}
+            >
+              Undo
+            </button>
+          )}
         </div>
       )}
     </div>

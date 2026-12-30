@@ -1,5 +1,14 @@
 # Changes
 
+## 0.27.0
+
+- **Pitchfork**, under Lists: copy one of their emails, or a list you've made from them, and tap Paste. Each album is listed with its
+  cover, its genre in grey, a heart, a box to tick and the Apple Music icon. Screenshots work too. A plain list is read by the app
+  itself; whole emails and screenshots are read best with free picture recognition turned on in Settings. The list is the same on all
+  your devices.
+- Swipe an album to the left to take it off the Pitchfork list or your wish list, with an Undo. On a Mac, use the cross or the heart.
+- An album that isn't on Apple Music has the icon in grey with a line across it, instead of words.
+
 ## 0.26.0
 
 - Albums in **Upcoming** have the Apple Music icon too. One that isn't there yet says so, and is looked for again later.

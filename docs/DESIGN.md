@@ -70,6 +70,18 @@ until one of their albums is ticked or wished for; then they come in with all th
 The shop links (`model/shops.ts`) are plain searches of Amazon UK and eBay UK for the artist, the album and CD. Prices can't be shown: Amazon
 gives them only to affiliates with ten sales in the last 30 days, and other services charge.
 
+## The Pitchfork list (`model/pitchfork.ts`, `services/pitchfork.ts`, `app/PitchforkView.tsx`)
+
+Browsers can't open anyone's mail, so an email, a list or screenshots are handed over by pasting. `readList` reads lines of
+"Artist – Album" under genre headings, and says when that's plainly all there is; then nothing leaves the device. Otherwise Google, or
+Claude, picks the albums out (web and email addresses are taken out first), and without either key the plain lines are used. Each is
+then looked for in MusicBrainz, one at a time behind anything the person is waiting for; ones that aren't there stay on the list by name
+and are tried again after three days. The list isn't part of the library: found albums sit in the store's `peek`, so a tile, a tick or a
+heart works as it does for any artist only being looked at. It's shared in its own file, `pitchfork.json`, which an older version of the
+app never touches. One that's taken off is kept there marked `gone`, or another device would bring it back.
+
+`useSwipeAway` takes a tile off a list with a finger; the page still scrolls up and down, and a hold still opens the menu.
+
 ## The insurance list (`model/insurance.ts`, `services/insurance.ts`)
 
 Settings draws the list on A4 pages and joins them into a PDF (`model/pdf.ts`). It's done here rather than with the browser's own
@@ -116,8 +128,8 @@ list's own order, or none when it's short or not in order of a name; the strip t
 
 ## The tabs (`app/App.tsx`, `app/MenuTab.tsx`, `app/ExtrasView.tsx`)
 
-A phone's bar is Library, Lists, Add, Extras and Settings; Library opens a menu of Artists and Albums, and Lists one of Wish list and
-Upcoming (the screen called `new` in the code). From 800 px wide those four are tabs themselves and the two buttons are hidden, by the
+A phone's bar is Library, Lists, Add, Extras and Settings; Library opens a menu of Artists and Albums, and Lists one of Wish list,
+Upcoming (the screen called `new` in the code) and Pitchfork. From 800 px wide those five are tabs themselves and the two buttons are hidden, by the
 stylesheet alone. `UNDER` in `App.tsx` says which tab every other
 screen belongs to, which is also where its Back button goes. Something new to look at or play with is a card in Extras.
 

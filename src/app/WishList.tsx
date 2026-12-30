@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { search, sortAlbums, wishes } from "../model/library";
 import { setShown, useSettings } from "../services/settings";
-import { useStore } from "../services/store";
+import { useStore, wish } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
 import { Icons } from "./icons";
 import { NearestNote } from "./NearestNote";
@@ -50,7 +50,7 @@ export function WishList() {
       {found.near && <NearestNote />}
       <div className="grid">
         {shown.map((a) => (
-          <AlbumTile key={a.id} album={a} wished />
+          <AlbumTile key={a.id} album={a} wished onAway={() => wish(a.id, false)} />
         ))}
       </div>
     </>
