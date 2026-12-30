@@ -8,6 +8,7 @@ import { checkArtists } from "../services/updates";
 import { WishButton } from "./AlbumTile";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
+import { ListenInList } from "./ListenLink";
 import { openAlbum } from "./route";
 
 export function NewView() {
@@ -85,6 +86,7 @@ function News({ album, alert = false }: { album: Album; alert?: boolean }) {
           </button>
         )}
         <WishButton album={album} />
+        <ListenInList album={{ ...album, artistName: artist ?? "" }} soon={soon} />
         {alert && <button onClick={() => change((l) => dismissAlert(l, album.id, Date.now()))}>Dismiss</button>}
       </span>
     </li>

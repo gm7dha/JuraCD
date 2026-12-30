@@ -698,6 +698,8 @@ nav {
 }
 .news-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
@@ -1320,7 +1322,8 @@ nav {
 .choice-actions button {
   padding: 8px 14px;
 }
-.choice-actions .listen {
+.choice-actions .listen,
+.news-actions .listen {
   margin: 0;
   justify-content: center;
 }

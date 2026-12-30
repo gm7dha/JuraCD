@@ -19,14 +19,14 @@ export interface AppleAlbum {
 /** A title without what a shop adds: "(Deluxe Edition)", "[2011 Remaster]", "- EP". */
 const bare = (title: string) => plain(title.replace(/\s*[([][^)\]]*(edition|version|remaster|deluxe|expanded|anniversary|bonus|mono|stereo)[^)\]]*[)\]]/gi, "").replace(/\s+-\s+(EP|Single)$/i, ""));
 
-/** The address of this very album among Apple's answers, the plainest edition first. Undefined when it isn't there. */
-export function albumOnApple(answers: AppleAlbum[], artist: string, title: string): string | undefined {
+/** The address of this very album among Apple's answers, the plainest edition first. Undefined when it isn't there; a single out ahead of its album isn't the album. */
+export function albumOnApple(answers: AppleAlbum[], artist: string, title: string, single = false): string | undefined {
   const by = plain(artist);
   const theirs = (a: AppleAlbum) => {
     const name = plain(a.artistName ?? "");
     return !!by && (name === by || ` ${name} `.includes(` ${by} `));
   };
-  const same = answers.filter((a) => a.collectionViewUrl?.startsWith("https://music.apple.com/") && theirs(a));
+  const same = answers.filter((a) => a.collectionViewUrl?.startsWith("https://music.apple.com/") && theirs(a) && (single || !/\s-\s+Single$/i.test(a.collectionName ?? "")));
   const wanted = plain(title);
   const found = same.find((a) => plain(a.collectionName ?? "") === wanted) ?? same.find((a) => bare(a.collectionName ?? "") === bare(title));
   return wanted ? found?.collectionViewUrl : undefined;

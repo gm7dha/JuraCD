@@ -1,5 +1,10 @@
 # Changes
 
+## 0.26.0
+
+- Albums in **Upcoming** have the Apple Music icon too. One that isn't there yet says so, and is looked for again later.
+- The Apple Music icon no longer opens a single with the same name as an album you're after.
+
 ## 0.25.0
 
 - The bottom bar is now Library (Artists and Albums), **Lists** (Wish list and Upcoming), Add, Extras and Settings. Upcoming is the page

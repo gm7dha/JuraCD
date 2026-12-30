@@ -36,7 +36,8 @@ known only on each device: `useCovers.none` has the pictures the archive said it
 ## Listen on Apple Music (`model/listen.ts`, `services/listen.ts`)
 
 The albums found in Add have the button too, looked up one at a time as they come on the screen; with several by one artist, all of theirs
-are asked for in one question first.
+are asked for in one question first. Upcoming has it as well. An album neither place has is looked for again after an hour, as new ones
+turn up on Apple Music nearer their day, and a single out ahead of its album is never taken for the album.
 
 When an album's page opens, Apple's free catalogue search (no key, about 20 questions a minute) is asked for the album. The question must
 not say `media=music`: Apple then sends an iPhone's browser to its app instead of answering. If Apple can't answer or hasn't a
