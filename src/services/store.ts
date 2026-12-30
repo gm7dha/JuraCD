@@ -13,7 +13,7 @@ interface State {
   peek: Library;
   /** Something that went wrong and needs saying until it's sorted. */
   problem: string | null;
-  toast: { text: string; id: number } | null;
+  toast: { text: string; id: number; undo?: () => void } | null;
   /** What the background look-up of artists is doing, in words. */
   checking: string | null;
   /** The album that has just gone on the shelf, while asking where it was bought, its price and its condition. */
@@ -23,7 +23,8 @@ interface State {
 export const useStore = create<State>(() => ({ ready: false, lib: L.emptyLibrary(), peek: L.emptyLibrary(), problem: null, toast: null, checking: null, asking: null }));
 
 let toasts = 0;
-export const toast = (text: string): void => useStore.setState({ toast: { text, id: ++toasts } });
+/** A word at the foot of the screen, with an Undo when there's something to undo. */
+export const toast = (text: string, undo?: () => void): void => useStore.setState({ toast: { text, id: ++toasts, undo } });
 
 let saved = L.emptyLibrary();
 let saving: Promise<void> = Promise.resolve();
@@ -127,9 +128,14 @@ export function tick(id: string, owned: boolean): void {
 /** Put an album on the wish list, or take it off. `found` = one from a search, perhaps not in the library. */
 export function wish(id: string, wanted: boolean, found?: FoundAlbum): void {
   const now = Date.now();
+  const since = useStore.getState().lib.albums[id]?.wanted;
   change((lib) => (found && wanted ? L.addWanted(lib, found, now) : L.setWanted(withAlbum(lib, id, now), id, wanted, now)));
   const title = found?.title ?? albumIn(useStore.getState(), id)?.title;
-  toast(wanted ? `${title} is on your wish list.` : `${title} is off your wish list.`);
+  toast(
+    wanted ? `${title} is on your wish list.` : `${title} is off your wish list.`,
+    // Back where it was among the newest too.
+    !wanted && since ? () => change((lib) => L.setWanted(lib, id, true, Date.now(), since)) : undefined,
+  );
 }
 
 /** Make a photo the album's cover. */

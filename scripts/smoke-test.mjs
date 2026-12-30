@@ -120,6 +120,11 @@ function google(req, url) {
   if (req.method() === "GET") return { json: {} };
   // The best model's allowance is used up, so the next one has to be asked.
   if (url.pathname.includes("gemini-3.8-flash")) return { status: 429, json: { error: { code: 429, message: "Quota exceeded" } } };
+  const { text } = req.postDataJSON().contents[0].parts[0];
+  if (text) {
+    if (/@|http/.test(text)) throw new Error("Addresses in an email went to Google");
+    return { json: { candidates: [{ content: { parts: [{ text: JSON.stringify({ albums: [{ artist: "The Paper Lanterns", title: "Slow Morning", genre: "Folk" }, { artist: "Quill", title: "Untold", genre: "" }] }) }] } }] } };
+  }
   if (!req.postDataJSON().contents[0].parts[0].inlineData.data) return { status: 400, json: {} };
   photosAsked++;
   return { json: { candidates: [{ content: { parts: [{ text: JSON.stringify({ albums: [{ artist: "Quill", title: "Untold" }] }) }] } }] } };
@@ -277,12 +282,24 @@ async function shot(page, name) {
 async function tab(page, name) {
   const nav = page.getByRole("navigation");
   // A phone has these under two buttons.
-  const under = { Artists: "Library", Albums: "Library", "Wish list": "Lists", Upcoming: "Lists" }[name];
+  const under = { Artists: "Library", Albums: "Library", "Wish list": "Lists", Upcoming: "Lists", Pitchfork: "Lists" }[name];
   const button = nav.getByRole("button", { name: under });
   const inside = !!under && (await button.isVisible());
   if (inside) await button.click();
   await nav.getByRole("button", { name }).click();
   await nav.locator('[aria-current="page"]:visible', { hasText: inside ? under : name }).waitFor();
+}
+/** A finger drawn to the left across an album's cover. */
+async function swipe(page, title) {
+  const cover = page.locator(".tile", { has: page.locator(".tile-title", { hasText: new RegExp(`^${title}$`) }) }).locator(".cover");
+  await cover.scrollIntoViewIfNeeded();
+  const { x, y, width, height } = await cover.boundingBox();
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, by) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: x + width - 14 - by, y: y + height / 2 }] });
+  await send("touchStart", 0);
+  for (let by = 6; by <= 78; by += 12) await send("touchMove", by);
+  await send("touchEnd");
+  await cdp.detach();
 }
 /** One of the pages under Extras. */
 async function extra(page, name) {
@@ -581,7 +598,7 @@ try {
   await wishStories.click();
   await see(phone, "Untold Stories is on your wish list");
   await phone.locator('.choices a[href="https://music.apple.com/gb/album/wordy/1"]').waitFor();
-  await see(phone, "Not found on Apple Music");
+  await phone.getByRole("img", { name: "Not on Apple Music" }).first().waitFor();
   await shot(phone, "phone add or wish");
   await phone.getByRole("button", { name: "See all about Quill" }).click();
   await phone.getByRole("button", { name: "Wish for Untold", exact: true }).waitFor();
@@ -610,6 +627,50 @@ try {
   await phone.getByRole("dialog").waitFor({ state: "detached" });
   await phone.getByRole("button", { name: "Wish for Untold Stories" }).click();
   await see(phone, "1 album to look out for");
+  // Swiped away, and brought back.
+  await swipe(phone, "Untold");
+  await see(phone, "Untold is off your wish list");
+  await see(phone, "Nothing on your wish list yet");
+  await phone.getByRole("button", { name: "Undo" }).click();
+  await see(phone, "1 album to look out for");
+
+  // Albums out of Pitchfork's emails: a list pasted as it is, then an email that Google reads.
+  await tab(phone, "Pitchfork");
+  await see(phone, "Albums Pitchfork recommends");
+  await shot(phone, "phone pitchfork empty");
+  const copied = (text) =>
+    phone.evaluate((t) => {
+      navigator.clipboard.read = async () => {
+        if (!t) throw new DOMException("No", "NotAllowedError");
+        return [new ClipboardItem({ "text/plain": new Blob([t], { type: "text/plain" }) })];
+      };
+    }, text);
+  await copied("");
+  await phone.getByRole("button", { name: "Paste", exact: true }).click();
+  await phone.getByLabel("An email or a list of albums").fill("Here they are:\n\nRock / indie\n\n• Quill – Untold Stories (Deluxe)\n• Nobody Much – Never Pressed EP\n\nFolk\n\n• Harbour Street – Winter Tides");
+  await phone.getByRole("button", { name: "Find the albums" }).click();
+  await see(phone, "3 albums added");
+  await phone.locator(".tips .tip-genre", { hasText: "Rock / indie" }).first().waitFor();
+  await phone.locator('.tips a[href="https://music.apple.com/gb/album/wordy/1"]').waitFor();
+  await phone.getByRole("button", { name: "Untold Stories by Quill" }).waitFor();
+  await see(phone, "Tap to look for it");
+  await copied("From: news@example.com\n\nThere is plenty to hear this week, and it can be hard to know where to begin with it all.\nThe band's first record is a quiet joy from beginning to end, and we recommend it warmly.\nRead it at https://example.com/x?you=1 today, or tomorrow if you would rather wait a bit.");
+  await phone.getByRole("button", { name: "Paste", exact: true }).click();
+  await see(phone, "2 albums added");
+  await phone.getByRole("button", { name: "Slow Morning by The Paper Lanterns" }).waitFor();
+  await see(phone, "5 albums");
+  await shot(phone, "phone pitchfork");
+  await swipe(phone, "Never Pressed EP");
+  await see(phone, "Never Pressed EP is off your Pitchfork list");
+  await see(phone, "4 albums");
+  await phone.getByRole("button", { name: "Undo" }).click();
+  await see(phone, "5 albums");
+  await swipe(phone, "Never Pressed EP");
+  await see(phone, "4 albums");
+  // Kept a moment after it's shown.
+  await phone.waitForTimeout(500);
+  await phone.reload();
+  await see(phone, "4 albums");
 
   // Numbers, and something to play.
   await tab(phone, "Albums");
@@ -812,6 +873,16 @@ try {
 
   await tab(mac, "Wish list");
   await shot(mac, "mac wish list");
+  // The Pitchfork list is here too, with a cross where there's a mouse.
+  await tab(mac, "Pitchfork");
+  await see(mac, "4 albums");
+  const stories = mac.locator(".tile", { hasText: "Untold Stories" });
+  await stories.hover();
+  await shot(mac, "mac pitchfork");
+  await stories.getByRole("button", { name: /^Take Untold Stories/ }).click();
+  await see(mac, "3 albums");
+  await mac.getByRole("button", { name: "Undo" }).click();
+  await see(mac, "4 albums");
   await tab(mac, "Albums");
   await tab(mac, "Extras");
   await shot(mac, "mac extras");

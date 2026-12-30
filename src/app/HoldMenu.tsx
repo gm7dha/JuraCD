@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { removePick, usePitchfork } from "../services/pitchfork";
 import { albumIn, artistIn, tick, toast, useStore, wish } from "../services/store";
 import { ChooseCover } from "./ChooseCover";
 import { CopySheet } from "./CopySheet";
@@ -85,7 +86,9 @@ function Menu({ id, mouse, onClose }: Held & { onClose: () => void }) {
   const listed = useStore((s) => !!s.lib.albums[id]);
   const artist = useStore((s) => (album ? artistIn(s, album.artist)?.name : undefined));
   /** Held on its own page, which is already open and has the boxes for where it was bought. */
-  const here = useRoute().album === id;
+  const route = useRoute();
+  const here = route.album === id;
+  const pick = usePitchfork((s) => (route.screen === "pitchfork" ? Object.keys(s.picks).find((k) => !s.picks[k]!.gone && s.picks[k]!.album?.id === id) : undefined));
   const [part, setPart] = useState<"menu" | "copy" | "cover">("menu");
   const ref = useRef<HTMLDivElement>(null);
 
@@ -156,6 +159,7 @@ function Menu({ id, mouse, onClose }: Held & { onClose: () => void }) {
                 toast(album.owned ? `${album.title} is no longer marked as yours.` : `${album.title} is in your library.`);
               }),
             )}
+            {pick && item("Take off my Pitchfork list", <Icons.Fork size={20} />, then(() => removePick(pick)))}
           </div>
         )}
       </div>

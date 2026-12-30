@@ -7,6 +7,7 @@ import "./app/themes.css";
 import { dueDetails, duePictures } from "./model/library";
 import { fillArtistPhotos } from "./services/artistPhotos";
 import { fillDetails } from "./services/details";
+import { initPitchfork } from "./services/pitchfork";
 import { applyTheme } from "./services/settings";
 import { initStack } from "./services/stack";
 import { start, useStore } from "./services/store";
@@ -21,7 +22,9 @@ if (import.meta.env.PROD && "serviceWorker" in navigator) {
 }
 
 applyTheme();
-void start().then(() => {
+void start().then(async () => {
+  // Before anything is shared, or an empty list could be taken for this device's.
+  await initPitchfork();
   initSync();
   initStack();
   // Once a day for each artist: opening the app, or coming back to it, is when it looks.

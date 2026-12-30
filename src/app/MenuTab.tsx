@@ -26,6 +26,7 @@ export const LISTS: TabMenu = {
   parts: [
     { screen: "wishes", name: "Wish list", icon: <Icons.Heart /> },
     { screen: "new", name: "Upcoming", icon: <Icons.Bell /> },
+    { screen: "pitchfork", name: "Pitchfork", icon: <Icons.Fork /> },
   ],
 };
 

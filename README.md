@@ -9,6 +9,7 @@ Keep track of your music CDs. **Open it at https://gm7dha.github.io/JuraCD/**
 - Look up artists you have nothing by yet, too. Likely names are listed as you type, so a rough spelling will do.
 - A clear warning when you photograph a CD you already have, a summary of your collection, your own top 50 picked two at a time, and a CD picked for you to play.
 - When an artist you own a CD by brings out or announces an album, it shows under Lists, in Upcoming.
+- Paste in Pitchfork's emails and the albums they recommend are listed with their covers, ready to hear or put on your wish list.
 - One library on your iPhone and your Mac, kept in a private repository on your own GitHub account.
 
 ## Setting it up

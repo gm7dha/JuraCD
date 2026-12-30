@@ -18,6 +18,7 @@ export const Icons = {
   Camera: icon(<><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9.5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.3" r="3.6" /></>),
   Barcode: icon(<path d="M4 6v12M7.5 6v12M10 6v12M14 6v12M17 6v12M20 6v12" />),
   Bell: icon(<><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" /><path d="M10 20.5a2.2 2.2 0 0 0 4 0" /></>),
+  Fork: icon(<path d="M12 3v18M5.5 4v4.5a4 4 0 0 0 4 4h5a4 4 0 0 0 4-4V4" />),
   Settings: icon(<><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>),
   Search: icon(<><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>),
   Back: icon(<path d="m14.5 5-7 7 7 7" />),

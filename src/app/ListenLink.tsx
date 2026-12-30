@@ -74,7 +74,7 @@ export function ListenInList({ album, many = false, soon = false }: { album: Lis
     <span ref={place}>
       {state === "looking" && <Looking />}
       {typeof state === "object" && <Listen url={state.url} title={title} />}
-      {state === "missing" && <span className="not-there">{soon ? "Not on Apple Music yet" : "Not found on Apple Music"}</span>}
+      {state === "missing" && <NotThere why={soon ? "Not on Apple Music yet" : "Not on Apple Music"} />}
       {state === "failed" && (
         <button className="link" onClick={() => setState("looking")}>
           Try Apple Music again
@@ -87,6 +87,15 @@ export function ListenInList({ album, many = false, soon = false }: { album: Lis
 const Looking = () => (
   <span className="listen looking" role="status" aria-label="Finding it on Apple Music">
     <AppleMusicLogo />
+  </span>
+);
+
+/** Grey with a line across it: Apple hasn't got it. */
+const NotThere = ({ why }: { why: string }) => (
+  <span className="listen not-there" role="img" aria-label={why} title={why}>
+    <span>
+      <AppleMusicLogo />
+    </span>
   </span>
 );
 

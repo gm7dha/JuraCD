@@ -49,7 +49,8 @@ export async function findOnApple(album: Wanted, artist: string, signal: AbortSi
   let failed: unknown;
   let url = await askApple(artist, album.title, album.kind === "single", signal).catch((e) => void (failed = e));
   signal.throwIfAborted();
-  url ??= appleAmong(await editionLinks(album.id, signal), album.title);
+  // One that isn't in the music catalogue has no address there.
+  if (!url && !album.id.startsWith("tip-")) url = appleAmong(await editionLinks(album.id, signal), album.title);
   if (!url && failed) throw failed;
   if (url) found.set(key, url);
   else absent.set(key, Date.now());

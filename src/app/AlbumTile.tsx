@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { isUpcoming, longDate, yearOf } from "../model/dates";
 import type { Album } from "../model/types";
 import { artistIn, tick, toast, useStore, wish } from "../services/store";
@@ -5,15 +7,18 @@ import { Cover } from "./Cover";
 import { Icons } from "./icons";
 import { openAlbum } from "./route";
 import { ShopLinks } from "./ShopLinks";
+import { useSwipeAway } from "./useSwipeAway";
 
-/** One album in a grid: in colour when owned, greyed out when not, with a box to tick. On the wish list (`wished`) it's in colour, with the shops under it. */
-export function AlbumTile({ album, showArtist = true, box = true, list = false, wished = false, why }: { album: Album; showArtist?: boolean; box?: boolean; list?: boolean; wished?: boolean; why?: string }) {
+/** One album in a grid: in colour when owned, greyed out when not, with a box to tick. On the wish list (`wished`) it's in colour, with the shops under it; so it is with a `foot` of its own. `onAway` = what a swipe to the left does. */
+export function AlbumTile({ album, showArtist = true, box = true, list = false, wished = false, why, foot, onAway }: { album: Album; showArtist?: boolean; box?: boolean; list?: boolean; wished?: boolean; why?: string; foot?: ReactNode; onAway?: () => void }) {
   const artist = useStore((s) => artistIn(s, album.artist)?.name ?? "");
+  const swipe = useSwipeAway(onAway);
   const soon = isUpcoming(album.date, Date.now());
   const year = yearOf(album.date);
   const sub = soon ? `Out ${longDate(album.date)}` : !showArtist ? year || "Year unknown" : list && year ? `${artist}, ${year}` : artist;
   return (
-    <div className={`tile ${wished ? "wished" : album.owned ? "" : "missing"}`}>
+    <div className={`tile ${wished || foot ? "wished" : album.owned ? "" : "missing"}`} {...swipe.on}>
+      {swipe.trail}
       <button className="tile-open" data-album={album.id} onClick={() => openAlbum(album.id)} aria-label={`${album.title} by ${artist}`}>
         <Cover album={album} />
         <span className="tile-text">
@@ -37,6 +42,7 @@ export function AlbumTile({ album, showArtist = true, box = true, list = false, 
           <span>{album.owned && <Icons.Tick size={18} />}</span>
         </button>
       )}
+      {foot}
       {wished && (
         <div className="shop-links">
           <ShopLinks album={album} logos />

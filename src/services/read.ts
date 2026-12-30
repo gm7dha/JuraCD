@@ -29,6 +29,20 @@ async function textReader(): Promise<Worker> {
   return reader;
 }
 
+/** A screenshot's words, a line at a time, for a list or an email. */
+export async function readLines(picture: Blob): Promise<string[]> {
+  const w = await textReader();
+  const { PSM } = await import("tesseract.js");
+  await w.setParameters({ tessedit_pageseg_mode: PSM.SINGLE_COLUMN });
+  try {
+    const { data } = await w.recognize(picture);
+    // A bullet is often read as a stray letter.
+    return data.text.split("\n").map((l) => l.replace(/^\s*[eo*©¢«»®°.]{1,2}\s+(?=[\p{L}\p{N}])/u, "• "));
+  } finally {
+    await w.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+  }
+}
+
 /** Letters read with confidence that mean the photo is surely this way up. */
 const PLENTY = 12;
 

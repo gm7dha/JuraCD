@@ -67,10 +67,10 @@ export const setOwned = (lib: Library, id: string, owned: boolean, now: number):
   editAlbum(lib, id, now, owned ? { owned, ownedAt: now, wanted: undefined } : { owned, ownedAt: undefined });
 
 /** Put an album on the wish list or take it off. Wishing settles its alert too, until the day it's out if it's still to come. */
-export function setWanted(lib: Library, id: string, wanted: boolean, now: number): Library {
+export function setWanted(lib: Library, id: string, wanted: boolean, now: number, since = now): Library {
   const a = lib.albums[id];
   if (!a || a.owned || !!a.wanted === wanted) return lib;
-  return editAlbum(lib, id, now, wanted ? { wanted: now, seen: isUpcoming(a.date, now) ? "soon" : "out" } : { wanted: undefined });
+  return editAlbum(lib, id, now, wanted ? { wanted: since, seen: isUpcoming(a.date, now) ? "soon" : "out" } : { wanted: undefined });
 }
 
 /** Copy an artist and all their albums from `other` (artists only being looked at) into the library. What's already there stays. */

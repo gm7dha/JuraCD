@@ -125,21 +125,18 @@ const term = (w: string) => `"${w.replace(/["\\]/g, " ")}"`;
 // ---------------------------------------------------------------- questions
 
 /** Albums where every word is in the title or the artist's name. */
-export async function searchAlbums(words: string[]): Promise<FoundAlbum[]> {
+export async function searchAlbums(words: string[], background = false): Promise<FoundAlbum[]> {
   if (!words.length) return [];
   const query = words.map((w) => `(releasegroup:${term(w)} OR artist:${term(w)})`).join(" AND ");
-  const r = await get<{ "release-groups"?: ReleaseGroup[] }>("release-group", { query, limit: "50" });
+  const r = await get<{ "release-groups"?: ReleaseGroup[] }>("release-group", { query, limit: "50" }, background);
   return allFound(r["release-groups"]);
 }
 
 /** Albums with at least one of the words in the title and one in the artist's name: for words read off a photo. */
-export async function searchLoosely(words: string[]): Promise<FoundAlbum[]> {
+export async function searchLoosely(words: string[], background = false): Promise<FoundAlbum[]> {
   if (!words.length) return [];
   const any = words.map(term).join(" OR ");
-  const r = await get<{ "release-groups"?: ReleaseGroup[] }>("release-group", {
-    query: `artist:(${any}) AND releasegroup:(${any})`,
-    limit: "100",
-  });
+  const r = await get<{ "release-groups"?: ReleaseGroup[] }>("release-group", { query: `artist:(${any}) AND releasegroup:(${any})`, limit: "100" }, background);
   return allFound(r["release-groups"]);
 }
 

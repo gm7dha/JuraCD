@@ -2,9 +2,11 @@
 import { create } from "zustand";
 
 import { mergeLibraries, readLibrary, writeLibrary } from "../model/library";
+import { mergePicks, readPicks, writePicks } from "../model/pitchfork";
 import { photoKey, readPhoto, savePhoto } from "./covers";
 import { dbGet, dbPut } from "./db";
-import { connect, readShared, readSharedPhoto, SyncError, writeShared, writeSharedPhoto, type Connection } from "./github";
+import { connect, PICKS_FILE, readShared, readSharedPhoto, SyncError, writeShared, writeSharedPhoto, type Connection } from "./github";
+import { changePicks, findAlbums, onPicks, usePitchfork } from "./pitchfork";
 import { change, onChange, useStore } from "./store";
 
 const KEY = "juracd.sync";
@@ -52,6 +54,7 @@ export async function syncNow(): Promise<void> {
   useSync.setState({ state: "busy" });
   try {
     await syncLibrary(connection);
+    await syncPicks(connection);
     await syncPhotos(connection);
     if (useSync.getState().connection === connection) useSync.setState({ state: "idle", message: null, lastSync: Date.now() });
   } catch (e) {
@@ -66,24 +69,52 @@ export async function syncNow(): Promise<void> {
   }
 }
 
-async function syncLibrary(c: Connection) {
+/** Read a shared file, take in what's new there, and save it back if this device has more. */
+async function syncFile(c: Connection, file: string | undefined, takeIn: (text: string) => void, write: () => string | null) {
   for (let attempt = 0; attempt < 5; attempt++) {
-    const shared = await readShared(c);
+    const shared = await readShared(c, file);
     if (useSync.getState().connection !== c) return;
-    if (shared) {
-      const theirs = readLibrary(shared.text);
-      change((mine) => {
-        const merged = mergeLibraries(mine, theirs);
-        return writeLibrary(merged) === writeLibrary(mine) ? mine : merged;
-      }, true);
-    }
-    const text = writeLibrary(useStore.getState().lib);
-    if (text === shared?.text) return;
-    if (await writeShared(c, text, shared?.sha ?? null, `Update from ${device()}`)) return;
+    if (shared) takeIn(shared.text);
+    const text = write();
+    if (text === null || text === shared?.text) return;
+    if (await writeShared(c, text, shared?.sha ?? null, `Update from ${device()}`, file)) return;
     // The other device saved in between: go round again.
     await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
   }
   throw new SyncError("Your other device is saving too. This will sync again shortly.", "offline");
+}
+
+const syncLibrary = (c: Connection) =>
+  syncFile(
+    c,
+    undefined,
+    (text) => {
+      const theirs = readLibrary(text);
+      change((mine) => {
+        const merged = mergeLibraries(mine, theirs);
+        return writeLibrary(merged) === writeLibrary(mine) ? mine : merged;
+      }, true);
+    },
+    () => writeLibrary(useStore.getState().lib),
+  );
+
+async function syncPicks(c: Connection) {
+  await syncFile(
+    c,
+    PICKS_FILE,
+    (text) => {
+      const theirs = readPicks(text);
+      changePicks((mine) => {
+        const merged = mergePicks(mine, theirs);
+        return writePicks(merged) === writePicks(mine) ? mine : merged;
+      }, true);
+    },
+    () => {
+      const { picks } = usePitchfork.getState();
+      return Object.keys(picks).length ? writePicks(picks) : null;
+    },
+  );
+  void findAlbums();
 }
 
 async function syncPhotos(c: Connection) {
@@ -125,6 +156,7 @@ export function stopSyncing(): void {
 export function initSync(): void {
   useSync.setState({ connection: stored() });
   onChange(() => syncSoon());
+  onPicks(() => syncSoon());
   const wake = () => document.visibilityState === "visible" && syncSoon(0);
   document.addEventListener("visibilitychange", wake);
   window.addEventListener("online", wake);
