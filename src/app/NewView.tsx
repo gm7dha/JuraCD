@@ -53,7 +53,7 @@ export function NewView() {
         <div className="empty">
           <Icons.Bell size={72} />
           <h2>Nothing new just now</h2>
-          <p>When an artist you have a CD by brings out or announces an album, it shows up here with a number on this tab.</p>
+          <p>When an artist you have a CD by brings out or announces an album, it shows up here, with a number on the Lists button.</p>
         </div>
       )}
     </>

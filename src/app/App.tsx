@@ -15,8 +15,8 @@ import { FamilyView } from "./FamilyView";
 import { FindArtist } from "./FindArtist";
 import { HoldMenu } from "./HoldMenu";
 import { Icons } from "./icons";
-import { LIBRARY, LibraryTab } from "./LibraryTab";
 import { forgetSearch, LibraryView } from "./LibraryView";
+import { LIBRARY, LISTS, MenuTab, type TabMenu } from "./MenuTab";
 import { NewView } from "./NewView";
 import { back, go, useRoute, type Screen } from "./route";
 import { SettingsView, settingsTitle } from "./SettingsView";
@@ -27,7 +27,7 @@ import { VersusView } from "./VersusView";
 import { Wall } from "./Wall";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Summary", versus: "Head to head", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", extras: "Extras", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Summary", versus: "Head to head", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "Upcoming", extras: "Extras", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
 const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wall: "extras", summary: "extras", versus: "extras", family: "extras", tidy: "extras", stack: "add" };
@@ -66,7 +66,10 @@ export function App() {
     if (r.found) setEgg(true);
   };
 
+  /** Which of the phone's two menus is open. */
+  const [menu, setMenu] = useState<TabMenu["id"] | null>(null);
   const press = (screen: Screen) => {
+    setMenu(null);
     // A tab always goes to the very start of its section: the first screen, from the top, with nothing searched for.
     if (screen === "albums" || screen === "artists") forgetSearch(screen);
     scrolled.delete(`${screen}/`);
@@ -80,6 +83,7 @@ export function App() {
   if (route.screen === "wall") return ready ? <Wall onClose={() => back("extras")} /> : null;
 
   const title = route.screen === "artist" ? (name ?? "Artist") : route.screen === "settings" ? settingsTitle(route.id) : TITLES[route.screen];
+  const badges: Partial<Record<Screen, number>> = { new: count };
   const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (
     <button className={`tab ${screen}`} aria-current={(UNDER[route.screen] ?? route.screen) === screen ? "page" : undefined} onClick={() => press(screen)}>
       {icon}
@@ -94,13 +98,16 @@ export function App() {
         <span className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /> JuraCD
         </span>
-        <LibraryTab here={UNDER[route.screen] ?? route.screen} onPick={press} />
-        {LIBRARY.map((l) => (
-          <Fragment key={l.screen}>{tab(l.screen, l.name, l.icon)}</Fragment>
+        {[LIBRARY, LISTS].map((m) => (
+          <Fragment key={m.id}>
+            <MenuTab menu={m} here={UNDER[route.screen] ?? route.screen} badges={badges} open={menu === m.id} onOpen={(open) => setMenu(open ? m.id : null)} onPick={press} />
+            {m.parts.map((p) => (
+              <Fragment key={p.screen}>{tab(p.screen, p.name, p.icon, badges[p.screen])}</Fragment>
+            ))}
+          </Fragment>
         ))}
-        {tab("extras", "Extras", <Icons.Star />)}
         {tab("add", "Add", <Icons.Camera />)}
-        {tab("new", "New", <Icons.Bell />, count)}
+        {tab("extras", "Extras", <Icons.Star />)}
         {tab("settings", "Settings", <Icons.Settings />)}
       </nav>
       <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>

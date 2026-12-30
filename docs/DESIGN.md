@@ -60,7 +60,7 @@ artist's first full list raises alerts only for albums still to come; after that
 ## The wish list and artists only being looked at
 
 A wished-for album has `wanted`, which is part of what the person did; owning it clears that. Its artist stays in the library
-and has their albums listed, but isn't checked for new ones until a CD of theirs is owned. The album itself is mentioned under New
+and has their albums listed, but isn't checked for new ones until a CD of theirs is owned. The album itself is mentioned in Upcoming
 on the day it's out.
 
 An artist found with Find an artist is kept apart from the library (`peek` in `services/store.ts`, never saved or shared)
@@ -113,10 +113,11 @@ Anything with `data-album` can be held, the case on an album's own page too (its
 A finger that moves is scrolling, and the click that follows a hold is swallowed. `lettersOf` gives the letters a list has, in the
 list's own order, or none when it's short or not in order of a name; the strip then scrolls the list's own children into view.
 
-## The tabs (`app/App.tsx`, `app/LibraryTab.tsx`, `app/ExtrasView.tsx`)
+## The tabs (`app/App.tsx`, `app/MenuTab.tsx`, `app/ExtrasView.tsx`)
 
-A phone's bar is Library, Extras, Add, New and Settings; Library opens a menu of Artists, Albums and Wish list. From 800 px wide those
-three are tabs themselves and the Library button is hidden, by the stylesheet alone. `UNDER` in `App.tsx` says which tab every other
+A phone's bar is Library, Lists, Add, Extras and Settings; Library opens a menu of Artists and Albums, and Lists one of Wish list and
+Upcoming (the screen called `new` in the code). From 800 px wide those four are tabs themselves and the two buttons are hidden, by the
+stylesheet alone. `UNDER` in `App.tsx` says which tab every other
 screen belongs to, which is also where its Back button goes. Something new to look at or play with is a card in Extras.
 
 ## Themes (`app/themes.css`)
