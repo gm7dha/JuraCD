@@ -1022,8 +1022,7 @@ try {
 
   // Tidying up: one with nothing filled in, not even a cover, and then the rest.
   await tab(phone, "Albums");
-  await extra(phone, "Summary");
-  await phone.getByRole("button", { name: "Tidy up" }).click();
+  await extra(phone, "Tidy up");
   await see(phone, "No cover, price or condition");
   await shot(phone, "phone tidy up");
   const untidy = await phone.locator(".tidy li").count();
@@ -1053,7 +1052,7 @@ try {
   await phone.getByRole("button", { name: "Price", exact: true }).click();
   await see(phone, `${untidy - 2} CDs with no price`);
   await phone.getByRole("button", { name: "Back" }).click();
-  await see(phone, "Did you know?");
+  await phone.locator(".extra", { hasText: "Tidy up" }).waitFor();
 
   // Dark colours.
   await tab(phone, "Settings");

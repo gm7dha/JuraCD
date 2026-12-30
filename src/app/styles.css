@@ -1352,9 +1352,6 @@ nav {
   flex: none;
   padding: 8px 14px;
 }
-.hero .count-row {
-  margin: 0;
-}
 .tidy .news-open {
   flex-wrap: nowrap;
 }

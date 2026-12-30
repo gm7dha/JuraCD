@@ -43,16 +43,13 @@ function Hero({ lib, s }: { lib: Library; s: Summary }) {
         {s.priced > 0 && <Figure name="spent" value={inMoney(s.spent)} />}
         {s.priced > 1 && <Figure name="average price" value={inMoney(Math.round((100 * s.spent) / s.priced) / 100)} />}
       </dl>
-      <div className="count-row">
-        <p className="count">
-          {!s.priced
-            ? "Fill in the price of your CDs to see what you've spent."
-            : s.priced < s.cds
-              ? `Spending counts the ${s.priced} of your ${s.cds} CDs with a price in pounds.`
-              : "Every CD has its price filled in."}
-        </p>
-        <button onClick={() => go("tidy")}>Tidy up</button>
-      </div>
+      <p className="count">
+        {!s.priced
+          ? "Fill in the price of your CDs to see what you've spent."
+          : s.priced < s.cds
+            ? `Spending counts the ${s.priced} of your ${s.cds} CDs with a price in pounds.`
+            : "Every CD has its price filled in."}
+      </p>
     </section>
   );
 }

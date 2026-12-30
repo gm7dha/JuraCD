@@ -1,5 +1,9 @@
 # Changes
 
+## 0.27.1
+
+- The Summary no longer has a Tidy up button. Tidy up is in Extras.
+
 ## 0.27.0
 
 - **Pitchfork**, under Lists: copy one of their emails, or a list you've made from them, and tap Paste. Each album is listed with its
