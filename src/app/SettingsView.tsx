@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { openCopy, saveCopy } from "../services/files";
 import { checkGoogleKey } from "../services/google";
 import { REPO } from "../services/github";
-import { setClaudeKey, setGoogleKey, setTheme, useSettings, type Theme } from "../services/settings";
+import { setClaudeKey, setGoogleKey, setLook, setTheme, useSettings, alwaysDark, type Look, type Theme } from "../services/settings";
 import { toast } from "../services/store";
 import { startSyncing, stopSyncing, syncNow, useSync } from "../services/sync";
 import { APP_VERSION } from "../version";
@@ -21,7 +21,8 @@ const NEW_KEY = `https://github.com/settings/personal-access-tokens/new?${new UR
 
 const said = (e: unknown) => (e instanceof Error ? e.message : "That didn't work. Please try again.");
 
-const LOOKS: Record<Theme, string> = { system: "Same as this device", light: "Light", dark: "Dark" };
+const LOOKS: Record<Look, string> = { usual: "JuraCD", hifi: "70s hi-fi", neon: "Neon 80s", black: "Plain black" };
+const SHADES: Record<Theme, string> = { system: "Same as this device", light: "Light", dark: "Dark" };
 
 /** Whether this device can show a number on the app's icon. */
 const canBadge = "setAppBadge" in navigator && "Notification" in window;
@@ -32,7 +33,7 @@ const PAGES: Record<SettingsPage, { title: string; icon: ReactNode; show: () => 
   devices: { title: "Your devices", icon: <Icons.Devices />, show: () => <Sharing /> },
   covers: { title: "Recognising covers", icon: <Icons.Camera />, show: () => <Recognising /> },
   icon: { title: "Number on the icon", icon: <Icons.Bell />, show: () => <AppIcon /> },
-  colours: { title: "Appearance", icon: <Icons.Look />, show: () => <Look /> },
+  colours: { title: "Appearance", icon: <Icons.Look />, show: () => <Appearance /> },
   list: { title: "Insurance list", icon: <Icons.Sheet />, show: () => <InsuranceList /> },
   copy: { title: "Save a copy", icon: <Icons.Save />, show: () => <Copies /> },
   about: { title: "About JuraCD", icon: <Icons.Disc />, show: () => <About /> },
@@ -48,12 +49,12 @@ export function SettingsView({ page }: { page: string }) {
 
 function SettingsList() {
   const { connection, state } = useSync();
-  const { googleKey, claudeKey, theme } = useSettings();
+  const { googleKey, claudeKey, look, theme } = useSettings();
   const now: Record<SettingsPage, string> = {
     devices: !connection ? "Only on this device" : state === "error" ? "Needs a look" : "Sharing one library",
     covers: googleKey ? "Google is on" : claudeKey ? "Claude is on" : "Words only",
     icon: canBadge && Notification.permission === "granted" ? "On" : "Off",
-    colours: LOOKS[theme],
+    colours: look === "usual" ? SHADES[theme] : LOOKS[look],
     list: "Every CD, to print or save",
     copy: "A file to keep safe",
     about: `Version ${APP_VERSION}`,
@@ -277,20 +278,43 @@ function AppIcon() {
   );
 }
 
-function Look() {
-  const theme = useSettings((s) => s.theme);
+function Appearance() {
+  const { look, theme } = useSettings();
   return (
     <section>
-      <label className="sort">
-        <span>Colours</span>
-        <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-          {(Object.keys(LOOKS) as Theme[]).map((t) => (
-            <option key={t} value={t}>
-              {LOOKS[t]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <fieldset className="looks">
+        <legend>Theme</legend>
+        {(Object.keys(LOOKS) as Look[]).map((l) => (
+          <label key={l} className="look">
+            <input type="radio" name="look" checked={l === look} onChange={() => setLook(l)} />
+            <span className="look-picture" data-look={l} aria-hidden="true">
+              <b>Albums</b>
+              <i />
+              <span>
+                <em />
+                <em />
+                <em />
+              </span>
+            </span>
+            <span>{LOOKS[l]}</span>
+          </label>
+        ))}
+      </fieldset>
+      {alwaysDark(look) ? (
+        <p className="muted">{LOOKS[look]} is always dark.</p>
+      ) : (
+        <label className="sort">
+          <span>Colours</span>
+          <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+            {(Object.keys(SHADES) as Theme[]).map((t) => (
+              <option key={t} value={t}>
+                {SHADES[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <p className="muted">Each of your devices keeps its own choice.</p>
     </section>
   );
 }

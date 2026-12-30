@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./app/App";
 import "./app/styles.css";
+import "./app/themes.css";
 import { dueDetails, duePictures } from "./model/library";
 import { fillArtistPhotos } from "./services/artistPhotos";
 import { fillDetails } from "./services/details";

@@ -13,6 +13,11 @@ export type ArtistLayout = (typeof ARTIST_LAYOUTS)[number];
 export const WALL_STYLES = ["mosaic", "drift", "single", "rainbow", "table"] as const;
 export type WallStyle = (typeof WALL_STYLES)[number];
 export type Theme = "system" | "light" | "dark";
+/** What the whole app wears; the colours are in themes.css. */
+const LOOKS = ["usual", "hifi", "neon", "black"] as const;
+export type Look = (typeof LOOKS)[number];
+/** These are dark whatever the device or the light-or-dark choice says. */
+export const alwaysDark = (look: Look): boolean => look === "neon" || look === "black";
 
 const read = (key: string): string | null => {
   try {
@@ -34,6 +39,7 @@ const one = <T extends string>(value: string | null, of: readonly T[], usual: T)
 
 interface Settings {
   theme: Theme;
+  look: Look;
   googleKey: string | null;
   claudeKey: string | null;
   /** How albums are shown, and wishes, and artists. */
@@ -48,6 +54,7 @@ interface Settings {
 
 export const useSettings = create<Settings>(() => ({
   theme: one(read("theme"), ["system", "light", "dark"] as const, "system"),
+  look: one(read("look"), LOOKS, "usual"),
   googleKey: read("googleKey"),
   claudeKey: read("claudeKey"),
   sort: one(read("sort"), ALBUM_SORTS, "artist"),
@@ -67,9 +74,10 @@ const dark = window.matchMedia("(prefers-color-scheme: dark)");
 /** Whether the app is showing light words on dark. */
 export const useDark = create<boolean>(() => false);
 export function applyTheme(): void {
-  const { theme } = useSettings.getState();
-  const on = theme === "system" ? dark.matches : theme === "dark";
+  const { theme, look } = useSettings.getState();
+  const on = alwaysDark(look) || (theme === "system" ? dark.matches : theme === "dark");
   document.documentElement.dataset.theme = on ? "dark" : "light";
+  document.documentElement.dataset.look = look;
   useDark.setState(on, true);
 }
 dark.addEventListener("change", applyTheme);
@@ -77,6 +85,11 @@ dark.addEventListener("change", applyTheme);
 export function setTheme(theme: Theme): void {
   write("theme", theme === "system" ? null : theme);
   useSettings.setState({ theme });
+  applyTheme();
+}
+export function setLook(look: Look): void {
+  write("look", look === "usual" ? null : look);
+  useSettings.setState({ look });
   applyTheme();
 }
 export function setGoogleKey(key: string | null): void {

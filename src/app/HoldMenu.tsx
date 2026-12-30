@@ -84,16 +84,23 @@ function Menu({ id, mouse, onClose }: Held & { onClose: () => void }) {
   const album = useStore((s) => albumIn(s, id));
   const listed = useStore((s) => !!s.lib.albums[id]);
   const artist = useStore((s) => (album ? artistIn(s, album.artist)?.name : undefined));
+  /** Held on its own page, which is already open and has the boxes for where it was bought. */
+  const here = useRoute().album === id;
   const [part, setPart] = useState<"menu" | "copy" | "cover">("menu");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     ref.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
+    // Heard first, so that an album's page underneath stays open.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
     return () => {
-      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onKey, true);
       before?.focus({ preventScroll: true });
     };
   }, []);
@@ -131,8 +138,8 @@ function Menu({ id, mouse, onClose }: Held & { onClose: () => void }) {
           <ChooseCover id={id} onClose={onClose} />
         ) : (
           <div className="hold-items" role="menu">
-            {item("Open", <Icons.Disc size={20} />, then(() => openAlbum(id)))}
-            {album.owned && item("Where bought, price, condition", <Icons.Pencil size={20} />, () => setPart("copy"))}
+            {!here && item("Open", <Icons.Disc size={20} />, then(() => openAlbum(id)))}
+            {album.owned && !here && item("Where bought, price, condition", <Icons.Pencil size={20} />, () => setPart("copy"))}
             {listed && item("Change cover", <Icons.Camera size={20} />, () => setPart("cover"))}
             {artist && item(`More by ${artist}`, <Icons.Artists size={20} />, then(() => go("artist", album.artist)))}
             {!album.owned &&

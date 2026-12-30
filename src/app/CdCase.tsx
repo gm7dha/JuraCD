@@ -7,7 +7,7 @@ import { Cover } from "./Cover";
 /** Songs that fit on the inlay. */
 const MOST = 18;
 
-/** An album's case. A tap swings the front open: its songs on the inlay, and the disc in its tray. */
+/** An album's case. A tap swings the front open: its songs on the inlay, and the disc in its tray. Holding it brings up the quick menu. */
 export function CdCase({ album }: { album: Album }) {
   const [open, setOpen] = useState(false);
   /** The inside is only there once it's been looked in. */
@@ -19,6 +19,7 @@ export function CdCase({ album }: { album: Album }) {
     <div className={`case-room ${album.owned ? "" : "missing"}`}>
       <button
         className={`case ${open ? "open" : ""}`}
+        data-album={album.id}
         aria-expanded={open}
         aria-label={open ? "Close the case" : "Open the case"}
         onClick={() => {
