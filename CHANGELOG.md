@@ -1,5 +1,11 @@
 # Changes
 
+## 0.22.0
+
+- **Library**: on the iPhone, Artists, Albums and Wish list are now under one Library button at the bottom, which opens a small menu.
+  A Mac has room, so it still lists all three down the side.
+- **Extras**: a section of its own for the Cover wall, Summary, Head to head, Family tree and Tidy up.
+
 ## 0.21.0
 
 - **Press and hold** any cover in Albums, New, your wish list or on an artist's page for a quick menu: open it, fill in where you

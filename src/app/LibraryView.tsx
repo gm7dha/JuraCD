@@ -5,7 +5,6 @@ import { albumNames, byName, lettersOf } from "../model/letters";
 import { setShown, useSettings, type ArtistLayout, type Layout } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
-import { AlbumsSwitch } from "./AlbumsSwitch";
 import { ArtistTile } from "./ArtistTile";
 import { CdShelf } from "./CdShelf";
 import { Flick } from "./Flick";
@@ -92,7 +91,6 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
 
   return (
     <>
-      {!artists && <AlbumsSwitch />}
       <div className="searchbar">
         <SearchBox
           name="Search your library"
@@ -120,16 +118,9 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
       <div className={`count-row ${artists ? "wraps" : ""}`}>
         <p className="count">{count}</p>
         {artists ? (
-          <>
-            {all.length > 1 && (
-              <button onClick={() => go("family")}>
-                <Icons.Tree size={18} /> Family tree
-              </button>
-            )}
-            <button onClick={() => go("find", search)}>
-              <Icons.Search size={18} /> Find a new artist
-            </button>
-          </>
+          <button onClick={() => go("find", search)}>
+            <Icons.Search size={18} /> Find a new artist
+          </button>
         ) : (
           owned.length > 1 && (
             <button onClick={() => pickFrom(owned.map((a) => a.id))}>

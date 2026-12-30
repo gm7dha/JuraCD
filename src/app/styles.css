@@ -1302,12 +1302,6 @@ nav {
   padding: 4px 6px;
   white-space: nowrap;
 }
-@media (max-width: 350px) {
-  .switch.parts button {
-    padding: 4px;
-    font-size: 13px;
-  }
-}
 .count-row {
   display: flex;
   align-items: center;
@@ -2656,9 +2650,6 @@ nav {
   .arrange {
     flex: none;
   }
-  .switch.parts {
-    max-width: 420px;
-  }
   .count-row {
     justify-content: flex-start;
     gap: 20px;
@@ -3087,4 +3078,136 @@ nav {
 .grid > .tile,
 .list > .tile {
   scroll-margin-top: 10px;
+}
+
+/* ----------------------------------------------------------------- extras */
+
+.extras-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr));
+  gap: 14px;
+}
+.extra {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 10px 14px;
+  border-color: var(--line-2);
+  border-radius: 16px;
+  text-align: left;
+  box-shadow: 0 1px 3px rgba(20, 32, 50, 0.05);
+}
+.extra strong {
+  padding: 10px 4px 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+.extra > .count {
+  padding: 0 4px;
+  font-size: 13px;
+  font-weight: 400;
+}
+.extra-picture {
+  display: grid;
+  place-items: center;
+  height: 118px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--subtle));
+  color: var(--accent-dark);
+}
+.extra-picture b {
+  font-size: 52px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.extra-picture .cover {
+  width: 100%;
+  border-radius: 3px;
+}
+.extra.to-wall .extra-picture:has(.cover) {
+  grid-template-columns: repeat(4, 1fr);
+  align-content: center;
+  gap: 3px;
+}
+.extra.to-versus .extra-picture:has(.cover) {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 12px;
+}
+.extra.to-versus .cover:first-child {
+  transform: rotate(-5deg);
+}
+.extra.to-versus .cover:last-child {
+  transform: rotate(5deg);
+}
+/* ----------------------------------------------- the Library button's menu */
+
+.library-away {
+  position: fixed;
+  z-index: 8;
+  inset: 0;
+}
+.library-menu {
+  position: fixed;
+  z-index: 9;
+  left: calc(10px + env(safe-area-inset-left));
+  bottom: calc(68px + env(safe-area-inset-bottom));
+  display: grid;
+  width: 220px;
+  padding: 6px;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  transform-origin: 40px 100%;
+  animation: library-menu 0.18s ease-out;
+}
+@keyframes library-menu {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+}
+.library-menu button {
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-size: 16px;
+}
+.library-menu button[aria-current] {
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+.library-menu button svg:last-child:not(:first-child) {
+  margin-left: auto;
+}
+/* the menu has these, until there's room for them all */
+.tab.artists,
+.tab.albums,
+.tab.wishes {
+  display: none;
+}
+@media (min-width: 800px) {
+  .tab.library {
+    display: none;
+  }
+  .tab.artists,
+  .tab.albums,
+  .tab.wishes {
+    display: inline-flex;
+  }
+  .extras-grid {
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    max-width: 1100px;
+  }
+  .extra-picture {
+    height: 160px;
+  }
 }

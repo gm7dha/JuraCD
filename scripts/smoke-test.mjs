@@ -275,9 +275,18 @@ async function shot(page, name) {
 }
 /** Goes to a screen, and waits for it: the address changes a moment after the click. */
 async function tab(page, name) {
-  const button = page.getByRole("navigation").getByRole("button", { name });
-  await button.click();
-  await page.locator('nav [aria-current="page"]', { hasText: name }).waitFor();
+  const nav = page.getByRole("navigation");
+  // A phone has these under one button.
+  const library = nav.getByRole("button", { name: "Library" });
+  const inside = ["Artists", "Albums", "Wish list"].includes(name) && (await library.isVisible());
+  if (inside) await library.click();
+  await nav.getByRole("button", { name }).click();
+  await nav.locator('[aria-current="page"]:visible', { hasText: inside ? "Library" : name }).waitFor();
+}
+/** One of the pages under Extras. */
+async function extra(page, name) {
+  await tab(page, "Extras");
+  await page.locator(".extra", { hasText: name }).click();
 }
 const pick = (page, label, picture) => page.locator("label", { hasText: label }).locator("input").setInputFiles({ name: "photo.jpg", mimeType: "image/jpeg", buffer: picture });
 /** What's asked when a CD goes on the shelf: skipped, unless a step is about it. */
@@ -584,7 +593,7 @@ try {
 
   // Numbers, and something to play.
   await tab(phone, "Albums");
-  await phone.getByRole("button", { name: "Summary" }).click();
+  await extra(phone, "Summary");
   await see(phone, "Spending counts the 1 of your 4 CDs");
   await see(phone, "Did you know?");
   await shot(phone, "phone summary");
@@ -593,8 +602,7 @@ try {
   const more = await phone.locator(".facts").innerText();
   if (more === told) throw new Error("There were no more facts");
   // Coming back tells different ones, not the same from the start.
-  await phone.getByRole("button", { name: "My CDs" }).click();
-  await phone.getByRole("button", { name: "Summary" }).click();
+  await extra(phone, "Summary");
   await see(phone, "Did you know?");
   if ([told, more].includes(await phone.locator(".facts").innerText())) throw new Error("The facts started from the beginning again");
   await phone.getByRole("button", { name: /^2010s/ }).click();
@@ -614,7 +622,7 @@ try {
 
   // Who links the artists: the same producer, for one.
   await tab(phone, "Artists");
-  await phone.getByRole("button", { name: "Family tree" }).click();
+  await extra(phone, "Family tree");
   await phone.locator(".node.ring1").first().waitFor();
   await see(phone, "produced both");
   await shot(phone, "phone family tree");
@@ -629,7 +637,7 @@ try {
   await tab(phone, "Albums");
 
   // Two CDs at a time, and the order they add up to.
-  await phone.getByRole("button", { name: "Head to head" }).click();
+  await extra(phone, "Head to head");
   const pair = () => phone.locator(".side-title").allInnerTexts();
   await phone.locator(".side").nth(1).waitFor();
   const two = await pair();
@@ -650,7 +658,7 @@ try {
   const favourite = await phone.locator(".top li b").first().innerText();
 
   // The Cover wall fills the screen, in the style that was picked last.
-  await phone.getByRole("button", { name: "Cover wall" }).click();
+  await extra(phone, "Cover wall");
   await phone.locator(".wall-tile img").first().waitFor();
   await shot(phone, "phone wall mosaic");
   const hung = await phone.locator(".wall-art").innerHTML();
@@ -668,10 +676,26 @@ try {
     await phone.getByRole("button", { name: style }).click();
   }
   await phone.getByRole("button", { name: "Close" }).click();
-  await phone.getByRole("button", { name: "Cover wall" }).click();
+  await extra(phone, "Cover wall");
   await phone.locator(".wall-table img").first().waitFor();
   await phone.goBack();
   await phone.locator(".wall").waitFor({ state: "detached" });
+
+  await tab(phone, "Extras");
+  await shot(phone, "phone extras");
+  for (const [name, back] of [["Summary", "Extras"], ["Family tree", "Extras"], ["Tidy up", "Extras"]]) {
+    await extra(phone, name);
+    await phone.getByRole("heading", { name, level: 1 }).waitFor();
+    await phone.getByRole("button", { name: "Back" }).click();
+    await phone.getByRole("heading", { name: back, level: 1 }).waitFor();
+  }
+  // The Library button's menu: a press anywhere else puts it away.
+  await phone.getByRole("navigation").getByRole("button", { name: "Library" }).click();
+  await phone.waitForTimeout(300);
+  await shot(phone, "phone library menu");
+  await phone.touchscreen.tap(200, 200);
+  await phone.locator(".library-menu").waitFor({ state: "detached" });
+  await phone.getByRole("heading", { name: "Extras", level: 1 }).waitFor();
 
   // A tab goes to the very start of its section, with nothing searched for, even when it's showing already.
   await tab(phone, "Albums");
@@ -680,7 +704,7 @@ try {
   if (await librarySearch.inputValue()) throw new Error("The tab kept the search");
   await librarySearch.fill("harbour");
   const size = phone.viewportSize();
-  await phone.setViewportSize({ width: size.width, height: 380 });
+  await phone.setViewportSize({ width: size.width, height: 300 });
   await phone.locator("main").evaluate((m) => m.scrollTo(0, 100));
   if (!(await phone.locator("main").evaluate((m) => m.scrollTop))) throw new Error("There was nothing to scroll");
   await tab(phone, "Albums");
@@ -763,20 +787,22 @@ try {
   await tab(mac, "Wish list");
   await shot(mac, "mac wish list");
   await tab(mac, "Albums");
-  await mac.getByRole("button", { name: "Summary" }).click();
+  await tab(mac, "Extras");
+  await shot(mac, "mac extras");
+  await extra(mac, "Summary");
   await see(mac, "1990s");
   await shot(mac, "mac summary");
   await tab(mac, "Artists");
-  await mac.getByRole("button", { name: "Family tree" }).click();
+  await extra(mac, "Family tree");
   await see(mac, "Pru Dawson");
   await shot(mac, "mac family tree");
   await tab(mac, "Albums");
   // The picks made on the phone are here too.
-  await mac.getByRole("button", { name: "Head to head" }).click();
+  await extra(mac, "Head to head");
   await see(mac, "6 picks so far");
   if ((await mac.locator(".top li b").first().innerText()) !== favourite) throw new Error("The favourite should be the same on both");
   await shot(mac, "mac favourites");
-  await mac.getByRole("button", { name: "Cover wall" }).click();
+  await extra(mac, "Cover wall");
   for (const style of ["Mosaic", "Drifting", "One at a time", "Rainbow", "On the table"]) {
     await mac.mouse.move(300 + style.length * 5, 300);
     await mac.getByRole("button", { name: style }).click();
@@ -898,7 +924,7 @@ try {
 
   // Tidying up: one with nothing filled in, not even a cover, and then the rest.
   await tab(phone, "Albums");
-  await phone.getByRole("button", { name: "Summary" }).click();
+  await extra(phone, "Summary");
   await phone.getByRole("button", { name: "Tidy up" }).click();
   await see(phone, "No cover, price or condition");
   await shot(phone, "phone tidy up");
@@ -955,7 +981,7 @@ try {
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
   await tab(phone, "Albums");
-  await phone.getByRole("button", { name: "Summary" }).click();
+  await extra(phone, "Summary");
   await see(phone, "Decades");
   await shot(phone, "phone dark summary");
 
