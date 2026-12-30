@@ -10,10 +10,12 @@ import { AlbumSheet } from "./AlbumSheet";
 import { AskCopy } from "./AskCopy";
 import { ArtistPage } from "./ArtistPage";
 import { EasterEgg } from "./EasterEgg";
+import { ExtrasView } from "./ExtrasView";
 import { FamilyView } from "./FamilyView";
 import { FindArtist } from "./FindArtist";
 import { HoldMenu } from "./HoldMenu";
 import { Icons } from "./icons";
+import { LIBRARY, LibraryTab } from "./LibraryTab";
 import { forgetSearch, LibraryView } from "./LibraryView";
 import { NewView } from "./NewView";
 import { back, go, useRoute, type Screen } from "./route";
@@ -25,10 +27,10 @@ import { VersusView } from "./VersusView";
 import { Wall } from "./Wall";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Albums", versus: "Albums", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Summary", versus: "Head to head", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "New albums", extras: "Extras", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
-const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", family: "artists", find: "artists", wall: "albums", summary: "albums", versus: "albums", tidy: "albums", stack: "add" };
+const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wall: "extras", summary: "extras", versus: "extras", family: "extras", tidy: "extras", stack: "add" };
 
 /** How far down each screen was scrolled, for coming back to it. */
 const scrolled = new Map<string, number>();
@@ -75,7 +77,7 @@ export function App() {
   };
 
   // The wall has the whole screen to itself.
-  if (route.screen === "wall") return ready ? <Wall onClose={() => back("albums")} /> : null;
+  if (route.screen === "wall") return ready ? <Wall onClose={() => back("extras")} /> : null;
 
   const title = route.screen === "artist" ? (name ?? "Artist") : route.screen === "settings" ? settingsTitle(route.id) : TITLES[route.screen];
   const tab = (screen: Screen, name: string, icon: ReactNode, badge = 0) => (
@@ -92,17 +94,19 @@ export function App() {
         <span className="brand">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" /> JuraCD
         </span>
-        {tab("artists", "Artists", <Icons.Artists />)}
-        {tab("albums", "Albums", <Icons.Disc />)}
-        {tab("wishes", "Wish list", <Icons.Heart />)}
+        <LibraryTab here={UNDER[route.screen] ?? route.screen} onPick={press} />
+        {LIBRARY.map((l) => (
+          <Fragment key={l.screen}>{tab(l.screen, l.name, l.icon)}</Fragment>
+        ))}
+        {tab("extras", "Extras", <Icons.Star />)}
         {tab("add", "Add", <Icons.Camera />)}
         {tab("new", "New", <Icons.Bell />, count)}
         {tab("settings", "Settings", <Icons.Settings />)}
       </nav>
       <main ref={main} onScroll={(e) => scrolled.set(place, e.currentTarget.scrollTop)}>
         <header>
-          {(route.screen === "artist" || route.screen === "family" || route.screen === "find" || route.screen === "stack" || route.screen === "tidy" || (route.screen === "settings" && route.id)) && (
-            <button className="icon-button" aria-label="Back" onClick={() => back(route.screen === "tidy" ? "summary" : (UNDER[route.screen] ?? route.screen))}>
+          {(UNDER[route.screen] || (route.screen === "settings" && route.id)) && (
+            <button className="icon-button" aria-label="Back" onClick={() => back(UNDER[route.screen] ?? route.screen)}>
               <Icons.Back />
             </button>
           )}
@@ -120,6 +124,7 @@ export function App() {
             {route.screen === "albums" && <LibraryView key={`albums/${route.id}`} show="albums" search={route.id} />}
             {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
             {route.screen === "wishes" && <WishList />}
+            {route.screen === "extras" && <ExtrasView />}
             {route.screen === "summary" && <SummaryView />}
             {route.screen === "versus" && <VersusView />}
             {route.screen === "tidy" && <TidyView />}

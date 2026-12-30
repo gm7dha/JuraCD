@@ -5,7 +5,6 @@ import { inMoney, summarise, type Summary, type Tally } from "../model/summary";
 import type { Library } from "../model/types";
 import { factsTold, setFactsTold } from "../services/settings";
 import { useStore } from "../services/store";
-import { AlbumsSwitch } from "./AlbumsSwitch";
 import { ArtistPhoto, Cover } from "./Cover";
 import { go, openAlbum } from "./route";
 
@@ -16,25 +15,19 @@ export function SummaryView() {
   const s = useMemo(() => summarise(lib, Date.now()), [lib]);
   if (!s.cds) {
     return (
-      <>
-        <AlbumsSwitch />
-        <div className="empty small">
-          <p>Once you've added some CDs, this shows what's in your collection and what you've spent on it.</p>
-        </div>
-      </>
+      <div className="empty small">
+        <p>Once you've added some CDs, this shows what's in your collection and what you've spent on it.</p>
+      </div>
     );
   }
   return (
-    <>
-      <AlbumsSwitch />
-      <div className="summary">
-        <Hero lib={lib} s={s} />
-        <Facts lib={lib} />
-        {s.decades.length > 0 && <Decades lib={lib} decades={s.decades} />}
-        {s.genres.length > 0 && <Genres genres={s.genres} all={s.cds} />}
-        <Artists lib={lib} artists={s.topArtists} />
-      </div>
-    </>
+    <div className="summary">
+      <Hero lib={lib} s={s} />
+      <Facts lib={lib} />
+      {s.decades.length > 0 && <Decades lib={lib} decades={s.decades} />}
+      {s.genres.length > 0 && <Genres genres={s.genres} all={s.cds} />}
+      <Artists lib={lib} artists={s.topArtists} />
+    </div>
   );
 }
 

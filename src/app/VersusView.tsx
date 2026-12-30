@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { nextPair, outcome, setOutcome, settled, standings, startAgain, topOf, type Pair, type Place } from "../model/duels";
 import type { Library, Outcome } from "../model/types";
 import { change, useStore } from "../services/store";
-import { AlbumsSwitch } from "./AlbumsSwitch";
 import { Cover } from "./Cover";
 import { openAlbum } from "./route";
 
@@ -88,7 +87,6 @@ export function VersusView() {
   if (places.length < 2) {
     return (
       <>
-        <AlbumsSwitch />
         <div className="empty small">
           <p>Two of your CDs go head to head and you pick your favourite, over and over, until you have your own top 50. Add at least two CDs to start.</p>
         </div>
@@ -97,7 +95,6 @@ export function VersusView() {
   }
   return (
     <>
-      <AlbumsSwitch />
       <div className="versus">
         <section className="card duel">
           <h2>{fits ? "Which do you like more?" : "You've been through every pair"}</h2>

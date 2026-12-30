@@ -23,6 +23,7 @@ export const Icons = {
   Back: icon(<path d="m14.5 5-7 7 7 7" />),
   Next: icon(<path d="m9.5 5 7 7-7 7" />),
   Cross: icon(<path d="M6 6l12 12M18 6 6 18" />),
+  Star: icon(<path d="M11 3.5l1.9 5.1 5.1 1.9-5.1 1.9L11 17.5l-1.9-5.1L4 10.5l5.1-1.9zM18.5 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" />),
   Tree: icon(<><circle cx="12" cy="5.5" r="2.5" /><circle cx="5.5" cy="18" r="2.5" /><circle cx="18.5" cy="18" r="2.5" /><path d="M12 8v4M5.5 15.5V12h13v3.5" /></>),
   Pencil: icon(<path d="M4.5 19.5l1-4.2L16.6 4.2a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.7 18.5zM14.6 6.2l3.2 3.2" />),
   Tick: icon(<path d="m5 12.5 4.5 4.5L19 7.5" />),
