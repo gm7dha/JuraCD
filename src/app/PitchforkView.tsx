@@ -18,7 +18,12 @@ export function PitchforkView() {
   const [typing, setTyping] = useState(false);
   const [typed, setTyped] = useState("");
   /** Kept together by genre, which each one says for itself. */
-  const all = useMemo(() => sections(picks).flatMap((s) => s.picks), [picks]);
+  const groups = useMemo(() => sections(picks), [picks]);
+  const all = useMemo(() => groups.flatMap((s) => s.picks), [groups]);
+  /** The one genre being looked at. If its last album goes, everything shows until it's back. */
+  const [genre, setGenre] = useState<string | null>(null);
+  const only = groups.length > 1 ? groups.find((s) => s.name === genre) : undefined;
+  const shown = only?.picks ?? all;
   const left = all.filter(({ pick }) => !pick.album && !pick.looked).length;
 
   useEffect(() => {
@@ -45,6 +50,8 @@ export function PitchforkView() {
       setTyping(true);
       return;
     }
+    // New ones could be any genre, so they're all shown.
+    if (text.trim() || pictures.length) setGenre(null);
     if (text.trim()) void takeText(text);
     else if (pictures.length) void takePictures(pictures);
     else toast("There's nothing copied yet.");
@@ -52,7 +59,9 @@ export function PitchforkView() {
   const chosen = (e: ChangeEvent<HTMLInputElement>) => {
     const files = [...(e.target.files ?? [])];
     e.target.value = "";
-    if (files.length) void takePictures(files);
+    if (!files.length) return;
+    setGenre(null);
+    void takePictures(files);
   };
 
   return (
@@ -66,20 +75,33 @@ export function PitchforkView() {
           <input type="file" accept="image/*" multiple disabled={!!busy} onChange={chosen} />
         </label>
       </div>
-      <p className="count" role="status">
-        {busy ?? (left ? `Finding covers, ${left} to go…` : all.length ? `${all.length} ${all.length === 1 ? "album" : "albums"}` : "")}{" "}
-        {!busy && !typing && (
-          <button className="link" onClick={() => setTyping(true)}>
-            Type it in
-          </button>
+      <div className="count-row">
+        <p className="count" role="status">
+          {busy ?? (left ? `Finding covers, ${left} to go…` : shown.length ? `${shown.length} ${shown.length === 1 ? "album" : "albums"}` : "")}{" "}
+          {!busy && !typing && (
+            <button className="link" onClick={() => setTyping(true)}>
+              Type it in
+            </button>
+          )}
+        </p>
+        {groups.length > 1 && (
+          <select className="genre-pick" aria-label="Genre" value={only ? `=${only.name}` : "all"} onChange={(e) => setGenre(e.target.value === "all" ? null : e.target.value.slice(1))}>
+            <option value="all">All genres</option>
+            {groups.map((s) => (
+              <option key={s.name} value={`=${s.name}`}>
+                {s.name || "No genre"} ({s.picks.length})
+              </option>
+            ))}
+          </select>
         )}
-      </p>
+      </div>
       {note && <p className="note">{note}</p>}
       {typing && (
         <form
           className="type-in"
           onSubmit={(e) => {
             e.preventDefault();
+            setGenre(null);
             void takeText(typed).then((ok) => {
               if (!ok) return;
               setTyped("");
@@ -106,7 +128,7 @@ export function PitchforkView() {
         </div>
       )}
       <div className="grid tips">
-        {all.map(({ key, pick }) => (
+        {shown.map(({ key, pick }) => (
           <TipTile key={key} id={key} pick={pick} />
         ))}
       </div>
