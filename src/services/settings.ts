@@ -4,7 +4,11 @@ import { create } from "zustand";
 import { ALBUM_SORTS, ARTIST_SORTS, type ArtistSort, type SortBy } from "../model/library";
 import { dbDelete } from "./db";
 
-export type Layout = "grid" | "list";
+/** How albums can be shown; artists only have the first two. */
+const LAYOUTS = ["grid", "list", "shelf", "flick"] as const;
+export type Layout = (typeof LAYOUTS)[number];
+const ARTIST_LAYOUTS = ["grid", "list"] as const;
+export type ArtistLayout = (typeof ARTIST_LAYOUTS)[number];
 /** How the Cover wall looks. */
 export const WALL_STYLES = ["mosaic", "drift", "single", "rainbow", "table"] as const;
 export type WallStyle = (typeof WALL_STYLES)[number];
@@ -37,12 +41,11 @@ interface Settings {
   wishSort: SortBy;
   artistSort: ArtistSort;
   layout: Layout;
-  artistLayout: Layout;
+  artistLayout: ArtistLayout;
   wallStyle: WallStyle;
   hideInstallHint: boolean;
 }
 
-const LAYOUTS = ["grid", "list"] as const;
 export const useSettings = create<Settings>(() => ({
   theme: one(read("theme"), ["system", "light", "dark"] as const, "system"),
   googleKey: read("googleKey"),
@@ -51,7 +54,7 @@ export const useSettings = create<Settings>(() => ({
   wishSort: one(read("wishSort"), ALBUM_SORTS, "artist"),
   artistSort: one(read("artistSort"), ARTIST_SORTS, "name"),
   layout: one(read("layout"), LAYOUTS, "grid"),
-  artistLayout: one(read("artistLayout"), LAYOUTS, "grid"),
+  artistLayout: one(read("artistLayout"), ARTIST_LAYOUTS, "grid"),
   wallStyle: one(read("wallStyle"), WALL_STYLES, "mosaic"),
   hideInstallHint: read("hideInstallHint") === "1",
 }));
