@@ -1,5 +1,12 @@
 # Changes
 
+## 0.18.0
+
+- **Colours from the cover**: each album's page takes its background, buttons and links from its own artwork, light or dark to
+  suit your Appearance setting. Black and white covers get a grey page. The words always stay easy to read.
+- **Opening case**: an album's page starts with its case. Tap it and the front swings open, with the songs on the inlay and the
+  disc in its tray, printed in the album's colours. Tap again to close it.
+
 ## 0.17.0
 
 - **Head to head**: a new button at the top of Albums shows two of your CDs and you pick the one you like more. Keep going and

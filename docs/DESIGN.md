@@ -114,6 +114,17 @@ The order is worked out afresh from the picks (Bradley-Terry), so beating a favo
 loses. The next pair is a CD furthest short of its goes against one of about the same standing. All get two goes and those near the
 top six, which for 120 CDs settles in about 300 picks.
 
+## An album's page (`model/palette.ts`, `services/palettes.ts`, `app/CdCase.tsx`)
+
+Its cover is shrunk to 40 × 40 pixels and sorted into slices round the rainbow, using OKLab so equal steps look equal. The
+main colour is the one there's most of, strong ones counting a little more; the second is the strongest at least 40° away from it. `pageColours`
+turns the two into the stylesheet's own names (`--panel`, `--ink`, `--button`…), set on the page only, making each word colour
+lighter or darker until it can be read (4.5 to 1 or better) on every background there. A cover shown straight from the archive
+can't be read, so its page keeps the usual colours. `spineColours` does the same for a spine.
+
+The case is plain CSS: a lid hinged on its left that turns over in 3D, the songs on its back, and the disc in the tray under
+it. The inside is only drawn once it's been opened, and is hidden from screen readers, as the same songs are listed below.
+
 ## Manners
 
 MusicBrainz allows one request a second (`services/musicbrainz.ts` queues them) and is often busy for a second or two, so
