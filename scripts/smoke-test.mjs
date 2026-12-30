@@ -211,7 +211,7 @@ async function device(name, options) {
     if (url.host === "itunes.apple.com") {
       // Asked for music by an iPhone, the real one sends the answer to its app.
       if (url.searchParams.has("media")) return route.abort();
-      const a = ALBUMS.find((x) => x.id === "wordy" && url.searchParams.get("term") === `${ARTISTS[x.artist]} ${x.title}`);
+      const a = [...ALBUMS, NEW].find((x) => ["wordy", "fresh"].includes(x.id) && url.searchParams.get("term") === `${ARTISTS[x.artist]} ${x.title}`);
       return route.fulfill({ json: { results: a ? [{ collectionName: a.title, artistName: ARTISTS[a.artist], collectionViewUrl: `https://music.apple.com/gb/album/${a.id}/1` }] : [] }, headers: cors });
     }
     if (["www.wikidata.org", "commons.wikimedia.org"].includes(url.host)) return route.fulfill({ json: wikimedia(url), headers: cors });
@@ -895,6 +895,7 @@ try {
   await mac.getByRole("button", { name: "Check now" }).click();
   await see(mac, "Paper Boats");
   await mac.locator(".tab.new").getByLabel("1 new").waitFor();
+  await mac.locator('.news a[href="https://music.apple.com/gb/album/fresh/1"]').waitFor();
   await shot(mac, "mac new album");
   await mac.getByRole("button", { name: "Dismiss" }).click();
   await see(mac, "Nothing new just now");

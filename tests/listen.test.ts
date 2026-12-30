@@ -23,6 +23,12 @@ it("finds the album itself, the plain one before a special edition", () => {
   expect(albumOnApple([on("(What's the Story) Morning Glory? [Remastered]", "Oasis", 5)], "Oasis", "(What’s the Story) Morning Glory?")).toBe(url(5));
 });
 
+it("doesn't take a single for the album it's from", () => {
+  const all = [on("Paper Boats - Single", "The Lanterns", 6)];
+  expect(albumOnApple(all, "The Lanterns", "Paper Boats")).toBeUndefined();
+  expect(albumOnApple(all, "The Lanterns", "Paper Boats", true)).toBe(url(6));
+});
+
 it("would rather search than open the wrong album", () => {
   expect(albumOnApple([on("Parklife", "Blurred Lines", 1), on("Parklife Live", "Blur", 2)], "Blur", "Parklife")).toBeUndefined();
   expect(albumOnApple([on("Parklife", "Blur", 1)], "", "Parklife")).toBeUndefined();

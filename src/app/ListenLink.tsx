@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { listenSearch } from "../model/listen";
-import type { Album, FoundAlbum } from "../model/types";
+import type { Album, Kind } from "../model/types";
 import { findInList, findOnApple } from "../services/listen";
 import { artistIn, useStore } from "../services/store";
 import { AppleMusicLogo } from "./AppleMusicLogo";
@@ -42,9 +42,16 @@ export function ListenLink({ album }: { album: Album }) {
   );
 }
 
-/** The same beside an album in a list, looked for once it's on the screen. */
-export function ListenInList({ album, many }: { album: FoundAlbum; many: boolean }) {
-  const { id, title, artistName } = album;
+interface Listed {
+  id: string;
+  title: string;
+  kind: Kind;
+  artistName: string;
+}
+
+/** The same beside an album in a list, looked for once it's on the screen. `soon` = it isn't out yet. */
+export function ListenInList({ album, many = false, soon = false }: { album: Listed; many?: boolean; soon?: boolean }) {
+  const { id, title, kind, artistName } = album;
   const place = useRef<HTMLSpanElement>(null);
   const [seen, setSeen] = useState(false);
   const [state, setState] = useState<State>("looking");
@@ -57,17 +64,17 @@ export function ListenInList({ album, many }: { album: FoundAlbum; many: boolean
     if (!seen || state !== "looking") return;
     const stop = new AbortController();
     const done = (s: State) => !stop.signal.aborted && setState(s);
-    findInList({ id, title }, artistName, many, stop.signal).then(
+    findInList({ id, title, kind }, artistName, many, stop.signal).then(
       (url) => done(url ? { url } : "missing"),
       () => done("failed"),
     );
     return () => stop.abort();
-  }, [seen, state, id, title, artistName, many]);
+  }, [seen, state, id, title, kind, artistName, many]);
   return (
     <span ref={place}>
       {state === "looking" && <Looking />}
       {typeof state === "object" && <Listen url={state.url} title={title} />}
-      {state === "missing" && <span className="not-there">Not found on Apple Music</span>}
+      {state === "missing" && <span className="not-there">{soon ? "Not on Apple Music yet" : "Not found on Apple Music"}</span>}
       {state === "failed" && (
         <button className="link" onClick={() => setState("looking")}>
           Try Apple Music again
