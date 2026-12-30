@@ -660,6 +660,19 @@ try {
   await phone.getByRole("button", { name: "Slow Morning by The Paper Lanterns" }).waitFor();
   await see(phone, "5 albums");
   await shot(phone, "phone pitchfork");
+  // One genre at a time, which stays put while an album is looked at.
+  const genre = phone.getByLabel("Genre", { exact: true });
+  await genre.selectOption({ label: "Rock / indie (2)" });
+  await see(phone, "2 albums");
+  if ((await phone.locator(".tips .tile").count()) !== 2) throw new Error("Rock / indie should show its two albums");
+  await shot(phone, "phone pitchfork genre");
+  await phone.getByRole("button", { name: "Untold Stories by Quill" }).click();
+  await phone.getByRole("dialog").waitFor();
+  await phone.goBack();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
+  await see(phone, "2 albums");
+  await genre.selectOption({ label: "All genres" });
+  await see(phone, "5 albums");
   await swipe(phone, "Never Pressed EP");
   await see(phone, "Never Pressed EP is off your Pitchfork list");
   await see(phone, "4 albums");

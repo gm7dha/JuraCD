@@ -1,5 +1,9 @@
 # Changes
 
+## 0.28.0
+
+- Pitchfork: choose a genre to see only its albums.
+
 ## 0.27.1
 
 - The Summary no longer has a Tidy up button. Tidy up is in Extras.
