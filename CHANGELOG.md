@@ -1,5 +1,11 @@
 # Changes
 
+## 0.19.0
+
+- **Listen on Apple Music** is back on each album's page, and now opens the album itself. Before, the look-up failed on iPhones
+  and the button quietly fell back to a search, which only opened the Music app where you'd left it. Now the button only
+  appears once the album has been found, asking Apple first and then the music catalogue. If neither has it, the page says so.
+
 ## 0.18.0
 
 - **Colours from the cover**: each album's page takes its background, buttons and links from its own artwork, light or dark to

@@ -5,6 +5,7 @@
  */
 import { pickRelease, readDetails, type ArtistAnswer, type Release } from "../model/details";
 import { hasDiscography } from "../model/library";
+import type { LinkedEdition } from "../model/listen";
 import type { Album, AlbumDetails, FoundAlbum, FoundArtist, Kind } from "../model/types";
 
 const API = "https://musicbrainz.org/ws/2/";
@@ -236,6 +237,12 @@ export interface Edition {
 export async function editionsWithCovers(albumId: string): Promise<Edition[]> {
   const r = await get<{ releases?: (Edition & { "cover-art-archive"?: { front?: boolean } })[] }>("release", { "release-group": albumId, limit: "100" });
   return (r.releases ?? []).filter((x) => x["cover-art-archive"]?.front);
+}
+
+/** An album's editions with the web addresses known for each, such as where to listen. */
+export async function editionLinks(albumId: string, signal?: AbortSignal): Promise<LinkedEdition[]> {
+  const r = await get<{ releases?: LinkedEdition[] }>("release", { "release-group": albumId, inc: "url-rels", limit: "100" }, false, signal);
+  return r.releases ?? [];
 }
 
 /** Everything an artist has officially released as an album or EP. */

@@ -68,7 +68,7 @@ function catalogue(url) {
   const q = url.searchParams.get("query") ?? "";
   const quoted = [...new Set([...q.matchAll(/"([^"]+)"/g)].map((m) => m[1]))];
   // Who's on each album, who made it, and its songs.
-  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", date: "1995", media: [{ format: "CD" }], "cover-art-archive": { front: true } }, { id: "japan", country: "JP", media: [{ format: "CD" }], "cover-art-archive": { front: true } }] };
+  if (path === "release" && url.searchParams.has("release-group")) return { releases: [{ id: `cd-${url.searchParams.get("release-group")}`, country: "GB", date: "1995", media: [{ format: "CD" }], "cover-art-archive": { front: true }, relations: url.searchParams.get("inc") === "url-rels" && url.searchParams.get("release-group") === "lamps" ? [{ url: { resource: "https://itunes.apple.com/us/album/id42" } }] : [] }, { id: "japan", country: "JP", media: [{ format: "CD" }], "cover-art-archive": { front: true } }] };
   if (path.startsWith("release/")) return edition(all.find((a) => path === `release/cd-${a.id}`));
   if (path.startsWith("artist/")) return { id: path.split("/")[1], name: ARTISTS[path.split("/")[1]], relations: path === "artist/lanterns" ? BAND : [] };
   if (path === "release") return { releases: all.filter((a) => a.barcode && q.includes(a.barcode)).map((a) => ({ id: `cd-${a.id}`, "artist-credit": credit(a.artist), "release-group": group(a) })) };
@@ -207,6 +207,12 @@ async function device(name, options) {
     if (url.host === "coverartarchive.org") {
       const png = covers.get(url.pathname.split("/")[2].replace(/^cd-/, ""));
       return route.fulfill(png ? { body: png, contentType: "image/png", headers: cors } : { status: 404, headers: cors });
+    }
+    if (url.host === "itunes.apple.com") {
+      // Asked for music by an iPhone, the real one sends the answer to its app.
+      if (url.searchParams.has("media")) return route.abort();
+      const a = ALBUMS.find((x) => x.id === "wordy" && url.searchParams.get("term") === `${ARTISTS[x.artist]} ${x.title}`);
+      return route.fulfill({ json: { results: a ? [{ collectionName: a.title, artistName: ARTISTS[a.artist], collectionViewUrl: `https://music.apple.com/gb/album/${a.id}/1` }] : [] }, headers: cors });
     }
     if (["www.wikidata.org", "commons.wikimedia.org"].includes(url.host)) return route.fulfill({ json: wikimedia(url), headers: cors });
     if (url.host === "thumb.wikimedia.org") return route.fulfill({ body: faces.get(decodeURIComponent(url.pathname.slice(1))), contentType: "image/jpeg", headers: cors });
@@ -548,6 +554,8 @@ try {
   if (await phone.getByRole("button", { name: "Clear", exact: true }).count()) throw new Error("There's an X with nothing to clear");
   await phone.getByRole("button", { name: "Untold Stories by Quill" }).click();
   await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
+  // Listening opens the album itself.
+  await phone.getByRole("dialog").locator('a[href="https://music.apple.com/gb/album/wordy/1"]', { hasText: "Listen on Apple Music" }).waitFor();
   await shot(phone, "phone wished album");
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
@@ -764,6 +772,8 @@ try {
   for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
   const page = await mac.getByRole("dialog").innerText();
   if (page.indexOf("First Light") > page.indexOf("Ann Archer")) throw new Error("The songs should come before the details");
+  // Apple hasn't got this one, but the music catalogue knows where it is.
+  await mac.getByRole("dialog").locator('a[href="https://music.apple.com/gb/album/42"]').waitFor();
   // The page wears its cover's colours, and its case opens.
   await mac.locator(".sheet.coloured").waitFor();
   await mac.getByRole("button", { name: "Open the case" }).click();

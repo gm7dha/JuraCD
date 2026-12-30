@@ -33,6 +33,14 @@ With no camera allowed, photos of the barcodes do the same.
 Lists the CDs with no cover, price or condition. Anything written as the price counts, so "gift" does. Whether there's a cover is
 known only on each device: `useCovers.none` has the pictures the archive said it doesn't have, not ones that couldn't be reached.
 
+## Listen on Apple Music (`model/listen.ts`, `services/listen.ts`)
+
+When an album's page opens, Apple's free catalogue search (no key, about 20 questions a minute) is asked for the album. The question must
+not say `media=music`: Apple then sends an iPhone's browser to its app instead of answering. If Apple can't answer or hasn't a
+plain match on artist and title, MusicBrainz's links for the album's editions are used; Apple's album numbers are the same in every
+country. The button only shows with an album's own address. A search address opens the Music app wherever it was left, so it's only offered as
+"Search there yourself".
+
 ## One library on several devices (`services/sync.ts`, `services/github.ts`)
 
 Each device keeps the whole library in its own database, so it works offline. When a key is set, `library.json` in the
