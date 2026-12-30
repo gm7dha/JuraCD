@@ -575,7 +575,7 @@ try {
   await phone.getByRole("button", { name: "Untold Stories by Quill" }).click();
   await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
   // Listening opens the album itself.
-  await phone.getByRole("dialog").locator('a[href="https://music.apple.com/gb/album/wordy/1"]', { hasText: "Listen on Apple Music" }).waitFor();
+  await phone.getByRole("dialog").locator('a[href="https://music.apple.com/gb/album/wordy/1"]').and(phone.getByRole("link", { name: /on Apple Music$/ })).waitFor();
   await shot(phone, "phone wished album");
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });

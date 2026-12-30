@@ -27,7 +27,6 @@ export const Icons = {
   Pencil: icon(<path d="M4.5 19.5l1-4.2L16.6 4.2a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.7 18.5zM14.6 6.2l3.2 3.2" />),
   Tick: icon(<path d="m5 12.5 4.5 4.5L19 7.5" />),
   Heart: icon(<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />),
-  Play: icon(<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />),
   Shuffle: icon(<path d="M4 7h3.5c4.5 0 4.5 10 9 10H20M4 17h3.5c1.6 0 2.6-1.2 3.4-2.8M13.2 9.6C14 8.1 15 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />),
   Devices: icon(<><path d="M12 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M8 20h4" /><rect x="15" y="11" width="6" height="10" rx="1.2" /></>),
   Look: icon(<><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></>),

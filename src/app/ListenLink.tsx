@@ -4,7 +4,7 @@ import { listenSearch } from "../model/listen";
 import type { Album } from "../model/types";
 import { findOnApple } from "../services/listen";
 import { artistIn, useStore } from "../services/store";
-import { Icons } from "./icons";
+import { AppleMusicLogo } from "./AppleMusicLogo";
 
 /** Opens the album itself in Apple Music. Until it's found there's nothing to press, and if it isn't, it says so. */
 export function ListenLink({ album }: { album: Album }) {
@@ -22,11 +22,16 @@ export function ListenLink({ album }: { album: Album }) {
     return () => stop.abort();
   }, [album.id, artist, album.title, tries]);
 
-  if (state === "looking") return <p className="listen-note">Finding it on Apple Music…</p>;
+  if (state === "looking") 
+    return (
+      <span className="listen looking" role="status" aria-label="Finding it on Apple Music">
+        <AppleMusicLogo />
+      </span>
+    );
   if (typeof state === "object")
     return (
-      <a className="button listen" href={state.url} target="_blank" rel="noreferrer" aria-label={`Listen to ${album.title} on Apple Music`}>
-        <Icons.Play size={18} /> Listen on Apple Music
+      <a className="listen" href={state.url} target="_blank" rel="noreferrer" title="Listen on Apple Music" aria-label={`Listen to ${album.title} on Apple Music`}>
+        <AppleMusicLogo />
       </a>
     );
   return (

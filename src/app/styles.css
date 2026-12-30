@@ -1353,9 +1353,18 @@ nav {
 .shops .button {
   text-decoration: none;
 }
-.button.listen {
-  text-decoration: none;
+.listen {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  min-width: 44px;
+  min-height: 44px;
   margin: 4px 0 10px;
+}
+/* still being found: there, but not to be pressed yet */
+.listen.looking {
+  opacity: 0.35;
+  filter: grayscale(1);
 }
 .listen-note {
   min-height: 44px;

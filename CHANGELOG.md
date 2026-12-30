@@ -7,6 +7,7 @@
   it. On a Mac, press it with the right mouse button.
 - **A to Z strip**: when you have 20 or more CDs or artists in order of name, their letters run down the side. Slide a thumb along
   them to jump. On the shelf and Flick through they're underneath.
+- **Listen on Apple Music** is now just the Apple Music icon. It's grey while the album is being found.
 
 ## 0.20.0
 
