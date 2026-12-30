@@ -9,6 +9,7 @@ interface Props {
   /** What's said above the album's name. */
   above: string;
   save?: string;
+  skip?: string;
   children?: ReactNode;
   onSaved: () => void;
   onSkip: () => void;
@@ -16,7 +17,7 @@ interface Props {
 }
 
 /** Where a CD was bought, its price and its condition, asked for in a box on top of the page. */
-export function CopySheet({ id, above, save = "Save", children, onSaved, onSkip, onClose }: Props) {
+export function CopySheet({ id, above, save = "Save", skip = "Skip", children, onSaved, onSkip, onClose }: Props) {
   const album = useStore((s) => s.lib.albums[id]);
   const artist = useStore((s) => (album ? artistIn(s, album.artist)?.name : undefined));
   const copy = useCopy(id);
@@ -65,7 +66,7 @@ export function CopySheet({ id, above, save = "Save", children, onSaved, onSkip,
               {save}
             </button>
             <button type="button" onClick={onSkip}>
-              Skip
+              {skip}
             </button>
           </div>
         </form>

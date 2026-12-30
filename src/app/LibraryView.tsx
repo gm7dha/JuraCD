@@ -1,6 +1,7 @@
-import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
+import { useDeferredValue, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { artistRows, byDate, named, search as searchLibrary, sortAlbums, sortArtists, type ArtistSort } from "../model/library";
+import { albumNames, byName, lettersOf } from "../model/letters";
 import { setShown, useSettings, type ArtistLayout, type Layout } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
@@ -9,6 +10,7 @@ import { ArtistTile } from "./ArtistTile";
 import { CdShelf } from "./CdShelf";
 import { Flick } from "./Flick";
 import { Icons } from "./icons";
+import { LetterStrip } from "./LetterStrip";
 import { NearestNote } from "./NearestNote";
 import { pickFrom } from "./pick";
 import { go } from "./route";
@@ -52,6 +54,12 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
   const sortedPeople = useMemo(() => sortArtists(people.filter((r) => r.owned.length), artistSort), [people, artistSort]);
   /** Artists with nothing owned: on the wish list, or once ticked. */
   const others = useMemo(() => people.filter((r) => !r.owned.length), [people]);
+
+  const letters = useMemo(
+    () => lettersOf(artists ? (byName(artistSort) ? sortedPeople.map((r) => r.artist.sort) : []) : (albumNames(lib, owned, sort) ?? [])),
+    [lib, artists, artistSort, sortedPeople, owned, sort],
+  );
+  const list = useRef<HTMLDivElement>(null);
 
   if (!all.length && !people.length && !search) {
     return (
@@ -132,16 +140,17 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
       </div>
       {near && !nothing && <NearestNote />}
       {!artists && layout === "shelf" ? (
-        owned.length > 0 && <CdShelf key={`${sort} ${search}`} albums={owned} why={found} />
+        owned.length > 0 && <CdShelf row={list} key={`${sort} ${search}`} albums={owned} why={found} />
       ) : !artists && layout === "flick" ? (
-        <Flick key={`${sort} ${search}`} albums={owned} why={found} />
+        <Flick rack={list} key={`${sort} ${search}`} albums={owned} why={found} />
       ) : (
-        <div className={tiles}>
+        <div className={tiles} ref={list}>
           {artists
             ? sortedPeople.map((r) => <ArtistTile key={r.artist.id} row={r} list={layout === "list"} />)
             : owned.map((a) => <AlbumTile key={a.id} album={a} box={false} list={layout === "list"} why={found.get(a.id)} />)}
         </div>
       )}
+      <LetterStrip letters={letters} list={list} across={!artists && (layout === "shelf" || layout === "flick")} />
       {artists && others.length > 0 && (
         <section>
           <h2 className="section-title">None of their CDs yet</h2>

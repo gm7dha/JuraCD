@@ -1,5 +1,14 @@
 # Changes
 
+## 0.21.0
+
+- **Press and hold** any cover in Albums, New, your wish list or on an artist's page for a quick menu: open it, fill in where you
+  bought it, its price and condition, change its cover, see more by the artist, put it on your wish list, or say whether you have
+  it. On a Mac, press it with the right mouse button.
+- **A to Z strip**: when you have 20 or more CDs or artists in order of name, their letters run down the side. Slide a thumb along
+  them to jump. On the shelf and Flick through they're underneath.
+- **Listen on Apple Music** is now just the Apple Music icon. It's grey while the album is being found.
+
 ## 0.20.0
 
 - **CD shelf**: a new way to see My CDs, next to thumbnails and the list. Your CDs stand on a shelf with their spines showing, each

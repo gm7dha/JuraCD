@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 
 import { isUpcoming, longDate, yearOf } from "../model/dates";
 import { plainSpine, spineColours } from "../model/palette";
@@ -48,12 +48,12 @@ function Spine({ album, out, onPress }: { album: Album; out: boolean; onPress: (
   const { back, ink } = palette ? spineColours(palette) : plainSpine(album.id);
   return (
     <div className={`slot ${out ? "out" : ""} ${leftward ? "leftward" : ""}`} ref={ref} style={{ "--spine": back, "--spine-ink": ink } as CSSProperties}>
-      <button className="spine" aria-expanded={out} aria-label={`${album.title} by ${artist}`} title={`${artist}: ${album.title}`} onClick={onPress}>
+      <button className="spine" data-album={album.id} aria-expanded={out} aria-label={`${album.title} by ${artist}`} title={`${artist}: ${album.title}`} onClick={onPress}>
         <span>
           <b>{artist}</b> {album.title}
         </span>
       </button>
-      <button className="front" tabIndex={out ? 0 : -1} aria-hidden={!out} aria-label={`Open ${album.title}`} onClick={() => openAlbum(album.id)}>
+      <button className="front" data-album={album.id} tabIndex={out ? 0 : -1} aria-hidden={!out} aria-label={`Open ${album.title}`} onClick={() => openAlbum(album.id)}>
         {out && <Cover album={album} />}
       </button>
     </div>
@@ -61,9 +61,8 @@ function Spine({ album, out, onPress }: { album: Album; out: boolean; onPress: (
 }
 
 /** The CDs side by side with their spines showing, as on a real shelf. */
-export function CdShelf({ albums, why }: { albums: Album[]; why: Map<string, string | undefined> }) {
+export function CdShelf({ albums, why, row }: { albums: Album[]; why: Map<string, string | undefined>; row: RefObject<HTMLDivElement> }) {
   const [out, setOut] = useState<string | null>(null);
-  const row = useRef<HTMLDivElement>(null);
   const album = albums.find((a) => a.id === out);
 
   // Once it has slid out, the whole of it is brought into view.

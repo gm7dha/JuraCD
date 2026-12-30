@@ -104,6 +104,12 @@ can't be read (`plainSpine`). On a phone the shelf is one row to swipe, and a CD
 the rows wrap and the front slides over them, so nothing moves to another shelf. The rack scrolls and snaps by itself; each cover is
 turned by how far it is from the middle, and only the ones near the middle exist.
 
+## Holding a cover, and the letters (`app/HoldMenu.tsx`, `app/LetterStrip.tsx`, `model/letters.ts`)
+
+Anything with `data-album` can be held; one `HoldMenu` listens for the whole page, so a new kind of cover only needs that attribute.
+A finger that moves is scrolling, and the click that follows a hold is swallowed. `lettersOf` gives the letters a list has, in the
+list's own order, or none when it's short or not in order of a name; the strip then scrolls the list's own children into view.
+
 ## The Cover wall (`model/wall.ts`, `app/Wall.tsx`)
 
 The owned CDs' covers over the whole screen; it replaces the app's frame rather than lying over it. `model/wall.ts` decides
