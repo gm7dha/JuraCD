@@ -548,7 +548,9 @@ try {
 
   // An artist with nothing on the shelf, looked at without being added.
   await tab(phone, "Artists");
-  await phone.getByRole("button", { name: "Find a new artist" }).click();
+  if (await phone.getByRole("button", { name: /Find an? (new )?artist/ }).count()) throw new Error("Artists are found from Add now");
+  await tab(phone, "Wish list");
+  await phone.getByRole("button", { name: "Find an artist" }).click();
   await phone.getByPlaceholder("Any artist or band").pressSequentially("quil", { delay: 40 });
   await phone.locator(".found button", { hasText: "Quill" }).waitFor();
   await shot(phone, "phone find artist");
@@ -567,6 +569,21 @@ try {
   await tab(phone, "Artists");
   await see(phone, "2 on your wish list");
   await shot(phone, "phone artists with none");
+
+  // From Add: all of an artist's albums, each to wish for or to open in Apple Music.
+  await tab(phone, "Add");
+  await phone.getByRole("searchbox").pressSequentially("quil", { delay: 40 });
+  await phone.locator(".found button", { hasText: "All their albums" }).filter({ hasText: "Quill" }).click();
+  const wishStories = phone.getByRole("button", { name: "Wish for Untold Stories by Quill" });
+  await wishStories.click();
+  await see(phone, "Untold Stories is off your wish list");
+  await wishStories.click();
+  await see(phone, "Untold Stories is on your wish list");
+  await phone.locator('.choices a[href="https://music.apple.com/gb/album/wordy/1"]').waitFor();
+  await see(phone, "Not found on Apple Music");
+  await shot(phone, "phone add or wish");
+  await phone.getByRole("button", { name: "See all about Quill" }).click();
+  await phone.getByRole("button", { name: "Wish for Untold", exact: true }).waitFor();
 
   // The wish list, and its searches of the shops.
   await tab(phone, "Wish list");

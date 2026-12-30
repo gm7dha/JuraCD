@@ -1,20 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { listenSearch } from "../model/listen";
-import type { Album } from "../model/types";
-import { findOnApple } from "../services/listen";
+import type { Album, FoundAlbum } from "../model/types";
+import { findInList, findOnApple } from "../services/listen";
 import { artistIn, useStore } from "../services/store";
 import { AppleMusicLogo } from "./AppleMusicLogo";
+
+type State = { url: string } | "looking" | "missing" | "failed";
 
 /** Opens the album itself in Apple Music. Until it's found there's nothing to press, and if it isn't, it says so. */
 export function ListenLink({ album }: { album: Album }) {
   const artist = useStore((s) => artistIn(s, album.artist)?.name) ?? "";
-  const [state, setState] = useState<{ url: string } | "looking" | "missing" | "failed">("looking");
+  const [state, setState] = useState<State>("looking");
   const [tries, setTries] = useState(0);
   useEffect(() => {
     setState("looking");
     const stop = new AbortController();
-    const done = (s: typeof state) => !stop.signal.aborted && setState(s);
+    const done = (s: State) => !stop.signal.aborted && setState(s);
     findOnApple(album, artist, stop.signal).then(
       (url) => done(url ? { url } : "missing"),
       () => done("failed"),
@@ -22,18 +24,8 @@ export function ListenLink({ album }: { album: Album }) {
     return () => stop.abort();
   }, [album.id, artist, album.title, tries]);
 
-  if (state === "looking") 
-    return (
-      <span className="listen looking" role="status" aria-label="Finding it on Apple Music">
-        <AppleMusicLogo />
-      </span>
-    );
-  if (typeof state === "object")
-    return (
-      <a className="listen" href={state.url} target="_blank" rel="noreferrer" title="Listen on Apple Music" aria-label={`Listen to ${album.title} on Apple Music`}>
-        <AppleMusicLogo />
-      </a>
-    );
+  if (state === "looking") return <Looking />;
+  if (typeof state === "object") return <Listen url={state.url} title={album.title} />;
   return (
     <p className="listen-note">
       {state === "missing" ? "Couldn't find this album on Apple Music. " : "Couldn't check Apple Music just now. "}
@@ -49,3 +41,50 @@ export function ListenLink({ album }: { album: Album }) {
     </p>
   );
 }
+
+/** The same beside an album in a list, looked for once it's on the screen. */
+export function ListenInList({ album, many }: { album: FoundAlbum; many: boolean }) {
+  const { id, title, artistName } = album;
+  const place = useRef<HTMLSpanElement>(null);
+  const [seen, setSeen] = useState(false);
+  const [state, setState] = useState<State>("looking");
+  useEffect(() => {
+    const watch = new IntersectionObserver((all) => all.some((e) => e.isIntersecting) && setSeen(true));
+    watch.observe(place.current!);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!seen || state !== "looking") return;
+    const stop = new AbortController();
+    const done = (s: State) => !stop.signal.aborted && setState(s);
+    findInList({ id, title }, artistName, many, stop.signal).then(
+      (url) => done(url ? { url } : "missing"),
+      () => done("failed"),
+    );
+    return () => stop.abort();
+  }, [seen, state, id, title, artistName, many]);
+  return (
+    <span ref={place}>
+      {state === "looking" && <Looking />}
+      {typeof state === "object" && <Listen url={state.url} title={title} />}
+      {state === "missing" && <span className="not-there">Not found on Apple Music</span>}
+      {state === "failed" && (
+        <button className="link" onClick={() => setState("looking")}>
+          Try Apple Music again
+        </button>
+      )}
+    </span>
+  );
+}
+
+const Looking = () => (
+  <span className="listen looking" role="status" aria-label="Finding it on Apple Music">
+    <AppleMusicLogo />
+  </span>
+);
+
+const Listen = ({ url, title }: { url: string; title: string }) => (
+  <a className="listen" href={url} target="_blank" rel="noreferrer" title="Listen on Apple Music" aria-label={`Listen to ${title} on Apple Music`}>
+    <AppleMusicLogo />
+  </a>
+);

@@ -1305,9 +1305,31 @@ nav {
 .list .tile:has(.heart) .tile-open {
   padding-right: 88px;
 }
-.choice-actions {
+.choice-body {
   display: grid;
-  gap: 6px;
+  flex: 1;
+  gap: 10px;
+  min-width: 0;
+}
+.choice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.choice-actions button {
+  padding: 8px 14px;
+}
+.choice-actions .listen {
+  margin: 0;
+  justify-content: center;
+}
+.not-there {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+.artist-link {
+  margin-bottom: 8px;
 }
 .switch.parts {
   margin-bottom: 14px;
@@ -1330,20 +1352,6 @@ nav {
 .count-row button {
   flex: none;
   padding: 8px 14px;
-}
-/* On a phone the count goes above the two buttons. */
-.count-row.wraps {
-  flex-wrap: wrap;
-  justify-content: flex-start;
-}
-@media (max-width: 480px) {
-  .count-row.wraps .count {
-    width: 100%;
-  }
-  .count-row.wraps button {
-    flex: 1 1 auto;
-    padding: 8px 10px;
-  }
 }
 .hero .count-row {
   margin: 0;

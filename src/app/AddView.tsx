@@ -6,6 +6,7 @@ import { isSure, type Candidate } from "../model/match";
 import { unsettled } from "../model/stack";
 import type { Album, FoundAlbum, FoundArtist } from "../model/types";
 import { albumsBy, identify, lookUp, preparePhoto, type Photo } from "../services/identify";
+import { peekArtist } from "../services/peek";
 import { useSettings } from "../services/settings";
 import { useStack } from "../services/stack";
 import { useSuggestions, type Suggesting } from "../services/suggest";
@@ -13,10 +14,11 @@ import { addAlbum, toast, useStore, wish } from "../services/store";
 import { checkArtists } from "../services/updates";
 import { Cover } from "./Cover";
 import { Icons } from "./icons";
+import { ListenInList } from "./ListenLink";
 import { go, openAlbum } from "./route";
 import { SearchBox } from "./SearchBox";
 
-type Stage = { at: "start" } | { at: "busy"; saying: string } | { at: "choose"; candidates: Candidate[]; note?: string };
+type Stage = { at: "start" } | { at: "busy"; saying: string } | { at: "choose"; candidates: Candidate[]; note?: string; artist?: FoundArtist };
 
 const said = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 /** Matches shown before "Show more". */
@@ -104,7 +106,7 @@ export function AddView({ search }: { search: string }) {
     take(artist.name);
     void work(async (mine) => {
       if (mine()) setStage(searching(photo));
-      return { at: "choose", candidates: await albumsBy(artist, photo) };
+      return { at: "choose", candidates: await albumsBy(artist, photo), artist };
     });
   };
 
@@ -141,7 +143,15 @@ export function AddView({ search }: { search: string }) {
         void find(text, photo);
       }}
     >
-      <SearchBox name="Artist, album or barcode" placeholder="Artist, album or barcode" enterKeyHint="search" autoComplete="off" autoCorrect="off" value={typed} onChange={setTyped} />
+      <SearchBox
+        name="Artist, album or barcode"
+        placeholder="Artist, album or barcode"
+        enterKeyHint="search"
+        autoComplete="off"
+        autoCorrect="off"
+        value={typed}
+        onChange={setTyped}
+      />
       <button type="submit" disabled={!typed.trim() || stage.at === "busy"}>
         Find
       </button>
@@ -193,7 +203,10 @@ export function AddView({ search }: { search: string }) {
         <>
           {!suggesting && <Choices key={turn.current} stage={stage} hasPhoto={!!photo} onAdd={add} />}
           <div className="not-right">
-            <p>{stage.candidates.length ? "Not the right one?" : null} {photo ? "Type the artist's name and JuraCD will compare your photo with all their covers." : "Try different words."}</p>
+            <p>
+              {stage.candidates.length ? "Not the right one?" : null}{" "}
+              {photo ? "Type the artist's name and JuraCD will compare your photo with all their covers." : "Try different words."}
+            </p>
             {typing}
             {photo && !googleKey && !claudeKey && (
               <p>
@@ -206,7 +219,9 @@ export function AddView({ search }: { search: string }) {
             )}
             <div className="row">
               <button onClick={() => setByHand(true)}>Add it by hand</button>
-              <button onClick={() => (waiting.length ? takePhotos(waiting) : reset())}>{waiting.length ? `Skip to the next photo (${waiting.length} left)` : "Start again"}</button>
+              <button onClick={() => (waiting.length ? takePhotos(waiting) : reset())}>
+                {waiting.length ? `Skip to the next photo (${waiting.length} left)` : "Start again"}
+              </button>
             </div>
           </div>
         </>
@@ -227,7 +242,14 @@ function StackButton() {
 }
 
 /** What's likely meant by what's been typed so far. */
-function Suggested({ artists, albums, busy, failed, onAlbum, onArtist }: Suggesting & { onAlbum: (a: FoundAlbum) => void; onArtist: (a: FoundArtist) => void }) {
+function Suggested({
+  artists,
+  albums,
+  busy,
+  failed,
+  onAlbum,
+  onArtist,
+}: Suggesting & { onAlbum: (a: FoundAlbum) => void; onArtist: (a: FoundArtist) => void }) {
   const lib = useStore((s) => s.lib);
   return (
     <>
@@ -261,7 +283,9 @@ function Suggested({ artists, albums, busy, failed, onAlbum, onArtist }: Suggest
           Searching…
         </p>
       )}
-      {!busy && !artists.length && !albums.length && <p className="count find-hint">{failed ?? "No suggestions. Press Find to search for it just as it's typed."}</p>}
+      {!busy && !artists.length && !albums.length && (
+        <p className="count find-hint">{failed ?? "No suggestions. Press Find to search for it just as it's typed."}</p>
+      )}
     </>
   );
 }
@@ -292,7 +316,7 @@ function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choo
   const [all, setAll] = useState(false);
   const lib = useStore((s) => s.lib);
   const { albums } = lib;
-  const { candidates, note } = stage;
+  const { candidates, note, artist } = stage;
   const sure = hasPhoto && isSure(candidates);
   const [first] = candidates;
   const mine = first && (sure || candidates.length === 1) ? ownedAlready(lib, first.album) : undefined;
@@ -301,35 +325,61 @@ function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choo
   return (
     <>
       {note && <p className="note">{note}</p>}
-      <h2>{!candidates.length ? (hasPhoto ? "Couldn't tell which CD this is" : "Nothing found") : sure || candidates.length === 1 ? "Is this it?" : "Which one is it?"}</h2>
+      <h2>
+        {!candidates.length
+          ? hasPhoto
+            ? "Couldn't tell which CD this is"
+            : "Nothing found"
+          : sure || candidates.length === 1
+            ? "Is this it?"
+            : "Which one is it?"}
+      </h2>
+      {artist && (
+        <button
+          className="link artist-link"
+          onClick={() => {
+            peekArtist(artist);
+            go("artist", artist.id);
+          }}
+        >
+          See all about {artist.name}
+        </button>
+      )}
       <ul className="choices">
         {shown.map(({ album }) => (
           <li key={album.id} className={sure ? "sure" : ""}>
             <Cover album={{ ...album, owned: albums[album.id]?.owned ?? false }} />
-            <span className="choice-text">
-              <strong>{album.title}</strong>
-              <span>{album.artistName}</span>
-              <span>{[yearOf(album.date), album.kind === "studio" ? "" : KIND_NAMES[album.kind]].filter(Boolean).join(", ")}</span>
-              {ownedAlready(lib, album) && <span className="have">You already have this one</span>}
-              {albums[album.id]?.wanted && <span className="have">On your wish list</span>}
-            </span>
-            {!ownedAlready(lib, album) && (
-              <span className="choice-actions">
-                <button className="primary" onClick={() => onAdd(album)} aria-label={`Add ${album.title} by ${album.artistName}`}>
-                  Add
-                </button>
-                <button
-                  aria-pressed={!!albums[album.id]?.wanted}
-                  aria-label={`Wish for ${album.title} by ${album.artistName}`}
-                  onClick={() => {
-                    wish(album.id, !albums[album.id]?.wanted, album);
-                    void checkArtists();
-                  }}
-                >
-                  <Icons.Heart size={20} /> Wish
-                </button>
+            <div className="choice-body">
+              <span className="choice-text">
+                <strong>{album.title}</strong>
+                <span>{album.artistName}</span>
+                <span>{[yearOf(album.date), album.kind === "studio" ? "" : KIND_NAMES[album.kind]].filter(Boolean).join(", ")}</span>
+                {ownedAlready(lib, album) && <span className="have">You already have this one</span>}
+                {albums[album.id]?.wanted && <span className="have">On your wish list</span>}
               </span>
-            )}
+              <span className="choice-actions">
+                {!ownedAlready(lib, album) && (
+                  <>
+                    <button className="primary" onClick={() => onAdd(album)} aria-label={`Add ${album.title} by ${album.artistName}`}>
+                      Add
+                    </button>
+                    <button
+                      aria-pressed={!!albums[album.id]?.wanted}
+                      aria-label={`Wish for ${album.title} by ${album.artistName}`}
+                      onClick={() => {
+                        const wanted = !albums[album.id]?.wanted;
+                        wish(album.id, wanted, album);
+                        toast(wanted ? `${album.title} is on your wish list.` : `${album.title} is off your wish list.`);
+                        void checkArtists();
+                      }}
+                    >
+                      <Icons.Heart size={20} /> Wish list
+                    </button>
+                  </>
+                )}
+                <ListenInList album={album} many={candidates.filter((c) => c.album.artistId === album.artistId).length > 2} />
+              </span>
+            </div>
           </li>
         ))}
       </ul>
@@ -393,7 +443,11 @@ function ByHand({ start, onAdd, onBack }: { start: string; onAdd: (a: FoundAlbum
         Artist
         <input required list="artist-names" value={artist} onChange={(e) => setArtist(e.target.value)} />
         <datalist id="artist-names">
-          {Object.values(names).filter((a) => !a.removed).map((a) => <option key={a.id} value={a.name} />)}
+          {Object.values(names)
+            .filter((a) => !a.removed)
+            .map((a) => (
+              <option key={a.id} value={a.name} />
+            ))}
         </datalist>
       </label>
       <label>
@@ -404,7 +458,11 @@ function ByHand({ start, onAdd, onBack }: { start: string; onAdd: (a: FoundAlbum
         Year (if you know it)
         <input inputMode="numeric" pattern="\d{4}" maxLength={4} title="Four digits, like 1995" value={year} onChange={(e) => setYear(e.target.value)} />
       </label>
-      {mine && <p className="note">You already have {mine.title} by {names[mine.artist]?.name}.</p>}
+      {mine && (
+        <p className="note">
+          You already have {mine.title} by {names[mine.artist]?.name}.
+        </p>
+      )}
       <div className="row">
         <button type="submit" className="primary" disabled={!artist.trim() || !title.trim()}>
           {mine ? "Add another copy" : "Add"}

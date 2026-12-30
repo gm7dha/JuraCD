@@ -6,9 +6,9 @@ const nameOf = (artist: string, title: string) => [artist, title].filter(Boolean
 /** Apple Music's own search page. An iPhone hands it to the Music app, which only opens where it was left, so it's never passed off as the album. */
 export const listenSearch = (artist: string, title: string): string => `https://music.apple.com/gb/search?${new URLSearchParams({ term: nameOf(artist, title) })}`;
 
-/** The question for Apple's free catalogue search. Without "media": asked for music by an iPhone, Apple sends the answer to its app instead. */
+/** The question for Apple's free catalogue search; with no title, for everything by the artist. Without "media": asked for music by an iPhone, Apple sends the answer to its app instead. */
 export const listenQuestion = (artist: string, title: string): string =>
-  `https://itunes.apple.com/search?${new URLSearchParams({ term: nameOf(artist, title), country: "GB", entity: "album", limit: "25" })}`;
+  `https://itunes.apple.com/search?${new URLSearchParams({ term: nameOf(artist, title), country: "GB", entity: "album", limit: title ? "25" : "200" })}`;
 
 export interface AppleAlbum {
   collectionName?: string;

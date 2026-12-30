@@ -1,5 +1,11 @@
 # Changes
 
+## 0.24.0
+
+- **Add** does more with what it finds: each album can go on your wish list or be opened in Apple Music, as well as being added.
+  After choosing an artist, "See all about" opens their page.
+- Artists no longer has a Find a new artist button. Look for new artists in Add.
+
 ## 0.23.0
 
 - **Themes**, in Settings, Appearance: 70s hi-fi (cream, walnut and stripes, with a dark version), Neon 80s and Plain black, as well
