@@ -421,6 +421,26 @@ try {
   await phone.getByRole("button", { name: "List", exact: true }).click();
   await phone.locator(".list .tile").first().waitFor();
   await shot(phone, "phone album list");
+  // As spines on a shelf: one slides out, and its cover opens it.
+  await phone.getByRole("button", { name: "Shelf", exact: true }).click();
+  const spines = await phone.locator(".spine b").allTextContents();
+  if (spines.length !== 4 || spines[0] !== "Harbour Street") throw new Error(`The shelf has ${spines}`);
+  await phone.getByRole("button", { name: "Slow Morning by" }).click();
+  await phone.locator(".caption", { hasText: "Slow Morning" }).waitFor();
+  await phone.waitForTimeout(900);
+  await shot(phone, "phone shelf");
+  await phone.getByRole("button", { name: "Open Slow Morning" }).click();
+  await phone.getByRole("dialog", { name: "Slow Morning" }).waitFor();
+  await phone.goBack();
+  await phone.getByRole("dialog").waitFor({ state: "detached" });
+  // Or big covers to flick through.
+  await phone.getByRole("button", { name: "Flick through" }).click();
+  await phone.locator(".caption", { hasText: "Winter Tides" }).waitFor();
+  await phone.getByRole("button", { name: "Slow Morning by" }).click();
+  await phone.locator(".caption", { hasText: "2 of 4" }).waitFor();
+  await phone.waitForTimeout(600);
+  await shot(phone, "phone flick through");
+  await phone.getByRole("button", { name: "List", exact: true }).click();
   await tab(phone, "Artists");
   await see(phone, "3 artists");
   await phone.locator(".face img").waitFor();
@@ -768,6 +788,15 @@ try {
 
   // Everything about a CD, and what else its producer made.
   await tab(mac, "Albums");
+  await mac.getByRole("button", { name: "Flick through" }).click();
+  await mac.locator(".rack").press("ArrowRight");
+  await mac.locator(".caption", { hasText: "2 of" }).waitFor();
+  await shot(mac, "mac flick through");
+  await mac.getByRole("button", { name: "Shelf", exact: true }).click();
+  await mac.getByRole("button", { name: "Midnight Railway by" }).click();
+  await mac.waitForTimeout(500);
+  await shot(mac, "mac shelf");
+  await mac.getByRole("button", { name: "Thumbnails" }).click();
   await mac.getByRole("button", { name: "Midnight Railway by" }).click();
   for (const text of ["Ann Archer", "Gus Guest", "Max Fader", "Lochside Records", "Indie rock", "3:51"]) await see(mac, text);
   const page = await mac.getByRole("dialog").innerText();

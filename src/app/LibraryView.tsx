@@ -1,11 +1,13 @@
 import { useDeferredValue, useMemo, useState, type ReactNode } from "react";
 
 import { artistRows, byDate, named, search as searchLibrary, sortAlbums, sortArtists, type ArtistSort } from "../model/library";
-import { setShown, useSettings, type Layout } from "../services/settings";
+import { setShown, useSettings, type ArtistLayout, type Layout } from "../services/settings";
 import { useStore } from "../services/store";
 import { AlbumTile } from "./AlbumTile";
 import { AlbumsSwitch } from "./AlbumsSwitch";
 import { ArtistTile } from "./ArtistTile";
+import { CdShelf } from "./CdShelf";
+import { Flick } from "./Flick";
 import { Icons } from "./icons";
 import { NearestNote } from "./NearestNote";
 import { pickFrom } from "./pick";
@@ -72,10 +74,12 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
       ? `${owned.length} of your ${cds(all.length)}`
       : cds(all.length);
   const look = (kind: Layout, name: string, icon: ReactNode) => (
-    <button aria-label={name} title={name} aria-pressed={layout === kind} onClick={() => setShown(artists ? { artistLayout: kind } : { layout: kind })}>
+    <button aria-label={name} title={name} aria-pressed={layout === kind} onClick={() => setShown(artists ? { artistLayout: kind as ArtistLayout } : { layout: kind })}>
       {icon}
     </button>
   );
+  /** Albums that aren't theirs are never on the shelf or in the rack. */
+  const tiles = layout === "list" ? "list" : "grid";
   const nothing = artists ? !people.length : !owned.length && !missing.length;
 
   return (
@@ -91,7 +95,7 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
             setTyped(text);
           }}
         />
-        <div className="arrange">
+        <div className={`arrange ${artists ? "" : "four"}`}>
           {artists ? (
             <SortBox value={artistSort} names={ARTIST_SORTS} onChange={(by) => setShown({ artistSort: by })} />
           ) : (
@@ -100,6 +104,8 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
           <div className="switch" role="group" aria-label="Layout">
             {look("grid", "Thumbnails", <Icons.Library size={20} />)}
             {look("list", "List", <Icons.List size={20} />)}
+            {!artists && look("shelf", "Shelf", <Icons.Spines size={20} />)}
+            {!artists && look("flick", "Flick through", <Icons.Flick size={20} />)}
           </div>
         </div>
       </div>
@@ -125,15 +131,21 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
         )}
       </div>
       {near && !nothing && <NearestNote />}
-      <div className={layout}>
-        {artists
-          ? sortedPeople.map((r) => <ArtistTile key={r.artist.id} row={r} list={layout === "list"} />)
-          : owned.map((a) => <AlbumTile key={a.id} album={a} box={false} list={layout === "list"} why={found.get(a.id)} />)}
-      </div>
+      {!artists && layout === "shelf" ? (
+        owned.length > 0 && <CdShelf key={`${sort} ${search}`} albums={owned} why={found} />
+      ) : !artists && layout === "flick" ? (
+        <Flick key={`${sort} ${search}`} albums={owned} why={found} />
+      ) : (
+        <div className={tiles}>
+          {artists
+            ? sortedPeople.map((r) => <ArtistTile key={r.artist.id} row={r} list={layout === "list"} />)
+            : owned.map((a) => <AlbumTile key={a.id} album={a} box={false} list={layout === "list"} why={found.get(a.id)} />)}
+        </div>
+      )}
       {artists && others.length > 0 && (
         <section>
           <h2 className="section-title">None of their CDs yet</h2>
-          <div className={layout}>
+          <div className={tiles}>
             {others.map((r) => (
               <ArtistTile key={r.artist.id} row={r} list={layout === "list"} />
             ))}
@@ -143,7 +155,7 @@ export function LibraryView({ show, search: asked }: { show: "albums" | "artists
       {!artists && missing.length > 0 && (
         <section>
           <h2 className="section-title">Not in your collection</h2>
-          <div className={layout}>
+          <div className={tiles}>
             {missing.slice(0, MOST_MISSING).map((a) => (
               <AlbumTile key={a.id} album={a} list={layout === "list"} why={found.get(a.id)} />
             ))}

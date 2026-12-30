@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { contrast, hex, pageColours, paletteOf, spineColours, toneOf } from "../src/model/palette";
+import { contrast, hex, pageColours, paletteOf, plainSpine, spineColours, toneOf } from "../src/model/palette";
 
 const pixels = (...of: [number, number, number, number][]) => of.flatMap(([n, r, g, b]) => Array.from({ length: n }, () => [r, g, b, 255]).flat());
 
@@ -49,5 +49,12 @@ describe("colours from a cover", () => {
             const spine = spineColours(palette);
             expect(contrast(spine.ink, spine.back)).toBeGreaterThanOrEqual(4.5);
           }
+  });
+
+  it("gives a cover it can't read the same easy to read spine each time", () => {
+    const spines = Array.from({ length: 200 }, (_, i) => plainSpine(`album-${i}`));
+    expect(plainSpine("album-7")).toEqual(spines[7]);
+    expect(new Set(spines.map((x) => x.back)).size).toBeGreaterThan(6);
+    for (const { back, ink } of spines) expect(contrast(ink, back)).toBeGreaterThan(4.5);
   });
 });

@@ -1,5 +1,12 @@
 # Changes
 
+## 0.20.0
+
+- **CD shelf**: a new way to see My CDs, next to thumbnails and the list. Your CDs stand on a shelf with their spines showing, each
+  in its cover's colours. Swipe along, tap one to slide it out, and tap its cover to open it. A Mac shows shelf above shelf.
+- **Flick through**: big covers to swipe through, like the racks in a record shop. On a Mac the left and right arrow keys work too.
+- Both follow your search and your choice of order.
+
 ## 0.19.0
 
 - **Listen on Apple Music** is back on each album's page, and now opens the album itself. Before, the look-up failed on iPhones

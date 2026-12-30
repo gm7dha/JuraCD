@@ -139,3 +139,12 @@ export function spineColours({ main, second }: Palette): { back: string; ink: st
   const lighter = contrast("#ffffff", back) > contrast("#000000", back);
   return { back, ink: readable({ ...second, light: lighter ? 0.85 : 0.35, strength: Math.min(second.strength, 0.12) }, [back], 4.5, lighter) };
 }
+
+const PLAIN_SPINES = ["#23303f", "#6b2737", "#2f4a3c", "#8a6a2f", "#3b3558", "#c9c2b2", "#1c1c1f", "#a4512f", "#35617a", "#dfe3e6"];
+/** A spine's colours when its cover's can't be read: always the same for the same album. */
+export function plainSpine(id: string): { back: string; ink: string } {
+  let sum = 0;
+  for (const c of id) sum = (sum * 31 + c.charCodeAt(0)) >>> 0;
+  const back = PLAIN_SPINES[sum % PLAIN_SPINES.length]!;
+  return { back, ink: contrast("#ffffff", back) > contrast("#1b1b1b", back) ? "#ffffff" : "#1b1b1b" };
+}

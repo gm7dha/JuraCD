@@ -97,6 +97,13 @@ either, the person can choose their own photo, or another from the internet: cov
 photos of the artist (its own category there first, as a name alone can mean something else), or the cover of one of their
 albums, which is kept as the album's id so it follows that album's cover. The choice is part of what syncs, and own photos go in `photos/`.
 
+## The shelf and the rack (`app/CdShelf.tsx`, `app/Flick.tsx`)
+
+Two more layouts for My CDs. A spine's colours come from its cover (`spineColours`), or from a fixed set by album when the picture
+can't be read (`plainSpine`). On a phone the shelf is one row to swipe, and a CD pulled out pushes its neighbours along; on a wide screen
+the rows wrap and the front slides over them, so nothing moves to another shelf. The rack scrolls and snaps by itself; each cover is
+turned by how far it is from the middle, and only the ones near the middle exist.
+
 ## The Cover wall (`model/wall.ts`, `app/Wall.tsx`)
 
 The owned CDs' covers over the whole screen; it replaces the app's frame rather than lying over it. `model/wall.ts` decides
