@@ -1353,6 +1353,19 @@ nav {
 .shops .button {
   text-decoration: none;
 }
+.button.listen {
+  text-decoration: none;
+  margin: 4px 0 10px;
+}
+.listen-note {
+  min-height: 44px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin: 4px 0 10px;
+  color: var(--ink-3);
+}
 .shops {
   display: flex;
   align-items: center;

@@ -24,6 +24,7 @@ export const Icons = {
   Tree: icon(<><circle cx="12" cy="5.5" r="2.5" /><circle cx="5.5" cy="18" r="2.5" /><circle cx="18.5" cy="18" r="2.5" /><path d="M12 8v4M5.5 15.5V12h13v3.5" /></>),
   Tick: icon(<path d="m5 12.5 4.5 4.5L19 7.5" />),
   Heart: icon(<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.2 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />),
+  Play: icon(<path d="M8 5.5v13l10.5-6.5z" fill="currentColor" />),
   Shuffle: icon(<path d="M4 7h3.5c4.5 0 4.5 10 9 10H20M4 17h3.5c1.6 0 2.6-1.2 3.4-2.8M13.2 9.6C14 8.1 15 7 16.5 7H20M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5" />),
   Devices: icon(<><path d="M12 17H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2M8 20h4" /><rect x="15" y="11" width="6" height="10" rx="1.2" /></>),
   Look: icon(<><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" /></>),

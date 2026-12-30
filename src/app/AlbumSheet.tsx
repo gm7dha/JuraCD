@@ -12,6 +12,7 @@ import { CdCase } from "./CdCase";
 import { ChooseCover } from "./ChooseCover";
 import { CopyFields, useCopy } from "./CopyFields";
 import { Icons } from "./icons";
+import { ListenLink } from "./ListenLink";
 import { pickAnother, usePick } from "./pick";
 import { go } from "./route";
 import { ShopLinks } from "./ShopLinks";
@@ -66,6 +67,7 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
           {artist?.name}
         </button>
         <p className="count">{album.date ? `${isUpcoming(album.date, Date.now()) ? "Out" : "Released"} ${longDate(album.date)}` : "Release date unknown"}</p>
+        {!isUpcoming(album.date, Date.now()) && <ListenLink album={album} />}
         <label className="own">
           <input type="checkbox" checked={album.owned} onChange={(e) => tick(id, e.target.checked)} />
           <span>I have this CD</span>
