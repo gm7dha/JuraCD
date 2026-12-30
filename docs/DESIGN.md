@@ -35,6 +35,9 @@ known only on each device: `useCovers.none` has the pictures the archive said it
 
 ## Listen on Apple Music (`model/listen.ts`, `services/listen.ts`)
 
+The albums found in Add have the button too, looked up one at a time as they come on the screen; with several by one artist, all of theirs
+are asked for in one question first.
+
 When an album's page opens, Apple's free catalogue search (no key, about 20 questions a minute) is asked for the album. The question must
 not say `media=music`: Apple then sends an iPhone's browser to its app instead of answering. If Apple can't answer or hasn't a
 plain match on artist and title, MusicBrainz's links for the album's editions are used; Apple's album numbers are the same in every

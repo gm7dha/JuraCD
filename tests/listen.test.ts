@@ -10,6 +10,7 @@ it("searches for the artist and the album, whatever's in the names", () => {
   expect(u.origin + u.pathname).toBe("https://music.apple.com/gb/search");
   expect(u.searchParams.get("term")).toBe("Simon & Garfunkel 50% Off?");
   expect(Object.fromEntries(new URL(listenQuestion("Blur", "Parklife")).searchParams)).toMatchObject({ term: "Blur Parklife", country: "GB", entity: "album" });
+  expect(Object.fromEntries(new URL(listenQuestion("Blur", "")).searchParams)).toMatchObject({ term: "Blur", limit: "200" });
   // With it, an iPhone is sent to the Music app instead of getting an answer.
   expect(new URL(listenQuestion("Blur", "Parklife")).searchParams.has("media")).toBe(false);
 });
