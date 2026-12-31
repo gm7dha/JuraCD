@@ -1,5 +1,9 @@
 # Changes
 
+## 0.30.0
+
+- Eight more themes in Settings, Appearance: Clean, Modern, Contemporary, Jazz club, Pop art, Americana, Coffee house and Psychedelic 60s. All but Jazz club, which is always dark, come in light and dark.
+
 ## 0.29.0
 
 - Wish list: tick Ordered on an album once you've bought it, in the list or on its page. It shows the day, and the shop links go away. Every device needs this version to open the library.

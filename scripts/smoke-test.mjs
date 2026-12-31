@@ -1080,7 +1080,7 @@ try {
   // Dark colours.
   await tab(phone, "Settings");
   await phone.getByRole("button", { name: "Appearance" }).click();
-  for (const [name, look] of [["70s hi-fi", "hifi"], ["Neon 80s", "neon"], ["Plain black", "black"]]) {
+  for (const [name, look] of [["Clean", "clean"], ["Modern", "modern"], ["Contemporary", "contemporary"], ["Jazz club", "jazz"], ["Pop art", "popart"], ["Americana", "americana"], ["Coffee house", "coffee"], ["Psychedelic 60s", "sixties"], ["70s hi-fi", "hifi"], ["Neon 80s", "neon"], ["Plain black", "black"]]) {
     await phone.locator(".look", { hasText: name }).click();
     await phone.locator(`:root[data-look="${look}"]`).waitFor();
     await shot(phone, `phone theme ${name}`);

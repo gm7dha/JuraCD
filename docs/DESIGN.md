@@ -136,7 +136,7 @@ screen belongs to, which is also where its Back button goes. Something new to lo
 ## Themes (`app/themes.css`)
 
 A look is a set of values for the names in `styles.css` (`--panel`, `--ink`…) plus a few touches of its own, chosen by `data-look` on
-the page. Neon 80s and Plain black are always dark, so `applyTheme` sets `data-theme="dark"` for them as well. The pictures in
+the page. Jazz club, Neon 80s and Plain black are always dark, so `applyTheme` sets `data-theme="dark"` for them as well. The pictures in
 Settings wear the same sets, so a new look needs its colours once, its name in `LOOKS` in both `settings.ts` and `SettingsView.tsx`,
 and a line in `tests/themes.test.ts`, which checks its words can be read. An album's page keeps its cover's colours in every look.
 

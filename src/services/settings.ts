@@ -14,10 +14,10 @@ export const WALL_STYLES = ["mosaic", "drift", "single", "rainbow", "table"] as 
 export type WallStyle = (typeof WALL_STYLES)[number];
 export type Theme = "system" | "light" | "dark";
 /** What the whole app wears; the colours are in themes.css. */
-const LOOKS = ["usual", "hifi", "neon", "black"] as const;
+const LOOKS = ["usual", "clean", "modern", "contemporary", "jazz", "popart", "americana", "coffee", "sixties", "hifi", "neon", "black"] as const;
 export type Look = (typeof LOOKS)[number];
 /** These are dark whatever the device or the light-or-dark choice says. */
-export const alwaysDark = (look: Look): boolean => look === "neon" || look === "black";
+export const alwaysDark = (look: Look): boolean => look === "neon" || look === "black" || look === "jazz";
 
 const read = (key: string): string | null => {
   try {
