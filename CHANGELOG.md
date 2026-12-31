@@ -1,5 +1,9 @@
 # Changes
 
+## 0.28.2
+
+- The Amazon and eBay logos on an album's page have a soft shadow instead of a white button.
+
 ## 0.28.1
 
 - An album opened from the wish list shows the Amazon and eBay logos. In dark colours their names couldn't be seen.
