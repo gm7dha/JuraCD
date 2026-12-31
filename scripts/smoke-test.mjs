@@ -611,6 +611,10 @@ try {
   const wished = () => phone.locator(".wished .tile-title").allTextContents();
   await phone.getByLabel("Sort by").selectOption("title-z");
   if ((await wished()).join() !== "Untold Stories,Untold") throw new Error(`The wish list is in the order ${await wished()}`);
+  // One that's been ordered says when, and needs no shops.
+  await phone.getByLabel("I've ordered Untold", { exact: true }).check();
+  await see(phone, "2 albums to look out for, 1 ordered");
+  if (await phone.getByRole("link", { name: "Look for Untold on eBay" }).count()) throw new Error("An ordered album shouldn't be looked for");
   await shot(phone, "phone wish list");
   await phone.getByLabel("Search your wish list").fill("stories");
   await see(phone, "1 of 2");
@@ -624,6 +628,11 @@ try {
   // Listening opens the album itself.
   await phone.getByRole("dialog").locator('a[href="https://music.apple.com/gb/album/wordy/1"]').and(phone.getByRole("link", { name: /on Apple Music$/ })).waitFor();
   await shot(phone, "phone wished album");
+  await phone.getByRole("dialog").getByLabel(/^Ordered/).check();
+  await phone.getByRole("dialog").locator(".shops").waitFor({ state: "detached" });
+  await shot(phone, "phone ordered album");
+  await phone.getByRole("dialog").getByLabel(/^Ordered/).uncheck();
+  await phone.getByRole("dialog").locator(".shops").waitFor();
   await phone.goBack();
   await phone.getByRole("dialog").waitFor({ state: "detached" });
   await phone.getByRole("button", { name: "Wish for Untold Stories" }).click();
@@ -633,7 +642,7 @@ try {
   await see(phone, "Untold is off your wish list");
   await see(phone, "Nothing on your wish list yet");
   await phone.getByRole("button", { name: "Undo" }).click();
-  await see(phone, "1 album to look out for");
+  await see(phone, "1 album to look out for, 1 ordered");
 
   // Albums out of Pitchfork's emails: a list pasted as it is, then an email that Google reads.
   await tab(phone, "Pitchfork");

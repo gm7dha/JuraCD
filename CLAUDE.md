@@ -10,7 +10,7 @@
   screen. `CHROMIUM=<path>` uses a browser that's already installed.
 - All the owner's apps share the address gm7dha.github.io, so they share browser storage: names here start with `juracd`.
 - This repository is public. Nothing from the owner's library, and no keys, ever go in it.
-- The shared library file (`library.json`, version 2; version 1 is still read) is read by whichever version each device has open: new fields must be
+- The shared library file (`library.json`, version 5; older ones are still read) is read by whichever version each device has open: new fields must be
   ones an older version can ignore. An older version drops fields it doesn't know when it saves, so raise the version if that
   would lose something.
 - Zustand selectors must not return a fresh array or object each call.

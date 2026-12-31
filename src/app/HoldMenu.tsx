@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { removePick, usePitchfork } from "../services/pitchfork";
-import { albumIn, artistIn, tick, toast, useStore, wish } from "../services/store";
+import { albumIn, artistIn, order, tick, toast, useStore, wish } from "../services/store";
 import { ChooseCover } from "./ChooseCover";
 import { CopySheet } from "./CopySheet";
 import { Cover } from "./Cover";
@@ -151,6 +151,7 @@ function Menu({ id, mouse, onClose }: Held & { onClose: () => void }) {
                 <Icons.Heart size={20} />,
                 then(() => wish(id, !album.wanted)),
               )}
+            {album.wanted && item(album.ordered ? "Not ordered after all" : "I've ordered it", <Icons.Tick size={20} />, then(() => order(id, !album.ordered)))}
             {item(
               album.owned ? "I don't have this CD any more" : "I have this CD",
               album.owned ? <Icons.Cross size={20} /> : <Icons.Tick size={20} />,

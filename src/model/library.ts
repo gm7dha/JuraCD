@@ -55,6 +55,7 @@ export function addOwned(lib: Library, found: FoundAlbum, now: number): Library 
     owned: true,
     ownedAt: old.owned ? old.ownedAt : now,
     wanted: undefined,
+    ordered: undefined,
     ...(found.release ? { release: found.release } : {}),
   });
 }
@@ -64,13 +65,20 @@ export const addWanted = (lib: Library, found: FoundAlbum, now: number): Library
 
 /** Tick or untick an album. One that's owned comes off the wish list. */
 export const setOwned = (lib: Library, id: string, owned: boolean, now: number): Library =>
-  editAlbum(lib, id, now, owned ? { owned, ownedAt: now, wanted: undefined } : { owned, ownedAt: undefined });
+  editAlbum(lib, id, now, owned ? { owned, ownedAt: now, wanted: undefined, ordered: undefined } : { owned, ownedAt: undefined });
 
 /** Put an album on the wish list or take it off. Wishing settles its alert too, until the day it's out if it's still to come. */
 export function setWanted(lib: Library, id: string, wanted: boolean, now: number, since = now): Library {
   const a = lib.albums[id];
   if (!a || a.owned || !!a.wanted === wanted) return lib;
-  return editAlbum(lib, id, now, wanted ? { wanted: since, seen: isUpcoming(a.date, now) ? "soon" : "out" } : { wanted: undefined });
+  return editAlbum(lib, id, now, wanted ? { wanted: since, seen: isUpcoming(a.date, now) ? "soon" : "out" } : { wanted: undefined, ordered: undefined });
+}
+
+/** Mark an album on the wish list as ordered, or not after all. */
+export function setOrdered(lib: Library, id: string, ordered: boolean, now: number, since = now): Library {
+  const a = lib.albums[id];
+  if (!a?.wanted || !!a.ordered === ordered) return lib;
+  return editAlbum(lib, id, now, { ordered: ordered ? since : undefined });
 }
 
 /** Copy an artist and all their albums from `other` (artists only being looked at) into the library. What's already there stays. */
@@ -199,6 +207,7 @@ function mergeAlbum(a: Album, b: Album): Album {
     owned: x.owned,
     ownedAt: x.ownedAt,
     wanted: x.wanted,
+    ordered: x.ordered,
     release: x.release,
     notes: x.notes,
     bought: x.bought,
@@ -267,9 +276,9 @@ export function mergeLibraries(a: Library, b: Library): Library {
   return tidy({ artists: mergeRecords(a.artists, b.artists, mergeArtist), albums: mergeRecords(a.albums, b.albums, mergeAlbum) });
 }
 
-/** 2 added what the person writes about their copy, 3 the pictures they choose and 4 the wish list: an older app would lose them when it saves.
+/** 2 added what the person writes about their copy, 3 the pictures they choose, 4 the wish list and 5 what's been ordered: an older app would lose them when it saves.
  * Head to head's picks didn't need another: each device has them all and puts back any an older app leaves out. */
-const VERSION = 4;
+const VERSION = 5;
 
 /** A library as text: always the same text for the same library, one record a line. */
 export function writeLibrary(lib: Library): string {
@@ -296,7 +305,7 @@ export function readLibrary(source: string): Library {
   if (raw?.format !== "juracd" || !Array.isArray(raw.artists) || !Array.isArray(raw.albums)) {
     throw new Error("That file isn't a JuraCD library.");
   }
-  if (![1, 2, 3, VERSION].includes(num(raw.version) ?? 0)) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
+  if (![1, 2, 3, 4, VERSION].includes(num(raw.version) ?? 0)) throw new Error("That library was saved by a newer JuraCD. Reload the app to update it, then try again.");
   const lib = emptyLibrary();
   for (const x of raw.artists as Record<string, unknown>[]) {
     if (!text(x?.id) || !text(x.name)) continue;
@@ -329,6 +338,7 @@ export function readLibrary(source: string): Library {
       owned: x.owned === true,
       ownedAt: num(x.ownedAt),
       wanted: num(x.wanted),
+      ordered: num(x.ordered),
       release: text(x.release) ? x.release : undefined,
       notes: text(x.notes) ? x.notes : undefined,
       bought: text(x.bought) ? x.bought : undefined,

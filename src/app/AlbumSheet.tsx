@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 
-import { isUpcoming, longDate } from "../model/dates";
+import { dayOf, isUpcoming, longDate } from "../model/dates";
 import { COPY_NOTES } from "../model/library";
 import { pageColours } from "../model/palette";
 import { albumPicture, useCovers } from "../services/covers";
 import { usePalette } from "../services/palettes";
 import { useDark } from "../services/settings";
-import { albumIn, artistIn, useStore, wish } from "../services/store";
+import { order, albumIn, artistIn, useStore, wish } from "../services/store";
 import { AlbumDetails } from "./AlbumDetails";
 import { CdCase } from "./CdCase";
 import { CopyFields, useCopy } from "./CopyFields";
@@ -68,6 +68,14 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
           </label>
         )}
         {album.wanted && (
+          <label className="own">
+            <input type="checkbox" checked={!!album.ordered} onChange={(e) => order(id, e.target.checked)} />
+            <span>
+              Ordered {album.ordered && <span className="ordered-on">{dayOf(album.ordered)}</span>}
+            </span>
+          </label>
+        )}
+        {album.wanted && !album.ordered && (
           <p className="shops">
             <span>Look for it on</span> <ShopLinks album={album} />
           </p>

@@ -81,6 +81,8 @@ export interface Album {
   ownedAt?: number;
   /** On the wish list, since this time. Never set on an album that's owned. */
   wanted?: number;
+  /** Ordered from a shop and on its way, since this time. Only ever set on one that's wished for. */
+  ordered?: number;
   /** MusicBrainz's id of the exact edition, known when its barcode was photographed. */
   release?: string;
   notes?: string;

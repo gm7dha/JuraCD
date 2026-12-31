@@ -1,5 +1,9 @@
 # Changes
 
+## 0.29.0
+
+- Wish list: tick Ordered on an album once you've bought it, in the list or on its page. It shows the day, and the shop links go away. Every device needs this version to open the library.
+
 ## 0.28.2
 
 - The Amazon and eBay logos on an album's page have a soft shadow instead of a white button.

@@ -128,15 +128,24 @@ export function tick(id: string, owned: boolean): void {
 /** Put an album on the wish list, or take it off. `found` = one from a search, perhaps not in the library. */
 export function wish(id: string, wanted: boolean, found?: FoundAlbum): void {
   const now = Date.now();
-  const since = useStore.getState().lib.albums[id]?.wanted;
+  const { wanted: since, ordered } = useStore.getState().lib.albums[id] ?? {};
   change((lib) => (found && wanted ? L.addWanted(lib, found, now) : L.setWanted(withAlbum(lib, id, now), id, wanted, now)));
   const title = found?.title ?? albumIn(useStore.getState(), id)?.title;
   toast(
     wanted ? `${title} is on your wish list.` : `${title} is off your wish list.`,
-    // Back where it was among the newest too.
-    !wanted && since ? () => change((lib) => L.setWanted(lib, id, true, Date.now(), since)) : undefined,
+    // Back where it was among the newest too, and still ordered.
+    !wanted && since
+      ? () =>
+          change((lib) => {
+            const back = L.setWanted(lib, id, true, Date.now(), since);
+            return ordered ? L.setOrdered(back, id, true, Date.now(), ordered) : back;
+          })
+      : undefined,
   );
 }
+
+/** Mark an album on the wish list as ordered, or not after all. */
+export const order = (id: string, ordered: boolean): void => change((lib) => L.setOrdered(lib, id, ordered, Date.now()));
 
 /** Make a photo the album's cover. */
 export async function usePhoto(id: string, photo: Blob): Promise<void> {

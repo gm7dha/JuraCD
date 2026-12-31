@@ -18,6 +18,7 @@ export function WishList() {
   const all = useMemo(() => sortAlbums(lib, wishes(lib), wishSort), [lib, wishSort]);
   const found = useMemo(() => search(lib, all, typed), [lib, all, typed]);
   const shown = all.filter((a) => found.albums.has(a.id));
+  const ordered = all.filter((a) => a.ordered).length;
 
   return (
     <>
@@ -41,7 +42,7 @@ export function WishList() {
       )}
       {all.length > 0 && (
         <div className="count-row">
-          <p className="count">{typed.trim() ? `${shown.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "album" : "albums"} to look out for`}</p>
+          <p className="count">{typed.trim() ? `${shown.length} of ${all.length}` : `${all.length} ${all.length === 1 ? "album" : "albums"} to look out for${ordered ? `, ${ordered} ordered` : ""}`}</p>
           <button onClick={() => go("find")}>
             <Icons.Search size={18} /> Find an artist
           </button>
