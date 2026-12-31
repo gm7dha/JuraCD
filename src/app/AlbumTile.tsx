@@ -45,7 +45,7 @@ export function AlbumTile({ album, showArtist = true, box = true, list = false, 
       {foot}
       {wished && (
         <div className="shop-links">
-          <ShopLinks album={album} logos />
+          <ShopLinks album={album} />
         </div>
       )}
     </div>

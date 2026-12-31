@@ -3,12 +3,12 @@ import type { Album } from "../model/types";
 import { artistIn, useStore } from "../services/store";
 import { ShopLogo } from "./ShopLogo";
 
-/** Links that look for an album in each shop: buttons with their names, or just their logos. */
-export function ShopLinks({ album, logos = false }: { album: Album; logos?: boolean }) {
+/** Links that look for an album in each shop, by its logo. */
+export function ShopLinks({ album }: { album: Album }) {
   const artist = useStore((s) => artistIn(s, album.artist)?.name) ?? "";
   return SHOPS.map((shop) => (
-    <a key={shop} className={logos ? "shop-link" : "button"} href={shopSearch(shop, artist, album.title)} target="_blank" rel="noreferrer" aria-label={`Look for ${album.title} on ${shop}`}>
-      {logos ? <ShopLogo shop={shop} /> : shop}
+    <a key={shop} className="shop-link" href={shopSearch(shop, artist, album.title)} target="_blank" rel="noreferrer" aria-label={`Look for ${album.title} on ${shop}`}>
+      <ShopLogo shop={shop} />
     </a>
   ));
 }
