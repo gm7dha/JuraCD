@@ -135,7 +135,7 @@ describe("the library file", () => {
   });
   it("refuses other files in plain words", () => {
     expect(() => L.readLibrary("hello")).toThrow("isn't a JuraCD library");
-    expect(() => L.readLibrary('{"format":"juracd","version":5,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
+    expect(() => L.readLibrary('{"format":"juracd","version":6,"artists":[],"albums":[]}')).toThrow("newer JuraCD");
   });
 });
 
@@ -209,7 +209,7 @@ describe("the details of a CD", () => {
     expect(L.writeLibrary(L.readLibrary(L.writeLibrary(both)))).toBe(L.writeLibrary(both));
   });
   it("still reads older libraries", () => {
-    for (const v of [1, 2, 3]) expect(Object.keys(L.readLibrary(L.writeLibrary(base).replace('"version":4', `"version":${v}`)).albums)).toHaveLength(2);
+    for (const v of [1, 2, 3, 4]) expect(Object.keys(L.readLibrary(L.writeLibrary(base).replace('"version":5', `"version":${v}`)).albums)).toHaveLength(2);
   });
 });
 
@@ -307,6 +307,15 @@ describe("the wish list", () => {
     const both = L.mergeLibraries(L.removeArtist(base, "oasis", now + 5), wished);
     expect(both.artists.oasis!.removed).toBeFalsy();
     expect(L.readLibrary(L.writeLibrary(both)).albums.maybe!.wanted).toBe(now + 1);
+  });
+  it("remembers what's been ordered until it arrives or is no longer wished for", () => {
+    const base = L.setOwned(listed(shelf()), "morning", false, now);
+    expect(L.setOrdered(base, "maybe", true, now)).toBe(base);
+    const lib = L.setOrdered(L.setWanted(base, "maybe", true, now + 1), "maybe", true, now + 2);
+    expect(L.readLibrary(L.writeLibrary(L.mergeLibraries(base, lib))).albums.maybe).toMatchObject({ wanted: now + 1, ordered: now + 2 });
+    expect(L.setOrdered(lib, "maybe", false, now + 3).albums.maybe!.ordered).toBeUndefined();
+    expect(L.setOwned(lib, "maybe", true, now + 3).albums.maybe!.ordered).toBeUndefined();
+    expect(L.setWanted(lib, "maybe", false, now + 3).albums.maybe!.ordered).toBeUndefined();
   });
   it("brings in an artist only being looked at, with all their albums, keeping what's here", () => {
     const peek = L.mergeCatalogue(L.addWanted(L.emptyLibrary(), blur, now), [{ ...morning, artistId: "blur" }], ["blur"], [], now);

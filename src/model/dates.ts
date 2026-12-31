@@ -21,6 +21,11 @@ export const yearOf = (date: string): string => date.slice(0, 4);
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 /** "2 October 1995", "October 1995" or "1995". */
+/** The day a moment was, where the person is: "3 April". */
+export function dayOf(time: number): string {
+  const d = new Date(time);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+}
 export function longDate(date: string): string {
   const [y, m, d] = date.split("-");
   if (!y) return "";

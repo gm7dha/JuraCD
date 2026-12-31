@@ -436,9 +436,35 @@ nav {
   flex-direction: column;
 }
 /* At the foot of the tile, so a row's logos line up whatever the length of the titles. */
+.wish-foot {
+  margin-top: auto;
+}
 .shop-links {
   display: flex;
-  margin-top: auto;
+  align-items: center;
+  min-height: 44px;
+}
+.ordered {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding-top: 4px;
+  color: var(--ink-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+.ordered input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: #2f9e44;
+}
+.ordered-on {
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 400;
 }
 .shop-link {
   display: flex;

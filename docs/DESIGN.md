@@ -60,7 +60,7 @@ artist's first full list raises alerts only for albums still to come; after that
 
 ## The wish list and artists only being looked at
 
-A wished-for album has `wanted`, which is part of what the person did; owning it clears that. Its artist stays in the library
+A wished-for album has `wanted`, which is part of what the person did, and `ordered` once it's on its way; owning it clears both. Its artist stays in the library
 and has their albums listed, but isn't checked for new ones until a CD of theirs is owned. The album itself is mentioned in Upcoming
 on the day it's out.
 
@@ -158,7 +158,7 @@ the artists those are linked to. The list underneath says every link in words.
 
 Each pair is kept once, in `duels` on the album whose id comes first, with when it was picked. That's a fourth part of an album's
 record that syncs pair by pair, the later pick winning, so picks made on two devices add together. Undoing and starting again mark
-pairs `undone` rather than dropping them, or another device would bring them back. The file's version stayed at 4: an older app
+pairs `undone` rather than dropping them, or another device would bring them back. The file's version wasn't raised for it: an older app
 leaves `duels` out when it saves, but every newer one has them all and puts them back.
 
 The order is worked out afresh from the picks (Bradley-Terry), so beating a favourite counts for more than beating one that always
