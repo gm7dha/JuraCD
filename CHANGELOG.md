@@ -1,5 +1,9 @@
 # Changes
 
+## 0.28.1
+
+- An album opened from the wish list shows the Amazon and eBay logos. In dark colours their names couldn't be seen.
+
 ## 0.28.0
 
 - Pitchfork: choose a genre to see only its albums.

@@ -461,7 +461,7 @@ nav {
 .ebay-y {
   fill: #86b817;
 }
-:root[data-theme="dark"] .ebay-b {
+:root[data-theme="dark"] .shop-links .ebay-b {
   fill: #3f93f0;
 }
 .chips {
@@ -1373,9 +1373,6 @@ nav {
   color: var(--ink-3);
 }
 .news .button,
-.shops .button {
-  text-decoration: none;
-}
 .listen {
   display: flex;
   align-items: center;
@@ -1424,6 +1421,22 @@ nav {
   align-items: center;
   gap: 8px;
   margin: 8px 0 16px;
+}
+/* The logos keep their own colours, so they sit on white whatever colour the cover has made the page. */
+.shops .shop-link {
+  --ink: #1b2733;
+  justify-content: center;
+  min-width: 72px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%);
+}
+.shops .shop-link:active {
+  background: #e8ebef;
+}
+.shops .shop-link .ebay-b {
+  fill: #0064d2;
 }
 .picked {
   margin: 4px 40px 12px;

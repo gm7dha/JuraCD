@@ -620,6 +620,7 @@ try {
   if (await phone.getByRole("button", { name: "Clear", exact: true }).count()) throw new Error("There's an X with nothing to clear");
   await phone.getByRole("button", { name: "Untold Stories by Quill" }).click();
   await phone.getByRole("dialog").getByRole("link", { name: "Look for Untold Stories on eBay" }).waitFor();
+  if ((await phone.getByRole("dialog").locator(".shops .shop-logo").count()) !== 2) throw new Error("The shops should show their logos");
   // Listening opens the album itself.
   await phone.getByRole("dialog").locator('a[href="https://music.apple.com/gb/album/wordy/1"]').and(phone.getByRole("link", { name: /on Apple Music$/ })).waitFor();
   await shot(phone, "phone wished album");
