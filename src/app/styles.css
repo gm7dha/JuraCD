@@ -461,8 +461,11 @@ nav {
 .ebay-y {
   fill: #86b817;
 }
-:root[data-theme="dark"] .shop-links .ebay-b {
-  fill: #3f93f0;
+:root[data-theme="dark"] .ebay-e {
+  fill: #ff5c61;
+}
+:root[data-theme="dark"] .ebay-b {
+  fill: #4f9ff5;
 }
 .chips {
   display: flex;
@@ -1422,21 +1425,22 @@ nav {
   gap: 8px;
   margin: 8px 0 16px;
 }
-/* The logos keep their own colours, so they sit on white whatever colour the cover has made the page. */
 .shops .shop-link {
-  --ink: #1b2733;
   justify-content: center;
-  min-width: 72px;
-  padding: 0 14px;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: 0 0 0 1px rgb(0 0 0 / 12%);
 }
 .shops .shop-link:active {
-  background: #e8ebef;
+  opacity: 0.6;
 }
-.shops .shop-link .ebay-b {
-  fill: #0064d2;
+.shops .shop-logo {
+  overflow: visible;
+  transform: scale(1.35);
+  filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 35%));
+}
+:root[data-theme="dark"] .shops .shop-logo {
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 85%));
+}
+.shops .shop-link + .shop-link {
+  padding: 0 12px;
 }
 .picked {
   margin: 4px 40px 12px;
