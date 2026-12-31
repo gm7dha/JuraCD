@@ -21,7 +21,20 @@ const NEW_KEY = `https://github.com/settings/personal-access-tokens/new?${new UR
 
 const said = (e: unknown) => (e instanceof Error ? e.message : "That didn't work. Please try again.");
 
-const LOOKS: Record<Look, string> = { usual: "JuraCD", hifi: "70s hi-fi", neon: "Neon 80s", black: "Plain black" };
+const LOOKS: Record<Look, string> = {
+  usual: "JuraCD",
+  clean: "Clean",
+  modern: "Modern",
+  contemporary: "Contemporary",
+  jazz: "Jazz club",
+  popart: "Pop art",
+  americana: "Americana",
+  coffee: "Coffee house",
+  sixties: "Psychedelic 60s",
+  hifi: "70s hi-fi",
+  neon: "Neon 80s",
+  black: "Plain black",
+};
 const SHADES: Record<Theme, string> = { system: "Same as this device", light: "Light", dark: "Dark" };
 
 /** Whether this device can show a number on the app's icon. */
@@ -282,6 +295,20 @@ function Appearance() {
   const { look, theme } = useSettings();
   return (
     <section>
+      {alwaysDark(look) ? (
+        <p className="muted">{LOOKS[look]} is always dark.</p>
+      ) : (
+        <label className="sort">
+          <span>Colours</span>
+          <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
+            {(Object.keys(SHADES) as Theme[]).map((t) => (
+              <option key={t} value={t}>
+                {SHADES[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <fieldset className="looks">
         <legend>Theme</legend>
         {(Object.keys(LOOKS) as Look[]).map((l) => (
@@ -300,20 +327,6 @@ function Appearance() {
           </label>
         ))}
       </fieldset>
-      {alwaysDark(look) ? (
-        <p className="muted">{LOOKS[look]} is always dark.</p>
-      ) : (
-        <label className="sort">
-          <span>Colours</span>
-          <select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}>
-            {(Object.keys(SHADES) as Theme[]).map((t) => (
-              <option key={t} value={t}>
-                {SHADES[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <p className="muted">Each of your devices keeps its own choice.</p>
     </section>
   );

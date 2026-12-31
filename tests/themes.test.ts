@@ -16,11 +16,18 @@ function colours(...rules: string[]): Record<string, string> {
   return all;
 }
 const dark = ':root[data-theme="dark"]';
-const LOOKS = {
-  hifi: colours(":root", ':root[data-look="hifi"]'),
-  "hifi dark": colours(":root", dark, ':root[data-look="hifi"]', `${dark}[data-look="hifi"]`),
-  neon: colours(":root", dark, ':root[data-look="neon"]'),
-  black: colours(":root", dark, ':root[data-look="black"]'),
+const LOOKS: Record<string, Record<string, string>> = {
+  ...Object.fromEntries(
+    ["clean", "modern", "contemporary", "popart", "americana", "coffee", "sixties", "hifi"].flatMap((look) => {
+      const own = `:root[data-look="${look}"]`;
+      return [
+        [look, colours(":root", own)],
+        [`${look} dark`, colours(":root", dark, own, `${dark}[data-look="${look}"]`)],
+      ];
+    }),
+  ),
+  // these are always dark
+  ...Object.fromEntries(["jazz", "neon", "black"].map((look) => [look, colours(":root", dark, `:root[data-look="${look}"]`)])),
 };
 
 describe("themes", () => {
