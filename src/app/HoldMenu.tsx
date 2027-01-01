@@ -146,12 +146,13 @@ function Menu({ id, mouse, onClose }: Held & { onClose: () => void }) {
             {listed && item("Change cover", <Icons.Camera size={20} />, () => setPart("cover"))}
             {artist && item(`More by ${artist}`, <Icons.Artists size={20} />, then(() => go("artist", album.artist)))}
             {!album.owned &&
+              !album.ordered &&
               item(
                 album.wanted ? "Take off my wish list" : "Add to my wish list",
                 <Icons.Heart size={20} />,
                 then(() => wish(id, !album.wanted)),
               )}
-            {album.wanted && item(album.ordered ? "Not ordered after all" : "I've ordered it", <Icons.Tick size={20} />, then(() => order(id, !album.ordered)))}
+            {album.wanted && item(album.ordered ? "Not ordered, back to my wish list" : "I've ordered it", <Icons.Tick size={20} />, then(() => order(id, !album.ordered)))}
             {item(
               album.owned ? "I don't have this CD any more" : "I have this CD",
               album.owned ? <Icons.Cross size={20} /> : <Icons.Tick size={20} />,

@@ -519,7 +519,7 @@ const collecting: Rule[] = [
     const next = ROUND.find((n) => n > owned.length);
     return next !== undefined && { id: "milestone", big: `${num(next - owned.length)} to go`, text: `and you'll have ${num(next)} CDs.` };
   },
-  ({ owned, wanted }) => wanted > 0 && { id: "wishes", big: cds(owned.length + wanted), text: `is what you'd have if everything on your wish list turned up tomorrow.` },
+  ({ owned, wanted }) => wanted > 0 && { id: "wishes", big: cds(owned.length + wanted), text: `is what you'd have if everything you've wished for and ordered turned up tomorrow.` },
   ({ owned }) => owned.length > 6 && { id: "a-week", big: count(owned.length, "week"), text: "is how long it would take to get through your collection at one CD a week." },
   ({ owned, by }) => {
     const a = top(owned.filter((x) => x.ownedAt), (x) => -x.ownedAt!);

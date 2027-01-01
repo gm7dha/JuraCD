@@ -132,7 +132,7 @@ export function wish(id: string, wanted: boolean, found?: FoundAlbum): void {
   change((lib) => (found && wanted ? L.addWanted(lib, found, now) : L.setWanted(withAlbum(lib, id, now), id, wanted, now)));
   const title = found?.title ?? albumIn(useStore.getState(), id)?.title;
   toast(
-    wanted ? `${title} is on your wish list.` : `${title} is off your wish list.`,
+    wanted ? `${title} is on your wish list.` : `${title} is off your ${ordered ? "Ordered" : "wish"} list.`,
     // Back where it was among the newest too, and still ordered.
     !wanted && since
       ? () =>

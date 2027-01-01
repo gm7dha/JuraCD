@@ -24,7 +24,8 @@ export function FindArtist({ search }: { search: string }) {
     if (!row) return null;
     const cds = row.owned.length ? `${row.owned.length} ${row.owned.length === 1 ? "CD" : "CDs"}` : "";
     const wished = row.wanted ? `${row.wanted} on your wish list` : "";
-    return [cds && `You have ${cds}`, wished].filter(Boolean).join(", ") || null;
+    const ordered = row.ordered ? `${row.ordered} ordered` : "";
+    return [cds && `You have ${cds}`, wished, ordered].filter(Boolean).join(", ") || null;
   };
 
   return (

@@ -1316,6 +1316,11 @@ nav {
   background: var(--panel);
   color: var(--ink-2);
 }
+/* Only a sign: a tap goes to the cover under it. */
+.heart.parcel {
+  display: flex;
+  pointer-events: none;
+}
 .heart[aria-pressed="true"] span,
 .choice-actions [aria-pressed="true"] svg {
   color: #d1373a;

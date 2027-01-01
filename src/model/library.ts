@@ -438,6 +438,8 @@ export interface ArtistRow {
   owned: Album[];
   /** How many are on the wish list. */
   wanted: number;
+  /** How many are ordered, so off the wish list. */
+  ordered: number;
   /** Studio albums listed, owned or not, that are out. */
   studio: number;
   studioOwned: number;
@@ -445,12 +447,13 @@ export interface ArtistRow {
 
 export function artistRows(lib: Library, now: number): ArtistRow[] {
   const rows = new Map<string, ArtistRow>();
-  for (const artist of Object.values(lib.artists)) if (!artist.removed) rows.set(artist.id, { artist, owned: [], wanted: 0, studio: 0, studioOwned: 0 });
+  for (const artist of Object.values(lib.artists)) if (!artist.removed) rows.set(artist.id, { artist, owned: [], wanted: 0, ordered: 0, studio: 0, studioOwned: 0 });
   for (const a of Object.values(lib.albums)) {
     const row = rows.get(a.artist);
     if (!row) continue;
     if (a.owned) row.owned.push(a);
-    if (a.wanted) row.wanted++;
+    if (a.ordered) row.ordered++;
+    else if (a.wanted) row.wanted++;
     if (a.kind === "studio" && (a.owned || !isUpcoming(a.date, now))) {
       row.studio++;
       if (a.owned) row.studioOwned++;

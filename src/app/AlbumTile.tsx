@@ -27,7 +27,7 @@ export function AlbumTile({ album, showArtist = true, box = true, list = false, 
           {why && <span className="tile-why">{why}</span>}
         </span>
       </button>
-      {box && !album.owned && <WishButton album={album} />}
+      {box && !album.owned && !(wished && album.ordered) && <WishButton album={album} />}
       {box && (
         <button
           className="tick"
@@ -56,8 +56,16 @@ export function AlbumTile({ album, showArtist = true, box = true, list = false, 
   );
 }
 
-/** The heart that puts an album on the wish list. */
-export function WishButton({ album }: { album: Pick<Album, "id" | "title" | "wanted"> }) {
+/** The heart that puts an album on the wish list. One that's been ordered has left that list, so it shows a parcel instead, with nothing to tap. */
+export function WishButton({ album }: { album: Pick<Album, "id" | "title" | "wanted" | "ordered"> }) {
+  if (album.ordered)
+    return (
+      <span className="heart parcel" role="img" aria-label={`${album.title} is ordered`}>
+        <span>
+          <Icons.Parcel size={18} />
+        </span>
+      </span>
+    );
   return (
     <button className="heart" aria-pressed={!!album.wanted} aria-label={`Wish for ${album.title}`} onClick={() => wish(album.id, !album.wanted)}>
       <span>
