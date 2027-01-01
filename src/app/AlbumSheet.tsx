@@ -61,7 +61,7 @@ export function AlbumSheet({ id, onClose }: { id: string; onClose: () => void })
           </div>
           {!isUpcoming(album.date, Date.now()) && <ListenLink album={album} />}
         </div>
-        {!album.owned && (
+        {!album.owned && !album.ordered && (
           <label className="own">
             <input type="checkbox" checked={!!album.wanted} onChange={(e) => wish(id, e.target.checked)} />
             <span>On my wish list</span>

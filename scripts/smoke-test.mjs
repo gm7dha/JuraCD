@@ -622,7 +622,13 @@ try {
   await tab(phone, "Ordered");
   await see(phone, "1 album on the way");
   if (await phone.getByRole("link", { name: "Look for Untold on eBay" }).count()) throw new Error("An ordered album shouldn't be looked for");
+  // It's off the wish list, so it has no heart, and a swipe says which list it leaves.
+  if (await phone.getByRole("button", { name: "Wish for Untold", exact: true }).count()) throw new Error("An ordered album shouldn't have a heart");
   await shot(phone, "phone ordered list");
+  await swipe(phone, "Untold");
+  await see(phone, "Untold is off your Ordered list");
+  await phone.getByRole("button", { name: "Undo" }).click();
+  await see(phone, "1 album on the way");
   await phone.getByLabel("I've ordered Untold", { exact: true }).click();
   await see(phone, "Nothing on order");
   await shot(phone, "phone nothing ordered");
@@ -641,6 +647,7 @@ try {
   await shot(phone, "phone wished album");
   await phone.getByRole("dialog").getByLabel(/^Ordered/).check();
   await phone.getByRole("dialog").locator(".shops").waitFor({ state: "detached" });
+  if (await phone.getByRole("dialog").getByLabel("On my wish list").count()) throw new Error("An ordered album isn't on the wish list");
   await shot(phone, "phone ordered album");
   await phone.getByRole("dialog").getByLabel(/^Ordered/).uncheck();
   await phone.getByRole("dialog").locator(".shops").waitFor();

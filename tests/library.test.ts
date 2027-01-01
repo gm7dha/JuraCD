@@ -282,7 +282,8 @@ describe("the wish list", () => {
   it("holds albums, even by an artist with no CDs, until they're owned", () => {
     let lib = L.addWanted(L.setWanted(listed(shelf()), "maybe", true, now), blur, now);
     expect(L.wishes(lib).map((a) => a.id).sort()).toEqual(["maybe", "parklife"]);
-    expect(L.artistRows(lib, now).find((r) => r.artist.id === "blur")).toMatchObject({ owned: [], wanted: 1 });
+    expect(L.artistRows(lib, now).find((r) => r.artist.id === "blur")).toMatchObject({ owned: [], wanted: 1, ordered: 0 });
+    expect(L.artistRows(L.setOrdered(lib, "parklife", true, now), now).find((r) => r.artist.id === "blur")).toMatchObject({ owned: [], wanted: 0, ordered: 1 });
     expect(L.removeArtist(lib, "blur", now)).toBe(lib);
     lib = L.addOwned(L.setOwned(lib, "maybe", true, now + 1), blur, now + 1);
     expect(L.wishes(lib)).toEqual([]);

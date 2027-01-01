@@ -1,5 +1,9 @@
 # Changes
 
+## 0.31.1
+
+- Ordered albums no longer have a wish list heart, which took them off Ordered as well. Elsewhere, such as on an artist's page, they show a small parcel instead.
+
 ## 0.31.0
 
 - Lists has a new page, Ordered. An album moves there from the wish list when you tick Ordered, and into your library when you tick its cover.

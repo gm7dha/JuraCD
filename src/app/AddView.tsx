@@ -355,7 +355,7 @@ function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choo
                 <span>{album.artistName}</span>
                 <span>{[yearOf(album.date), album.kind === "studio" ? "" : KIND_NAMES[album.kind]].filter(Boolean).join(", ")}</span>
                 {ownedAlready(lib, album) && <span className="have">You already have this one</span>}
-                {albums[album.id]?.wanted && <span className="have">On your wish list</span>}
+                {albums[album.id]?.wanted && <span className="have">{albums[album.id]?.ordered ? "Ordered" : "On your wish list"}</span>}
               </span>
               <span className="choice-actions">
                 {!ownedAlready(lib, album) && (
@@ -363,18 +363,20 @@ function Choices({ stage, hasPhoto, onAdd }: { stage: Extract<Stage, { at: "choo
                     <button className="primary" onClick={() => onAdd(album)} aria-label={`Add ${album.title} by ${album.artistName}`}>
                       Add
                     </button>
-                    <button
-                      aria-pressed={!!albums[album.id]?.wanted}
-                      aria-label={`Wish for ${album.title} by ${album.artistName}`}
-                      onClick={() => {
-                        const wanted = !albums[album.id]?.wanted;
-                        wish(album.id, wanted, album);
-                        toast(wanted ? `${album.title} is on your wish list.` : `${album.title} is off your wish list.`);
-                        void checkArtists();
-                      }}
-                    >
-                      <Icons.Heart size={20} /> Wish list
-                    </button>
+                    {!albums[album.id]?.ordered && (
+                      <button
+                        aria-pressed={!!albums[album.id]?.wanted}
+                        aria-label={`Wish for ${album.title} by ${album.artistName}`}
+                        onClick={() => {
+                          const wanted = !albums[album.id]?.wanted;
+                          wish(album.id, wanted, album);
+                          toast(wanted ? `${album.title} is on your wish list.` : `${album.title} is off your wish list.`);
+                          void checkArtists();
+                        }}
+                      >
+                        <Icons.Heart size={20} /> Wish list
+                      </button>
+                    )}
                   </>
                 )}
                 <ListenInList album={album} many={candidates.filter((c) => c.album.artistId === album.artistId).length > 2} />
