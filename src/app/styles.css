@@ -444,7 +444,7 @@ nav {
   align-items: center;
   min-height: 44px;
 }
-.ordered {
+.wish-foot .ordered {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -454,7 +454,7 @@ nav {
   font-size: 13px;
   cursor: pointer;
 }
-.ordered input {
+.wish-foot .ordered input {
   flex: none;
   width: 20px;
   height: 20px;
@@ -3418,6 +3418,7 @@ nav {
 .tab.artists,
 .tab.albums,
 .tab.wishes,
+.tab.ordered,
 .tab.new,
 .tab.pitchfork {
   display: none;
@@ -3430,6 +3431,7 @@ nav {
   .tab.artists,
   .tab.albums,
   .tab.wishes,
+  .tab.ordered,
   .tab.new,
   .tab.pitchfork {
     display: inline-flex;
