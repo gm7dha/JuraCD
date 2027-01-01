@@ -282,7 +282,7 @@ async function shot(page, name) {
 async function tab(page, name) {
   const nav = page.getByRole("navigation");
   // A phone has these under two buttons.
-  const under = { Artists: "Library", Albums: "Library", "Wish list": "Lists", Upcoming: "Lists", Pitchfork: "Lists" }[name];
+  const under = { Artists: "Library", Albums: "Library", "Wish list": "Lists", Ordered: "Lists", Upcoming: "Lists", Pitchfork: "Lists" }[name];
   const button = nav.getByRole("button", { name: under });
   const inside = !!under && (await button.isVisible());
   if (inside) await button.click();
@@ -611,11 +611,22 @@ try {
   const wished = () => phone.locator(".wished .tile-title").allTextContents();
   await phone.getByLabel("Sort by").selectOption("title-z");
   if ((await wished()).join() !== "Untold Stories,Untold") throw new Error(`The wish list is in the order ${await wished()}`);
-  // One that's been ordered says when, and needs no shops.
-  await phone.getByLabel("I've ordered Untold", { exact: true }).check();
-  await see(phone, "2 albums to look out for, 1 ordered");
-  if (await phone.getByRole("link", { name: "Look for Untold on eBay" }).count()) throw new Error("An ordered album shouldn't be looked for");
   await shot(phone, "phone wish list");
+  // One that's been ordered moves to a list of its own, says when, and needs no shops.
+  await phone.getByLabel("I've ordered Untold", { exact: true }).click();
+  await see(phone, "1 album to look out for");
+  await phone.getByRole("button", { name: "Undo" }).click();
+  await see(phone, "2 albums to look out for");
+  await phone.getByLabel("I've ordered Untold", { exact: true }).click();
+  await see(phone, "Untold has moved to Ordered");
+  await tab(phone, "Ordered");
+  await see(phone, "1 album on the way");
+  if (await phone.getByRole("link", { name: "Look for Untold on eBay" }).count()) throw new Error("An ordered album shouldn't be looked for");
+  await shot(phone, "phone ordered list");
+  await phone.getByLabel("I've ordered Untold", { exact: true }).click();
+  await see(phone, "Nothing on order");
+  await shot(phone, "phone nothing ordered");
+  await tab(phone, "Wish list");
   await phone.getByLabel("Search your wish list").fill("stories");
   await see(phone, "1 of 2");
   await shot(phone, "phone wish list search");
@@ -640,9 +651,11 @@ try {
   // Swiped away, and brought back.
   await swipe(phone, "Untold");
   await see(phone, "Untold is off your wish list");
-  await see(phone, "Nothing on your wish list yet");
+  await see(phone, "Nothing on your wish list");
   await phone.getByRole("button", { name: "Undo" }).click();
-  await see(phone, "1 album to look out for, 1 ordered");
+  await see(phone, "1 album to look out for");
+  // Ordered, for later on.
+  await phone.getByLabel("I've ordered Untold", { exact: true }).click();
 
   // Albums out of Pitchfork's emails: a list pasted as it is, then an email that Google reads.
   await tab(phone, "Pitchfork");
@@ -1118,12 +1131,12 @@ try {
   await see(phone, "Decades");
   await shot(phone, "phone dark summary");
 
-  // Ticked on the wish list: it's bought, so it leaves the list.
-  await tab(phone, "Wish list");
-  await shot(phone, "phone dark wish list");
+  // It's arrived: ticked as owned, it leaves the list.
+  await tab(phone, "Ordered");
+  await shot(phone, "phone dark ordered list");
   await phone.locator(".wished").getByRole("checkbox", { name: "I have Untold", exact: true }).click();
   await phone.locator(".ask").getByRole("button", { name: "Skip", exact: true }).click();
-  await see(phone, "Nothing on your wish list yet");
+  await see(phone, "Nothing on order");
 
   // Holding a cover brings up a quick menu, and letting go doesn't open the album.
   const touch = await phone.context().newCDPSession(phone);

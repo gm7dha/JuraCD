@@ -28,7 +28,7 @@ import { VersusView } from "./VersusView";
 import { Wall } from "./Wall";
 import { WishList } from "./WishList";
 
-const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", wall: "Cover wall", summary: "Summary", versus: "Head to head", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "Upcoming", pitchfork: "Pitchfork", extras: "Extras", settings: "Settings" };
+const TITLES: Record<Screen, string> = { albums: "Albums", wishes: "Wish list", ordered: "Ordered", wall: "Cover wall", summary: "Summary", versus: "Head to head", tidy: "Tidy up", artists: "Artists", artist: "", family: "Family tree", find: "Find an artist", add: "Add a CD", stack: "Scan a stack", new: "Upcoming", pitchfork: "Pitchfork", extras: "Extras", settings: "Settings" };
 
 /** The tab each screen belongs to, when it isn't one itself. */
 const UNDER: Partial<Record<Screen, Screen>> = { artist: "artists", find: "artists", wall: "extras", summary: "extras", versus: "extras", family: "extras", tidy: "extras", stack: "add" };
@@ -131,7 +131,8 @@ export function App() {
           <Fragment key={visit}>
             {route.screen === "albums" && <LibraryView key={`albums/${route.id}`} show="albums" search={route.id} />}
             {route.screen === "artists" && <LibraryView key="artists" show="artists" />}
-            {route.screen === "wishes" && <WishList />}
+            {route.screen === "wishes" && <WishList key="wishes" />}
+            {route.screen === "ordered" && <WishList key="ordered" ordered />}
             {route.screen === "extras" && <ExtrasView />}
             {route.screen === "summary" && <SummaryView />}
             {route.screen === "versus" && <VersusView />}

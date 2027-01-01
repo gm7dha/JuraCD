@@ -60,7 +60,7 @@ artist's first full list raises alerts only for albums still to come; after that
 
 ## The wish list and artists only being looked at
 
-A wished-for album has `wanted`, which is part of what the person did, and `ordered` once it's on its way; owning it clears both. Its artist stays in the library
+A wished-for album has `wanted`, which is part of what the person did, and `ordered` once it's on its way, which moves it from Wish list to Ordered; owning it clears both. Its artist stays in the library
 and has their albums listed, but isn't checked for new ones until a CD of theirs is owned. The album itself is mentioned in Upcoming
 on the day it's out.
 
@@ -128,8 +128,8 @@ list's own order, or none when it's short or not in order of a name; the strip t
 
 ## The tabs (`app/App.tsx`, `app/MenuTab.tsx`, `app/ExtrasView.tsx`)
 
-A phone's bar is Library, Lists, Add, Extras and Settings; Library opens a menu of Artists and Albums, and Lists one of Wish list,
-Upcoming (the screen called `new` in the code) and Pitchfork. From 800 px wide those five are tabs themselves and the two buttons are hidden, by the
+A phone's bar is Library, Lists, Add, Extras and Settings; Library opens a menu of Artists and Albums, and Lists one of Wish list, Ordered,
+Upcoming (the screen called `new` in the code) and Pitchfork. From 800 px wide those six are tabs themselves and the two buttons are hidden, by the
 stylesheet alone. `UNDER` in `App.tsx` says which tab every other
 screen belongs to, which is also where its Back button goes. Something new to look at or play with is a card in Extras.
 

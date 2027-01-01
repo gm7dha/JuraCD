@@ -145,7 +145,14 @@ export function wish(id: string, wanted: boolean, found?: FoundAlbum): void {
 }
 
 /** Mark an album on the wish list as ordered, or not after all. */
-export const order = (id: string, ordered: boolean): void => change((lib) => L.setOrdered(lib, id, ordered, Date.now()));
+export function order(id: string, ordered: boolean): void {
+  const album = useStore.getState().lib.albums[id];
+  if (!album) return;
+  const since = album.ordered;
+  const set = (on: boolean) => change((lib) => L.setOrdered(lib, id, on, Date.now(), since));
+  set(ordered);
+  toast(ordered ? `${album.title} has moved to Ordered.` : `${album.title} is back on your wish list.`, () => set(!ordered));
+}
 
 /** Make a photo the album's cover. */
 export async function usePhoto(id: string, photo: Blob): Promise<void> {

@@ -5,8 +5,8 @@
  */
 import { useSyncExternalStore } from "react";
 
-export type Screen = "artists" | "albums" | "wishes" | "wall" | "summary" | "versus" | "tidy" | "artist" | "family" | "find" | "add" | "stack" | "new" | "pitchfork" | "extras" | "settings";
-const SCREENS: Screen[] = ["artists", "albums", "wishes", "wall", "summary", "versus", "tidy", "artist", "family", "find", "add", "stack", "new", "pitchfork", "extras", "settings"];
+export type Screen = "artists" | "albums" | "wishes" | "ordered" | "wall" | "summary" | "versus" | "tidy" | "artist" | "family" | "find" | "add" | "stack" | "new" | "pitchfork" | "extras" | "settings";
+const SCREENS: Screen[] = ["artists", "albums", "wishes", "ordered", "wall", "summary", "versus", "tidy", "artist", "family", "find", "add", "stack", "new", "pitchfork", "extras", "settings"];
 
 export interface Route {
   screen: Screen;

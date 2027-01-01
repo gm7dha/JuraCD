@@ -1,5 +1,9 @@
 # Changes
 
+## 0.31.0
+
+- Lists has a new page, Ordered. An album moves there from the wish list when you tick Ordered, and into your library when you tick its cover.
+
 ## 0.30.0
 
 - Eight more themes in Settings, Appearance: Clean, Modern, Contemporary, Jazz club, Pop art, Americana, Coffee house and Psychedelic 60s. All but Jazz club, which is always dark, come in light and dark.
